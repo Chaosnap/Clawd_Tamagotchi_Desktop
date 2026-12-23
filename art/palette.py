@@ -25,6 +25,8 @@ RAMPS = {
     "leaf": "1d3530 2c4c3c 426747 5c8450 7da05c a2bb70 c9d694",
     "pine": "14282c 1e3b38 2d5145 42694f 60845c",
     "bloom": "8a3a5c c2607f e88fa6 f7bcc6 fde6e4",
+    # window panes: at night the engine puts warm light there
+    "glass": "35586e 5f93a4 a9d3d8",
     # water, moved by the engine
     "water": "1f4a62 2a5f78 36748a 4a8e9e 6fb0b4 a6d6d0",
     # these shine in the dark: red orange yellow white green cyan blue violet pink bright

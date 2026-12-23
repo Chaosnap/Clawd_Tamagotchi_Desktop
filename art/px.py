@@ -262,6 +262,52 @@ class Canvas:
             self.rect(x - 1, y, leaf, 1, c).rect(x, y - 1, leaf - 1, 1, c)
         return self
 
+    def foliage(self, balls, ramp, seed=1, lo=0, hi=None, rough=.42, leaf=3, sun=.62):
+        """A crown of leaves: balls (x, y, r) or (x, y, rx, ry) in one light, ragged at the border, dark where two balls meet."""
+        hi = len(ramp) - 1 if hi is None else hi
+        balls = [b if len(b) == 4 else (*b, b[2]) for b in balls]
+        x0, x1 = min(b[0] - b[2] for b in balls), max(b[0] + b[2] for b in balls)
+        y0, y1 = min(b[1] - b[3] for b in balls), max(b[1] + b[3] for b in balls)
+        for y in range(math.floor(y0) - 2, math.ceil(y1) + 3):
+            for x in range(math.floor(x0) - 2, math.ceil(x1) + 3):
+                cx, cy = (x + (y // 2 % 2) * (leaf // 2)) // leaf, y // 2
+                j, k = hashed(cx, cy, seed) - .5, hashed(cx, cy, seed + 77) - .5
+                u, v, best, second, light = x + j * 5, y + k * 4, -99, -99, 0
+                for bx, by, rx, ry in balls:
+                    a, b = (u - bx) / rx, (v - by) / ry
+                    d = a * a + b * b
+                    if d < 1:
+                        n = math.sqrt(1 - d)
+                        z = n * min(rx, ry) + by * .35
+                        if z > best:
+                            best, second, light = z, best, a * LIGHT[0] + b * LIGHT[1] + n * LIGHT[2]
+                        elif z > second:
+                            second = z
+                if best > -99:
+                    i = light * sun + (y1 - y) / (y1 - y0) * .34 + (x1 - x) / (x1 - x0) * .14 + j * rough - (.2 if best - second < 1.6 else 0)
+                    self.set(x, y, ramp[math.floor(lo + clamp((i + .08) / 1.02, 0, .999) * (hi - lo + 1))])
+        return self
+
+    def shingles(self, x, y, w, h, ramp, k, tw=8, th=6, seed=1, lean0=0, lean1=0):
+        """Roof tiles in rows; lean0 and lean1: how far the left and right border move out from top to bottom."""
+        for r in range(0, h, th):
+            for j in range(r, min(h, r + th)):
+                a, b = x - lean0 * j // max(1, h - 1), x + w + lean1 * j // max(1, h - 1)
+                for i in range(a, b):
+                    q = (i - x + (r // th % 2) * (tw // 2)) // tw
+                    e = (i - x + (r // th % 2) * (tw // 2)) % tw
+                    s = k + (hashed(seed, q, r) > .72) - (hashed(seed, q, r, 3) > .8)
+                    if j - r == th - 1:
+                        s = k - 2 if e in (0, tw - 1) else k - 1
+                    elif e == 0:
+                        s -= 1
+                    elif j == r:
+                        s = k - 2 if r else s + 1
+                    elif j - r == 1:
+                        s += 1
+                    self.set(i, y + j, ramp[s])
+        return self
+
     # ---- texture
     def dither(self, x, y, w, h, c, amount, only=None):
         """amount/16 of the pixels get colour c."""

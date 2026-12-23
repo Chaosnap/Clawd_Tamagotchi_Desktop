@@ -10,6 +10,7 @@ import (
 type Outfit struct {
 	Hat, Face, Suit, Neck, Back string
 	Skin                        string // see skins
+	Eyes                        string // colour of the eyes, "": dark
 	Arms, Legs                  string // colour like "grey6": sleeves or trousers; with "+" hands or feet, too; "blue3/ink1": trousers and shoes
 }
 
@@ -39,6 +40,8 @@ func parts(s string) (o Outfit) {
 			o.Back = v
 		case "skin":
 			o.Skin = v
+		case "eyes":
+			o.Eyes = v
 		case "arms":
 			o.Arms = v
 		case "legs":
@@ -230,7 +233,7 @@ var Looks = []*Look{
 	look("angel", "Angel", "天使", "odd", 160, "hat=halo suit=angel back=wings_angel arms=grey7 legs=grey7"),
 	look("devil", "Little devil", "小恶魔", "odd", 160, "hat=horns suit=devil back=wings_devil arms=red2 legs=red2"),
 	look("elf", "Elf", "精灵", "odd", 90, "hat=elf suit=elf arms=green3 legs=red3/green3"),
-	look("robot", "Robot", "机器人", "odd", 140, "hat=robot suit=robot arms=grey4+ legs=grey3"),
+	look("robot", "Robot", "机器人", "odd", 140, "hat=robot suit=robot eyes=glow5 arms=grey4+ legs=grey3"),
 	look("alien", "Alien", "外星人", "odd", 120, "hat=alien suit=alien skin=green arms=purple2 legs=purple2"),
 	look("abducted", "Abducted", "被外星人绑架", "odd", 180, "hat=ufo"),
 	look("moonrobe", "Moon", "月亮", "odd", 110, "hat=moon suit=moonrobe back=crescent arms=blue1 legs=blue1"),
@@ -238,11 +241,11 @@ var Looks = []*Look{
 	look("star", "Star", "星星", "odd", 100, "suit=star arms=gold4+ legs=gold3"),
 	look("hero", "Superhero", "超级英雄", "odd", 130, "hat=hero suit=hero back=cape_red arms=blue3 legs=blue3/red3"),
 	look("cyber", "Cyber", "赛博", "odd", 160, "hat=cyber suit=cyber back=wings_mech arms=ink2 legs=ink2/glow5"),
-	look("tv", "Television", "电视机", "odd", 100, "hat=tv suit=tv arms=wood3+ legs=wood2"),
+	look("tv", "Television", "电视机", "odd", 100, "hat=tv suit=tv eyes=glow3 arms=wood3+ legs=wood2"),
 	look("teapot", "Teapot", "茶壶", "odd", 90, "hat=teapot suit=teapot legs=sea2"),
 	look("fishbowl", "Fishbowl", "金鱼缸", "odd", 100, "hat=fishbowl suit=bowl"),
 	look("ragdoll", "Rag doll", "布偶", "odd", 70, "suit=ragdoll hat=bow_red arms=wood6+ legs=pink3"),
-	look("chip", "Chip", "芯片", "odd", 128, "hat=chip suit=chip arms=green2+ legs=gold4"),
+	look("chip", "Chip", "芯片", "odd", 128, "hat=chip suit=chip eyes=glow4 arms=green2+ legs=gold4"),
 	look("lighthouse", "Lighthouse", "灯塔", "odd", 110, "hat=lighthouse suit=lighthouse arms=grey7+ legs=red4"),
 	look("bulb", "Good idea", "灵光一闪", "odd", 60, "hat=bulb"),
 	look("ice", "Frozen", "冰块", "odd", 80, "suit=ice hat=icecrown skin=blue arms=blue6+ legs=blue6"),

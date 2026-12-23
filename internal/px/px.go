@@ -28,7 +28,9 @@ type Sprite struct {
 	Light [][]int `json:"light"` // x, y, radius, colour number, strength
 	Top   []int   `json:"top"`   // x, y, w, h of a surface that carries small things
 	Seat  []int   `json:"seat"`  // x, y where someone sits or lies
-	Sway  int     `json:"sway"`
+	Sway  int     `json:"sway"`  // moves in the wind
+	Same  int     `json:"same"`  // an eye that is not mirrored
+	Smoke []int   `json:"smoke"` // x, y of a chimney
 }
 
 // Map exchanges colours.

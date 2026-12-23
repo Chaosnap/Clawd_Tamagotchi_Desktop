@@ -28,7 +28,7 @@ type Key struct {
 var handAt = map[string]Arm{
 	"side": {0, 0, false}, "up": {0, -13, false}, "high": {-3, -23, false}, "top": {-13, -25, false}, "out": {6, -3, false}, "reach": {7, -9, false}, "low": {2, 9, false}, "down": {-1, 6, false},
 	"wave1": {6, -15, false}, "wave2": {-2, -19, false}, "back": {-4, 3, false}, "far": {11, -1, false}, "fly": {9, -7, false}, "flap": {8, 4, false},
-	"front": {-11, 4, true}, "belly": {-15, 5, true}, "chin": {-14, 1, true}, "mouth": {-16, 0, true}, "eyes": {-9, -6, true}, "cheek": {-7, 1, true}, "hip": {-3, 7, true}, "clap": {-18, -1, true}, "clap0": {-12, -1, true},
+	"front": {-11, 4, true}, "belly": {-15, 8, true}, "chin": {-14, 1, true}, "mouth": {-16, 0, true}, "eyes": {-9, -6, true}, "cheek": {-7, 1, true}, "hip": {-3, 7, true}, "clap": {-18, -1, true}, "clap0": {-12, -1, true},
 	"hug": {-13, 2, true}, "hold": {-2, 3, true}, "hold2": {-2, -3, true}, "salute": {-7, -9, true}, "keys": {-10, 7, true}, "keys2": {-13, 5, true}, "heart": {-13, -21, true}, "brow": {-14, -8, true}, "ear": {-1, -9, true}, "swing": {2, -12, true}, "swing2": {5, 7, true},
 	"lap": {-9, 8, true}, "book": {-13, 4, true}, "pray": {-17, 2, true}, "point": {9, -4, true}, "point2": {-1, -15, true}, "face": {-18, -5, true}, "stir1": {-8, 2, true}, "stir2": {-14, 4, true}, "strum1": {-15, 1, true}, "strum2": {-14, 6, true}, "neck": {3, -5, true},
 }

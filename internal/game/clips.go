@@ -135,7 +135,7 @@ stir*: 9 r=stir1 a=hip tool=t_ladle eyes=happy | 9 r=stir2 | 9 r=stir1 ty2 ~stir
 wok*: 10 h=hold tool=t_pan eyes=wide | 8 h=swing ta-10 y-2 ~sizzle | 10 h=hold ta0 y0
 taste: 14 r=mouth tool=t_ladle ty-3 eyes=blink | 24 mouth=chew | 24 r=side tool= eyes=shine mouth=grin !stars | 8 0
 serve: 12 h=hold2 tool=t_tray ty-6 tx-4 eyes=happy | 40 fy2 | 8 0
-eat*: 8 h=mouth mouth=chew eyes=happy ~munch | 8 fy1 | 8 fy0 | 8 fy1 ~munch
+eat*: 10 h=mouth eyes=happy ~munch | 8 h=belly mouth=chew fy1 | 8 fy0 | 8 fy1 | 8 fy0
 gobble*: 5 h=mouth mouth=chew eyes=squeeze ~munch !crumb | 5 by1
 drink*: 40 r=mouth eyes=blink fy-2 tilt-2 ~sip | 30 r=hold eyes=happy fy0 tilt0
 slurp*: 14 h=mouth mouth=o eyes=blink ~slurp | 14 fy2
@@ -171,7 +171,7 @@ drum*: 6 r=swing a=stir1 tool=t_stick eyes=squeeze mouth=grin l=sit by4 ~drum | 
 piano*: 8 r=keys a=keys2 eyes=blink l=sit by4 tilt-2 !note | 8 r=keys2 a=keys tilt2
 conduct*: 12 r=high a=out tool=t_baton eyes=blink | 12 r=out a=up | 12 r=up a=low | 12 r=wave1 a=out
 telescope*: 90 r=eyes a=front eyes=open/blink fy-2 | 60 eyes=star/blink mouth=o
-game*: 7 h=clap0 tool=t_pad tx-19 ty1 eyes=side by5 l=sit | 7 tilt3 ~tick | 7 tilt-3 | 7 eyes=wide ~tick
+game*: 7 h=clap0 tool=t_pad tx-19 ty7 eyes=side by5 l=sit | 7 tilt3 ~tick | 7 tilt-3 | 7 eyes=wide ~tick
 tvwatch*: 80 h=lap by5 l=sit eyes=open | 40 eyes=wide mouth=o | 60 eyes=happy mouth=laugh
 magic: 16 r=high tool=t_wand ta-30 eyes=blink | 8 r=point ta40 eyes=shine mouth=grin !magic ~magic | 30 y-3 l=air | 8 0
 bigmagic: 30 > y-14 h=high tool=t_wand l=air eyes=glare !magic ~charge | 10 eyes=star !magic ~magic | 40 y-18 mouth=laugh | 14 > y0 | 8 0

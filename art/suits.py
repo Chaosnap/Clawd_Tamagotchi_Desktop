@@ -159,7 +159,7 @@ def _(c):
     for i in range(-20, 30, 6):
         c.line(i, -32, i - 12, -8, orange[2]).line(i - 12, -32, i, -8, orange[2])
     for y in range(-32, -7):
-        for x in list(range(-24, -16 + (y + 32) // 6)) + list(range(16 - (y + 32) // 6, 24)):
+        for x in list(range(-60, -16 + (y + 32) // 6)) + list(range(16 - (y + 32) // 6, 60)):
             c.set(x, y, 0)
     c.rect(-17, -32, 34, 2, orange[4])
 

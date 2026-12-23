@@ -228,7 +228,7 @@ func (d *Doll) Draw(p *Pose, o *Outfit, t int) *px.Pic {
 	if p.Low < 8 {
 		d.legs(p, o, r, mid, skin, t)
 	}
-	side := max(0, shape.wide-1)
+	side := min(max(0, shape.wide-1), 6)
 	tool := func(front bool) {
 		if p.Tool == "" {
 			return
@@ -278,9 +278,7 @@ func (d *Doll) Draw(p *Pose, o *Outfit, t int) *px.Pic {
 func (d *Doll) finish(p *Pose) *px.Pic {
 	q := d.pic
 	if p.Low > 0 {
-		for y := range p.Low {
-			q.Rect(-84, -1-y, 168, 1, 0)
-		}
+		q.Rect(-84, -p.Low, 168, p.Low+32, 0)
 	}
 	if p.Turn&255 != 0 {
 		q = q.Turned(p.Turn, 0, -18)
@@ -324,14 +322,20 @@ func (d *Doll) face(p *Pose, o *Outfit, t int, tint *px.Map) {
 		b.Put(px.Get("x_"+p.Sign).At(t), 0, 0, px.Opt{Map: tint})
 	}
 	x, y := p.FX, p.FY
-	mirror := func(f *px.Pic, ex int, flip bool) { // an eye is 4 wide, its anchor is the left column
+	if o.Eyes != "" { // clothes with a dark front: his eyes are lights
+		m := *tint
+		m[px.Ink[1]] = shade(o.Eyes)
+		tint = &m
+	}
+	mirror := func(s *px.Sprite, ex int, flip bool) { // an eye is 4 wide, its anchor is the left column
+		flip = flip && s.Same == 0
 		if flip {
 			ex += 3
 		}
-		b.Put(f, ex, y-28, px.Opt{Flip: flip, Map: tint})
+		b.Put(s.At(t), ex, y-28, px.Opt{Flip: flip, Map: tint})
 	}
-	mirror(px.Get("e_"+left).At(t), x-12, false)
-	mirror(px.Get("e_"+right).At(t), x+8, true)
+	mirror(px.Get("e_"+left), x-12, false)
+	mirror(px.Get("e_"+right), x+8, true)
 	if p.Mouth != "" {
 		b.Put(px.Get("m_"+p.Mouth).At(t), x, y-19, px.Opt{Map: tint})
 	}
