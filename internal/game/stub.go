@@ -4,23 +4,7 @@ import "github.com/Chaosnap/Clawd_Tamagotchi_Desktop/internal/px"
 
 // For the time being: what the rest of the program needs to be built.
 
-type folkDef struct {
-	ID   string
-	Name Tx
-}
-
-var folkDefs []*folkDef
-
-// Folk is a neighbour.
-type Folk struct {
-	Actor
-	def *folkDef
-}
-
-func (f *Folk) tick(w *World) {}
-func (f *Folk) Draw(v *View)  {}
-func (w *World) makeFolk()    {}
-func (w *World) folkDawn()    {}
+func (w *World) folkDawn() {}
 
 // Animal lives on the farm.
 type Animal struct{ X, Y int }
@@ -52,7 +36,10 @@ func (w *World) seedBits()    {}
 type Talk struct{}
 
 // Feast is a special day.
-type Feast struct{ ID string }
+type Feast struct {
+	ID       string
+	From, To int
+}
 
 type tag struct{}
 

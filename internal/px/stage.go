@@ -400,7 +400,7 @@ func (s *Stage) Mirror(t int, sky uint32, amount int) {
 				sx := x + Sin(y*9+t*2)*min(d, 12)>>17
 				if sy := edge - d - 3; sy >= 0 && sx >= 0 && sx < w {
 					f := int(c.Z[sy*w+sx])
-					if j := (2*f-y)*w + sx; f != sy && abs(f-edge) < 26 && 2*f-y >= 0 && int(c.Z[j]) == f {
+					if j := (2*f-y)*w + sx; f != sy && abs(f-edge) < 26 && 2*f-y >= 0 && 2*f-y < c.H && int(c.Z[j]) == f {
 						c.P[i] = Mix(p, c.P[j]&0xFFFFFF, amount*(80-d)/80)
 						continue
 					}

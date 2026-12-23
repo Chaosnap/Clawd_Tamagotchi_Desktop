@@ -157,17 +157,23 @@ func newLand() *Place {
 	}
 
 	// ---- stairs
-	stair := func(x, y, w int) {
-		for y > 0 && g.At(x, y) != cliff {
-			y--
-		}
-		for ; g.At(x, y) == cliff; y-- {
-			for i := range w {
-				g.set(x+i, y, stairs)
-			}
-		}
+	stair := func(x, y, w int) { // straight up, though the edge of the rock is not
+		top, end := landH, 0
 		for i := range w {
-			g.set(x+i, y, stairs)
+			j := y
+			for j > 0 && g.At(x+i, j) != cliff {
+				j--
+			}
+			end = max(end, j)
+			for j > 0 && g.At(x+i, j) == cliff {
+				j--
+			}
+			top = min(top, j)
+		}
+		for j := top; j <= end; j++ {
+			for i := range w {
+				g.set(x+i, j, stairs)
+			}
 		}
 	}
 	stair(134, 52, 4)
@@ -208,6 +214,7 @@ func newLand() *Place {
 	l.rect(105, 72, 13, 4, plank)
 	l.rect(93, 100, 12, 4, plank)
 	l.rect(98, 140, 11, 4, plank)
+	l.rect(80, 109, 7, 5, path)   // firm ground between the hut and the pier
 	l.rect(78, 114, 12, 3, plank) // the pier of the lake
 	l.rect(76, 114, 3, 7, plank)
 	l.rect(172, 150, 4, 14, plank) // the pier of the sea
@@ -339,7 +346,7 @@ func newLand() *Place {
 	// ---- lake, beach, east
 	l.house("b2_fishhut", "otto", 88, 107, "otto")
 	l.put("y_boat", 70, 119).Use = "boat"
-	l.put("y_lamp", 80, 113)
+	l.put("y_lamp", 79, 113)
 	l.spot("pier", 78, 119)
 	l.spot("lotus", 46, 111)
 	l.house("b2_lighthouse", "lighthouse", 236, 146, "lighthouse")
