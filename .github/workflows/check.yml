@@ -1,0 +1,34 @@
+# Draws the art, builds and tests the core without a window, takes pictures, and writes everything to the branch ci-report.
+name: check
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: check
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version: "1.27.x"
+          cache: false
+      - name: Draw, build, test, play, record
+        run: bash tools/check.sh
+      - name: Publish the report
+        if: always()
+        env:
+          TOKEN: ${{ github.token }}
+        run: bash tools/publish_report.sh
+      - name: Result
+        run: "! grep -q FAIL report/summary.txt"
