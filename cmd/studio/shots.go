@@ -1,0 +1,17 @@
+package main
+
+import (
+	"fmt"
+
+	"github.com/Chaosnap/Clawd_Tamagotchi_Desktop/internal/game"
+	"github.com/Chaosnap/Clawd_Tamagotchi_Desktop/internal/px"
+)
+
+func shots(dir string) {
+	m := game.LandPicture(4)
+	save(dir, "land", m, 1)
+	for _, s := range game.Postcards() {
+		save(dir, s.Name, s.Pic, 1)
+	}
+	fmt.Println("ok", px.Pal[1] != 0)
+}

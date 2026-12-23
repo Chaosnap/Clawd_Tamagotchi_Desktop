@@ -42,6 +42,5 @@ func save(dir, name string, c *px.Canvas, n int) {
 	}
 }
 
-func shots(string) {}
 func play()        {}
 func music(string) {}

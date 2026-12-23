@@ -31,6 +31,12 @@ type Sprite struct {
 	Sway  int     `json:"sway"`  // moves in the wind
 	Same  int     `json:"same"`  // an eye that is not mirrored
 	Smoke []int   `json:"smoke"` // x, y of a chimney
+	Door  []int   `json:"door"`  // x, y where one goes in
+	On    string  `json:"on"`    // furniture: wall, rug, table; empty: floor
+	Use   string  `json:"use"`   // furniture: what it is good for
+	Glass int     `json:"window"`
+	Lamp  []int   `json:"lamp"` // the turning light of a lighthouse
+	Quilt int     `json:"blanket"`
 	Whole int     `json:"whole"` // clothes that take the place of the body; 2: they have holes, the body is behind them
 	Blind int     `json:"blind"` // something before the eyes; 2: only before the right one
 	Under int     `json:"under"` // paint on the face, below the eyes
@@ -42,12 +48,12 @@ type Map [256]uint8
 // Colours of the palette, from dark to light.
 var (
 	Ink, Wood, Crab, Red, Orange, Gold, Green, Sea, Blue, Purple, Pink, Mint, Grey, Stone, Brick, Earth, Sand, Indigo []uint8
-	Grass, Leaf, Pine, Bloom, Water, Glow                                                                    []uint8
-	Ramps                                                                                                    = map[string][]uint8{}
-	Pal                                                                                                      [256]uint32 // R, G<<8, B<<16, shine<<24
-	Darker, Lighter                                                                                          Map
-	Same                                                                                                     Map
-	sprites                                                                                                  = map[string]*Sprite{}
+	Grass, Leaf, Pine, Bloom, Water, Glow                                                                             []uint8
+	Ramps                                                                                                             = map[string][]uint8{}
+	Pal                                                                                                               [256]uint32 // R, G<<8, B<<16, shine<<24
+	Darker, Lighter                                                                                                   Map
+	Same                                                                                                              Map
+	sprites                                                                                                           = map[string]*Sprite{}
 )
 
 func init() {

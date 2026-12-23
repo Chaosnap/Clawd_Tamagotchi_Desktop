@@ -2,7 +2,7 @@
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import pix, px  # noqa: E402
-import nature, houses, yard, furniture  # noqa: E402,F401
+import nature, houses, yard, furniture, crops  # noqa: E402,F401
 
 pix.load("hats", "h_", 2)
 pix.load("suits", "s_", 12)
@@ -13,5 +13,11 @@ pix.load("signs", "x_", 0)
 pix.load("tools", "t_")
 pix.load("eyes", "e_", middle=True)
 pix.load("mouths", "m_", middle=True)
+pix.load("items", "i_", middle=True)
+pix.load("food", "i_", middle=True)
+pix.load("animals", "i_", middle=True)
+pix.load("folk", "k_")
+pix.load("misc", "z_", middle=True)
+pix.load("arcade", "a_", middle=True)
 pix.check()
 px.finish(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "assets", "gfx"), sys.argv[1] if len(sys.argv) > 1 else None)
