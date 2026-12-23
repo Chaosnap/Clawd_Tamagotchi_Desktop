@@ -100,7 +100,7 @@ func (v *View) sky(c *px.Canvas, h *hour, s *Scene, off, base int) {
 	}
 	if h.stars > 0 {
 		for i := range 130 {
-			x, y := hash(i, 1, 61)%ViewW, hash(i, 2, 61)%max(1, base-20)
+			x, y := hash(i, 1, 61)%ViewW, hash(i, 2, 61)%clamp(base-20, 1, ViewH)
 			b := hash(i, 3, 61)
 			tw := 150 + px.Sin(t+b)*90>>14
 			a := min(256, tw*h.stars>>8*(120+b&127)>>7)
@@ -118,7 +118,7 @@ func (v *View) sky(c *px.Canvas, h *hour, s *Scene, off, base int) {
 			}
 		}
 		if h.stars > 150 { // a band of faint light and a shooting star now and then
-			for y := range base {
+			for y := range min(base, ViewH) {
 				for x := range ViewW {
 					if n := noise(x+y, y*2-x/2, 26, 62) - abs(x-y*3/2-90)*2; n > 60 {
 						p := &c.P[y*ViewW+x]
@@ -129,7 +129,7 @@ func (v *View) sky(c *px.Canvas, h *hour, s *Scene, off, base int) {
 			if k := t % 900; k < 26 {
 				x, y := hash(t/900, 5, 61)%220+60-k*5, hash(t/900, 6, 61)%40+8+k*2
 				for i := range 12 {
-					if u, w := x+i*5/2, y-i; u >= 0 && u < ViewW && w >= 0 {
+					if u, w := x+i*5/2, y-i; u >= 0 && u < ViewW && w >= 0 && w < ViewH {
 						c.P[w*ViewW+u] = px.Mix(c.P[w*ViewW+u]&0xFFFFFF, px.RGB(255, 255, 240), 240-i*20)&0xFFFFFF | 0xFF000000
 					}
 				}
@@ -191,7 +191,7 @@ func (v *View) sky(c *px.Canvas, h *hour, s *Scene, off, base int) {
 		for j := -9 - dens*3; j <= 2; j++ {
 			for u := -w / 2; u < w/2; u++ {
 				px0, py := x+u, y+j
-				if px0 < 0 || px0 >= ViewW || py < 0 || py >= base {
+				if px0 < 0 || px0 >= ViewW || py < 0 || py >= min(base, ViewH) {
 					continue
 				}
 				r := noise(u+q, i*50, 9, 64)*(10+dens*3)>>8 - u*u*9/(w*w/4+1)
@@ -326,7 +326,7 @@ func (v *View) farSea(c *px.Canvas, h *hour, s *Scene, off, y0 int) {
 		u := x + off/16
 		n := 13 - abs(u-60)/3 + noise(u, 0, 12, 74)>>6
 		m := 8 - abs(u-250)/6 + noise(u, 0, 9, 75)>>6
-		for y := y0 - max(n, m); y < y0; y++ {
+		for y := y0 - max(n, m); y < min(y0, ViewH); y++ {
 			if y >= 0 {
 				c.P[y*ViewW+x] = px.Mix(px.Pal[px.Pine[2]], air, 170) & 0xFFFFFF
 			}
@@ -337,14 +337,14 @@ func (v *View) farSea(c *px.Canvas, h *hour, s *Scene, off, y0 int) {
 	x := ViewW - (v.T/20+off/10)%(ViewW+80) + 20
 	for j := range 9 {
 		for i := range j/2 + 1 {
-			if u := x + i; u >= 0 && u < ViewW {
-				c.P[(y0-9+j)*ViewW+u] = px.Pal[px.Grey[7]]
+			if u, w := x+i, y0-9+j; u >= 0 && u < ViewW && w >= 0 && w < ViewH {
+				c.P[w*ViewW+u] = px.Pal[px.Grey[7]]
 			}
 		}
 	}
 	for i := -4; i < 6; i++ {
-		if u := x + i; u >= 0 && u < ViewW {
-			c.P[(y0)*ViewW+u] = px.Pal[px.Wood[3]]
+		if u := x + i; u >= 0 && u < ViewW && y0 >= 0 && y0 < ViewH {
+			c.P[y0*ViewW+u] = px.Pal[px.Wood[3]]
 		}
 	}
 }
