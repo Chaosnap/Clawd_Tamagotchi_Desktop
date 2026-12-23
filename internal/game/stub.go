@@ -30,6 +30,7 @@ type Pet struct {
 	An *Animal
 }
 
+func (p *Pet) Draw(v *View)         {}
 func (p *Pet) tick(w *World)        {}
 func (p *Pet) hint(w *World) string { return "" }
 func (w *World) makePets()          {}
