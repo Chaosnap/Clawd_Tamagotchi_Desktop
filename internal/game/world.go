@@ -30,7 +30,7 @@ type live struct {
 	painted    int
 	idle       int // ticks without steering
 	auto       bool
-	plotAt     map[[3]int]*Plot
+	plotAt     map[plotKey]*Plot
 	mini       *px.Canvas
 	miniKey    int
 	feast      *Feast
@@ -116,7 +116,7 @@ func (w *World) startKit() {
 
 // enter makes the world live: builds the places, brings everybody to their places and lets the time catch up.
 func (g *Game) enter(w *World, slot int) {
-	w.live = live{g: g, slot: slot, places: map[string]*Place{}, plotAt: map[[3]int]*Plot{}, painted: -1, miniKey: -1, feastDay: -1}
+	w.live = live{g: g, slot: slot, places: map[string]*Place{}, plotAt: map[plotKey]*Plot{}, painted: -1, miniKey: -1, feastDay: -1}
 	g.W = w
 	w.fill()
 	w.rnd = NewRand(uint64(w.Seed)*77 + uint64(w.Clock.Age) + 5)
@@ -127,7 +127,7 @@ func (g *Game) enter(w *World, slot int) {
 		w.growTree(d)
 	}
 	for _, p := range w.Plots {
-		w.plotAt[[3]int{p.in(), p.X, p.Y}] = p
+		w.plotAt[p.key()] = p
 	}
 	w.hero = &Hero{Actor: Actor{ID: "hero", Wide: 14, Speed: 350, Dir: Front}, doll: NewDoll()}
 	p := w.places[w.At]

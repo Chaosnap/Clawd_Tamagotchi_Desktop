@@ -18,6 +18,7 @@ type Folk struct {
 }
 
 func (f *Folk) tick(w *World) {}
+func (f *Folk) Draw(v *View)  {}
 func (w *World) makeFolk()    {}
 func (w *World) folkDawn()    {}
 
@@ -58,28 +59,12 @@ type tag struct{}
 func (w *World) feastOf(d Date) *Feast { return nil }
 func (w *World) decorate()             {}
 func (w *World) dawnFeast()            {}
-func (w *World) growTree(d Drop)       {}
 
-// Plot is a bed of earth.
-type Plot struct {
-	X, Y int
-	Crop string
-	Wet  int
-}
-
-func (p *Plot) in() int                                { return 0 }
-func (p *Plot) ripe() bool                             { return false }
-func (w *World) plotFor(x, y int) *[2]int              { return nil }
-func (w *World) plotHint(x, y int) string              { return "" }
-func (w *World) farmMinutes(n int)                     {}
-func (w *World) farmDawn()                             {}
-func (w *World) addSeeds(crop string, g [3]int, n int) {}
-func (w *World) sellCrate()                            {}
-func (w *World) sprinkleDrops()                        {}
-func (w *World) mailDawn(first bool)                   {}
-func (w *World) stockShops()                           {}
-func (w *World) music()                                {}
-func (w *World) furnishHouse(p *Place, c *Cell)        {}
+func (w *World) sprinkleDrops()                 {}
+func (w *World) mailDawn(first bool)            {}
+func (w *World) stockShops()                    {}
+func (w *World) music()                         {}
+func (w *World) furnishHouse(p *Place, c *Cell) {}
 
 type use struct{ Hint Tx }
 

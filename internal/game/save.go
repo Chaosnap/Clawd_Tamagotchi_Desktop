@@ -111,29 +111,30 @@ type World struct {
 	HotAt            int
 	Tools            map[string]int // level of a tool
 
-	At       string
-	X, Y     int // pixels
-	Plots    []*Plot
-	Fields   int // how large the farm is
-	Animals  []*Animal
-	Rooms    map[string]*RoomSave
-	Store    map[string]int // furniture that is not standing anywhere
-	Friends  map[string]*Friend
-	Mail     []Letter
-	Diary    []Note
-	Found    map[string]*Found
-	Flags    map[string]int
-	Daily    map[string]int // is forgotten at dawn
-	Best     map[string]int
-	Recipes  map[string]int // how often a dish was cooked; 0: known, never cooked
-	Pictures []Painting
-	Count    map[string]int
-	Drops    []Drop
-	Trees    map[int]int // day when the fruit of a tree was taken
-	Planted  []Drop      // trees he planted
-	Crate    []Stack     // to be sold tonight
-	LastDay  int
-	Photos   int
+	At         string
+	X, Y       int // pixels
+	Plots      []*Plot
+	Fields     int // how large the farm is
+	Animals    []*Animal
+	Rooms      map[string]*RoomSave
+	Store      map[string]int // furniture that is not standing anywhere
+	Friends    map[string]*Friend
+	Mail       []Letter
+	Diary      []Note
+	Found      map[string]*Found
+	Flags      map[string]int
+	Daily      map[string]int // is forgotten at dawn
+	Best       map[string]int
+	Recipes    map[string]int // how often a dish was cooked; 0: known, never cooked
+	Pictures   []Painting
+	Count      map[string]int
+	Drops      []Drop
+	Trees      map[int]int // day when the fruit of a tree was taken
+	Planted    []Drop      // trees he planted
+	Sprinklers []Drop
+	Crate      []Stack // to be sold tonight
+	LastDay    int
+	Photos     int
 
 	live
 }

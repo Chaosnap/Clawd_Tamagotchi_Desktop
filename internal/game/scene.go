@@ -41,6 +41,7 @@ func (w *World) drawFlat(v *View) {
 		}
 		v.Dot(p.x-5+i&1*8, p.y-1-i&1, 2, 1, c)
 	}
+	w.drawPlots(v)
 }
 
 // drawFront paints what flies.

@@ -124,7 +124,7 @@ lampbug|Lamp beetle|台灯虫|beetle*green>orange|19|l|012|19-5|2|s|Likes tabs. 
 heisenbug|Heisenbug|海森虫|heisenbug|150|gftwb|0123|0-24|5|z|Gone as soon as you look at it. You looked.|一看它就不见了。你看了。
 `
 
-func hours(s string) (int, int) {
+func fromTo(s string) (int, int) {
 	a, b, _ := strings.Cut(s, "-")
 	x, _ := strconv.Atoi(a)
 	y, _ := strconv.Atoi(b)
@@ -140,8 +140,8 @@ func init() {
 		price, _ := strconv.Atoi(f[4])
 		rare, _ := strconv.Atoi(f[8])
 		q := &Fish{Item: &Item{ID: f[0], Name: T(f[1], f[2]), Icon: f[3], Kind: "fish", Price: price, Food: 40 + price*2, Tags: []string{"fishy", "seafood"}, Note: T(f[11], f[12])}, Where: f[5], Seasons: f[6], Rare: rare, Move: f[10][0], Hard: int(f[10][1] - '0')}
-		q.From, q.To = hours(f[7])
-		a, b := hours(f[9])
+		q.From, q.To = fromTo(f[7])
+		a, b := fromTo(f[9])
 		q.Min, q.Max = a*10, b*10
 		if q.Rare == 5 || q.ID == "turtle" || q.ID == "goldfish" {
 			q.Tags = nil // not for the pan
@@ -158,7 +158,7 @@ func init() {
 		price, _ := strconv.Atoi(f[4])
 		rare, _ := strconv.Atoi(f[8])
 		q := &Bug{Item: &Item{ID: f[0], Name: T(f[1], f[2]), Icon: f[3], Kind: "bug", Price: price, Note: T(f[10], f[11])}, Where: f[5], Seasons: f[6], Rare: rare, Fly: f[9][0]}
-		q.From, q.To = hours(f[7])
+		q.From, q.To = fromTo(f[7])
 		addItem(q.Item)
 		Bugs = append(Bugs, q)
 	}

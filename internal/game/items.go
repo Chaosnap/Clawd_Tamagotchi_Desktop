@@ -161,6 +161,9 @@ brick|Brick|砖||10|0|stone|Stacks well. No memory leaks.|叠得很好，没有�
 glass|Glass|玻璃||14|0|stone|Sand that has seen the light.|见过光的沙子。
 rope|Rope|绳子||8|0|cloth|One end is never enough.|一头永远不够。
 cloth|Cloth|布||16|0|cloth|Lumi can hear its colour.|露米听得见它的颜色。
+compost|Compost|堆肥|coal*ink>wood|5|0|soil|Smells like tomorrow.|闻起来像明天。
+sapling|Sapling|树苗|herb|30|0|plant|Will be shade one day.|有一天会变成树荫。
+sprinkler|Sprinkler|洒水器|gear*grey>blue|90|0|tool|Rain, on schedule.|准时的雨。
 paint|Paint|颜料||12|0|paint|Contains one sunset.|内含一次日落。
 wire|Wire|导线||12|0|metal|Goes from A to B. Usually.|从 A 到 B，一般来说。
 gear|Gear|齿轮||16|0|metal|Has teeth, does not bite.|有牙，不咬人。
