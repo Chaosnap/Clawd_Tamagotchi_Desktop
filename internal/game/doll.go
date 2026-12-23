@@ -2,8 +2,10 @@ package game
 
 import "github.com/Chaosnap/Clawd_Tamagotchi_Desktop/internal/px"
 
-// Clawd is drawn part by part from a Pose, so every action works with every outfit. All lengths are pixels, (0, 0) is the ground
-// between his feet. Standing still he is 48 x 32: body x -16..15, y -32..-9; arms 8 x 8 beside it; four legs of 4 x 8.
+// Clawd is put together from flat parts by a Pose, so every action works with every outfit. All lengths are pixels of the world (two
+// screen pixels), (0, 0) is the ground between his feet. Standing still he is 24 x 16 and one colour: body x -8..7, y -16..-5; arms
+// 4 x 4 beside it at y -12..-9; four legs of 2 x 4; eyes 2 x 2. No outline, no highlight, and a mouth only in rare moments.
+// Seen from the side the far columns are one shade darker. When he leans, whole columns move by a pixel.
 
 // Leg: how far the foot is moved to the side and lifted.
 type Leg struct{ X, Up int }
@@ -16,11 +18,12 @@ type Arm struct {
 
 // Pose is how the figure stands at a moment.
 type Pose struct {
-	X, Y          int // everything, y < 0: off the ground
+	X, Y          int // everything, y < 0: off the ground; the caller adds it
 	BX, BY        int // the body against the feet, BY > 0: lower
 	W, H          int // added to the size of the body
-	Tilt          int // the head leans to the side
+	Tilt          int // so many steps of a pixel from one side to the other; > 0: he leans to the right
 	Turn          int // everything turned, 256 is once round
+	Side          int // -3..3: the whole figure looks to the left or right
 	FX, FY        int // the face on the body
 	L             [4]Leg
 	RH, LH        Arm
@@ -32,7 +35,8 @@ type Pose struct {
 	Low           int  // rows at the bottom that are hidden (in water, in bed)
 }
 
-var legX = [4]int{-16, -8, 4, 12}
+var legX = [4]int{-8, -4, 2, 6}
+var legSide = [4]int{-7, -3, 1, 5}
 
 // eased mixes two poses, t of n.
 func eased(a, b *Pose, t, n int) Pose {
@@ -53,20 +57,21 @@ func eased(a, b *Pose, t, n int) Pose {
 
 // Doll draws the figure into a picture of its own.
 type Doll struct {
-	pic, torso, behind *px.Pic
-	arm                *px.Pic
+	pic, body, over, behind *px.Pic
 }
+
+const dollW, dollH, dollX, dollY = 112, 96, 56, 68
 
 // NewDoll makes the canvases.
 func NewDoll() *Doll {
-	return &Doll{px.NewPic(168, 136, 84, 104), px.NewPic(136, 108, 68, 88), px.NewPic(136, 108, 68, 88), px.NewPic(168, 136, 84, 104)}
+	n := func() *px.Pic { return px.NewPic(dollW, dollH, dollX, dollY) }
+	return &Doll{n(), n(), n(), n()}
 }
 
 type suitShape struct {
-	main  uint8 // commonest colour
-	full  bool  // covers the head, too
-	wide  int   // how far it reaches over the side of the body at the height of the arms
-	below bool
+	main uint8 // commonest colour
+	full int   // covers the head, too; 1: takes the place of the body
+	wide int   // how far it reaches over the side of the body at the height of the arms
 }
 
 var suitShapes = map[string]*suitShape{}
@@ -77,14 +82,15 @@ func shapeOf(suit string) *suitShape {
 	}
 	s := &suitShape{}
 	if suit != "" {
-		f := px.Get("s_" + suit).F[0]
+		q := px.Get("s_" + suit)
+		f := q.F[0]
 		var n [256]int
 		for y := range f.H {
 			for x := range f.W {
 				if v := f.Get(x, y); v != 0 {
 					n[v]++
-					if gy := y - f.AY; gy >= -26 && gy <= -15 {
-						s.wide = max(s.wide, x-f.AX-15)
+					if gy := y - f.AY; gy >= 4 && gy <= 6 {
+						s.wide = max(s.wide, x-f.AX-7)
 					}
 				}
 			}
@@ -94,7 +100,7 @@ func shapeOf(suit string) *suitShape {
 				s.main = uint8(i)
 			}
 		}
-		s.full = f.Get(f.AX-15, f.AY-31) != 0 && f.Get(f.AX+14, f.AY-31) != 0
+		s.full = q.Whole
 	}
 	suitShapes[suit] = s
 	return s
@@ -102,212 +108,320 @@ func shapeOf(suit string) *suitShape {
 
 func ramped(r []uint8, i int) uint8 { return r[min(max(i, 0), len(r)-1)] }
 
-// pattern changes a pixel of the skin; k is its shade in the ramp.
+// pattern gives the colour of a pixel of the skin; k is its shade in the ramp.
 func pattern(kind string, r []uint8, k, x, y, t int) uint8 {
 	h := func(a, b, c int) int { return hash3(a, b, c) & 1023 }
 	switch kind {
 	case "spots":
-		cx, cy := (x+40)/9, (y+80)/8
-		if h(cx, cy, 1) < 620 {
-			dx, dy := (x+40)%9-4-h(cx, cy, 2)%3+1, (y+80)%8-4+h(cx, cy, 3)%3-1
-			if dx*dx+dy*dy < 5+h(cx, cy, 4)%5 {
-				return px.Ink[2]
-			}
+		cx, cy := (x+40)/5, (y+40)/5
+		if u, v := (x+40)%5, (y+40)%5; h(cx, cy, 1) < 660 && u >= h(cx, cy, 2)%3 && u < h(cx, cy, 2)%3+2+h(cx, cy, 4)%2 && v >= h(cx, cy, 3)%3 && v < h(cx, cy, 3)%3+2 {
+			return px.Ink[2]
 		}
 	case "rings":
-		dx, dy := (x+40+(y+80)/7%2*4)%8-4, (y+80)%7-3
-		if d := dx*dx + dy*dy; d >= 4 && d <= 9 && (dx+dy)%5 != 0 {
+		if u, v := (x+40+(y+40)/4%2*2)%5, (y+40)%4; v < 3 && u < 3 && (u != 1 || v != 1) && (u+v)%4 != 0 {
 			return px.Wood[1]
 		}
 	case "stripes":
-		if (x+80+(y&7-4)*(y&7-4)/6)%8 < 2 && (y < -22 || x < -9 || x > 8) {
+		if y < -13 && (x == -4 || x == 0 || x == 3) || (x < -4 || x > 4) && (y+40)%4 == 1 && y < -5 || y >= -4 && y&1 == 0 {
 			return px.Ink[2]
 		}
 	case "melon":
-		if (x+80+(y>>1&1))%7 < 3 {
+		if (x+80+(y>>1&1))%4 < 2 {
 			return ramped(r, k-1)
 		}
 	case "calico":
-		if n := (hash3((x+60)/7, (y+80)/6, 5) >> 3) & 3; n == 0 {
+		if n := hash3((x+60)/5, (y+80)/4, 5) >> 3 & 3; n == 0 {
 			return px.Orange[3]
-		} else if n == 1 && (x+y)&31 > 9 {
+		} else if n == 1 {
 			return px.Ink[2]
 		}
 	case "camo":
-		n := px.Sin(x*7+y*3) + px.Sin(y*13-x*2) + px.Sin(x*3+90)
-		return ramped(r, 1+(n+49152)*3/98304)
+		return ramped(r, k-1+h((x+40)/3+(y+40)/2%2, (y+40)/2, 6)%3)
 	case "speck":
 		if h(x, y, 7) < 90 {
 			return ramped(r, k-1)
 		}
-		if h(x, y, 8) < 60 {
-			return ramped(r, k+1)
-		}
 	case "grain":
-		if (y+80+px.Sin(x*5)/8000)%5 == 0 {
+		if (y+40)%4 == 0 && (x+40+(y+40)*3)%9 != 0 {
 			return ramped(r, k-1)
 		}
 	case "rainbow":
-		c := [6][]uint8{px.Red, px.Orange, px.Gold, px.Mint, px.Blue, px.Purple}[((y+100)/4+t/12)%6]
-		return ramped(c, len(c)/2+k-3)
+		c := [7]uint8{px.Crab[3], px.Orange[3], px.Gold[4], px.Green[5], px.Sea[5], px.Blue[6], px.Purple[5]}
+		return c[((x+2*y+80)/4+t/20)%7]
 	case "gleam":
-		if d := (x - y + t*2) % 220; d >= 0 && d < 6 {
+		if d := (x - y + t/2) % 110; d >= 0 && d < 3 {
 			return px.Gold[6]
 		}
 	case "stars":
-		if n := h(x, y, 11); n < 26 && (n+t/20)%4 != 0 {
+		if n := h(x, y, 11); n < 40 && (n+t/20)%4 != 0 {
 			return px.Glow[3]
 		} else if n > 1000 {
 			return px.Glow[8]
 		}
 	case "scan":
-		if (y+t/6)&3 == 0 {
+		if (y+80+t/6)%3 == 0 {
 			return px.Sea[4]
 		}
 	}
 	return r[k]
 }
 
+// drawing keeps what all parts of one picture need to know.
+type drawing struct {
+	*Doll
+	p         *Pose
+	o         *Outfit
+	t         int
+	r         []uint8 // ramp of the skin
+	mid       int
+	skin      *Skin
+	turned    int // the face moves by so much
+	dark      int // so many columns of the far side are darker
+	arm       int // how far wide clothes push the arms out
+	tint      *px.Map
+	pants     uint8
+	shoe      uint8
+	sleeve    uint8
+	allSleeve bool
+}
+
 // Draw makes the picture of a figure; t is the time in ticks.
 func (d *Doll) Draw(p *Pose, o *Outfit, t int) *px.Pic {
 	d.pic.Clear()
-	d.torso.Clear()
-	d.behind.Clear()
-	skin := skinByID[o.Skin]
-	if skin == nil {
-		skin = skins[0]
+	g := drawing{Doll: d, p: p, o: o, t: t, skin: skinByID[o.Skin]}
+	if g.skin == nil {
+		g.skin = skins[0]
 	}
-	r := skin.Ramp
-	mid := 3 * (len(r) - 1) / 6
+	g.r = g.skin.Ramp
+	g.mid = 3 * (len(g.r) - 1) / 6
+	g.tint = px.Swap(px.Crab, g.r)
+	g.turned = min(max(p.FX+p.Side, -4), 4)
+	g.dark = min(abs(g.turned), 3)
+	if p.Back {
+		g.turned, g.dark = 0, 0
+	}
+	g.sleeve, g.allSleeve = colourOf(o.Arms)
+	for i := range o.Legs {
+		if o.Legs[i] == '/' {
+			g.pants, _ = colourOf(o.Legs[:i])
+			g.shoe, _ = colourOf(o.Legs[i+1:])
+		}
+	}
+	if o.Legs != "" && g.pants == 0 {
+		g.pants, _ = colourOf(o.Legs)
+		g.shoe = g.pants
+	}
 	shape := shapeOf(o.Suit)
-	tint := px.Swap(px.Crab, r)
-	if skin.Pattern == "rainbow" {
-		tint = &px.Same
+	g.arm = min(max(0, shape.wide), 3)
+
+	// what he has on his back
+	if o.Back != "" && !p.Back {
+		d.behind.Clear()
+		d.behind.Put(px.Get("b_"+o.Back).At(t), 0, -16, px.Opt{})
+		g.bend(d.behind)
+	}
+	g.legs()
+	for _, left := range [2]bool{true, false} {
+		if a := g.hand(left); !a.Front {
+			g.armBar(a, left, false)
+		}
 	}
 
-	// body, clothes and face in their plain shape
-	b := d.torso
-	for y := -32; y < -8; y++ {
-		for x := -16; x < 16; x++ {
-			k := mid
-			if y == -32 {
-				k++
-			} else if y == -9 {
-				k--
-			}
-			b.Set(x, y, pattern(skin.Pattern, r, k, x, y, t))
+	// body and clothes in their plain shape
+	b := d.body
+	b.Clear()
+	for y := -16; y < -4 && shape.full != 1; y++ {
+		for x := -8; x < 8; x++ {
+			b.Set(x, y, pattern(g.skin.Pattern, g.r, g.mid, x, y, t))
 		}
 	}
 	if o.Suit != "" {
 		f := px.Get("s_" + o.Suit).At(t)
 		if p.Back {
-			d.fromBehind(f, shape, b)
+			fromBehind(f, shape, b)
 		} else {
-			b.Put(f, 0, 0, px.Opt{})
+			b.Put(f, 0, -16, px.Opt{})
 		}
+	}
+	paint := o.Face != "" && px.Get("f_"+o.Face).Under > 0
+	if paint && !p.Back {
+		b.Put(px.Get("f_"+o.Face).At(t), g.turned, p.FY-16, px.Opt{})
+	}
+	if g.dark > 0 {
+		g.farSide(b)
 	}
 	if o.Neck != "" && !p.Back {
-		b.Put(px.Get("n_"+o.Neck).At(t), 0, 0, px.Opt{})
+		b.Put(px.Get("n_"+o.Neck).At(t), 0, -16, px.Opt{})
 	}
+	if o.Back != "" && p.Back {
+		b.Put(px.Get("b_"+o.Back).At(t), 0, -16, px.Opt{})
+	}
+	g.bend(b)
 	if !p.Back {
-		d.face(p, o, t, tint)
+		g.face()
 	}
-	if o.Back != "" {
-		q := d.behind
-		if p.Back {
-			q = b
-		}
-		q.Put(px.Get("b_"+o.Back).At(t), 0, 0, px.Opt{})
+	v := d.over
+	v.Clear()
+	if o.Face != "" && !p.Back && !paint {
+		v.Put(px.Get("f_"+o.Face).At(t), g.turned, p.FY-16, px.Opt{})
 	}
 	if o.Hat != "" {
-		b.Put(px.Get("h_"+o.Hat).At(t), 0, -32, px.Opt{})
+		v.Put(px.Get("h_"+o.Hat).At(t), 0, -16, px.Opt{})
 	}
+	g.bend(v)
 
-	// everything on its place
-	d.bend(d.behind, p)
-	if p.Low < 8 {
-		d.legs(p, o, r, mid, skin, t)
+	// things in his hand, the hand round them, arms in front
+	tool, left := p.Tool, false
+	if tool != "" && tool[0] == '-' {
+		tool, left = tool[1:], true
 	}
-	side := min(max(0, shape.wide-1), 6)
-	tool := func(front bool) {
-		if p.Tool == "" {
-			return
+	if tool != "" {
+		a := g.hand(left)
+		g.tool(tool, a, left)
+		if !a.Front {
+			g.armBar(a, left, true)
 		}
-		h, left, name := p.RH, false, p.Tool
-		if name[0] == '-' {
-			h, left, name = p.LH, true, name[1:]
-		}
-		if h.Front != front {
-			return
-		}
-		x, y := 20+side+h.X+p.TX, h.Y-20+p.BY+p.TY
-		f := px.Get(name).At(t)
-		if p.TTurn&255 != 0 {
-			big := px.NewPic(96, 96, 48, 48)
-			big.Put(f, 0, 0, px.Opt{})
-			f = big.Turned(p.TTurn, 0, 0)
-		}
-		if left {
-			x = -1 - x
-		}
-		d.pic.Put(f, x+p.BX, y, px.Opt{Flip: left})
 	}
-	if !p.RH.Front {
-		d.hand(p, o, p.RH, false, side, r, mid)
-	}
-	if !p.LH.Front {
-		d.hand(p, o, p.LH, true, side, r, mid)
-	}
-	tool(false)
-	d.bend(b, p)
-	if p.LH.Front {
-		d.hand(p, o, p.LH, true, side, r, mid)
-	}
-	if p.RH.Front {
-		if p.Tool != "" && p.Tool[0] != '-' {
-			tool(true)
-			d.hand(p, o, p.RH, false, side, r, mid)
-			return d.finish(p)
+	for _, l := range [2]bool{true, false} {
+		if a := g.hand(l); a.Front {
+			g.armBar(a, l, false)
 		}
-		d.hand(p, o, p.RH, false, side, r, mid)
 	}
-	tool(true)
-	return d.finish(p)
-}
-
-func (d *Doll) finish(p *Pose) *px.Pic {
+	if p.Sign != "" {
+		d.pic.Put(px.Get("x_"+p.Sign).At(t), p.BX, g.up(-16), px.Opt{Map: g.tint})
+	}
 	q := d.pic
 	if p.Low > 0 {
-		q.Rect(-84, -p.Low, 168, p.Low+32, 0)
+		q.Rect(-dollX, -p.Low, dollW, p.Low+dollH, 0)
 	}
 	if p.Turn&255 != 0 {
-		q = q.Turned(p.Turn, 0, -18)
+		q = q.Turned((p.Turn+8)&^15, 0, -9)
 	}
 	return q
 }
 
-// fromBehind draws a suit without its details.
-func (d *Doll) fromBehind(f *px.Pic, s *suitShape, b *px.Pic) {
-	for y := range f.H {
-		for x := range f.W {
-			gx, gy := x-f.AX, y-f.AY
-			v := f.Get(x, y)
-			if v == 0 && !(s.full && gx >= -15 && gx < 15 && gy > -31 && gy < -10) {
-				continue
+// up tells where a row of the head is in this pose.
+func (g *drawing) up(y int) int {
+	if g.p.H < -3 {
+		return y + g.p.BY + 3
+	}
+	return y + g.p.BY - g.p.H
+}
+
+// step tells how far a column has moved down because he leans.
+func (g *drawing) step(x int) int {
+	t := g.p.Tilt
+	if t < 0 {
+		t, x = -t, -1-x
+	}
+	return (t*(2*min(max(x, -20), 19)+17)+16+320)>>5 - 10 - t/2
+}
+
+// farSide darkens the columns that are turned away.
+func (g *drawing) farSide(b *px.Pic) {
+	for y := -16; y < -4; y++ {
+		x0 := -8
+		for x0 > -14 && b.Get(x0-1+b.AX, y+b.AY) != 0 {
+			x0--
+		}
+		if g.turned > 0 {
+			for x := x0; x < x0+g.dark; x++ {
+				b.Set(x, y, px.Darker[b.Get(x+b.AX, y+b.AY)])
 			}
-			c := s.main
-			if f.Get(x, y-1) == 0 && (gy <= -31 || !s.full) {
-				c = px.Lighter[c]
-			} else if f.Get(x, y+1) == 0 && gy >= -10 {
-				c = px.Darker[c]
-			}
-			b.Set(gx, gy, c)
+			continue
+		}
+		x1 := 7
+		for x1 < 13 && b.Get(x1+1+b.AX, y+b.AY) != 0 {
+			x1++
+		}
+		for x := x1; x > x1-g.dark; x-- {
+			b.Set(x, y, px.Darker[b.Get(x+b.AX, y+b.AY)])
 		}
 	}
 }
 
-func (d *Doll) face(p *Pose, o *Outfit, t int, tint *px.Map) {
-	b := d.torso
+// fromBehind draws a suit without its details.
+func fromBehind(f *px.Pic, s *suitShape, b *px.Pic) {
+	for y := range f.H {
+		for x := range f.W {
+			gx, gy := x-f.AX, y-f.AY-16
+			if f.Get(x, y) != 0 || s.full > 0 && gx >= -7 && gx < 7 && gy > -16 && gy < -5 {
+				b.Set(gx, gy, s.main)
+			}
+		}
+	}
+}
+
+// bend brings a layer into the shape of the pose. The face keeps its size: what is added or taken goes to the middle between the eyes
+// and to the belly.
+func (g *drawing) bend(src *px.Pic) {
+	p := g.p
+	bottom := p.BY - 5 // last row of the body
+	for sy := -src.AY; sy < src.H-src.AY; sy++ {
+		var y0, y1 int
+		switch {
+		case sy > -5:
+			y0 = sy + p.BY
+			y1 = y0 + 1
+		case sy <= -9: // head and face
+			y0 = g.up(sy)
+			y1 = y0 + 1
+		default: // belly: 4 rows become 4+H
+			n := max(1, 4+p.H)
+			i := sy + 8
+			y0, y1 = bottom+1-n+i*n/4, bottom+1-n+(i+1)*n/4
+		}
+		for y := y0; y < y1; y++ {
+			for sx := -src.AX; sx < src.W-src.AX; sx++ {
+				v := src.P[(sy+src.AY)*src.Stride+sx+src.AX]
+				if v == 0 {
+					continue
+				}
+				down := y + g.step(sx)
+				x, n := g.column(sx)
+				for q := range n {
+					g.pic.Set(x+q+p.BX, down, v)
+				}
+			}
+		}
+	}
+}
+
+// column tells where a column of the plain shape goes and how wide it gets.
+func (g *drawing) column(x int) (int, int) {
+	w := g.p.W
+	switch {
+	case w == 0:
+		return x, 1
+	case x < -3:
+		return x - w/2, 1
+	case x >= 3:
+		return x + w - w/2, 1
+	}
+	n := max(1, 6+w)
+	a, b := (x+3)*n/6, (x+4)*n/6
+	return -3 - w/2 + a, b - a
+}
+
+func (g *drawing) face() {
+	p, o := g.p, g.o
+	if o.Face != "" {
+		if b := px.Get("f_" + o.Face).Blind; b == 1 {
+			return
+		} else if b == 2 {
+			g.eyes(true, false)
+			return
+		}
+	}
+	g.eyes(true, true)
+	if p.Mouth != "" {
+		x := g.turned
+		g.pic.Put(px.Get("m_"+p.Mouth).At(g.t), x+p.BX, g.up(-10)+p.FY+g.step(x), px.Opt{Map: g.tint})
+	}
+}
+
+func (g *drawing) eyes(l, r bool) {
+	p := g.p
 	left, right := p.Eyes, p.Eyes
 	for i := range p.Eyes {
 		if p.Eyes[i] == '/' {
@@ -318,79 +432,26 @@ func (d *Doll) face(p *Pose, o *Outfit, t int, tint *px.Map) {
 	if left == "" {
 		left, right = "open", "open"
 	}
-	if p.Sign != "" {
-		b.Put(px.Get("x_"+p.Sign).At(t), 0, 0, px.Opt{Map: tint})
-	}
-	x, y := p.FX, p.FY
-	if o.Eyes != "" { // clothes with a dark front: his eyes are lights
+	tint := g.tint
+	if g.o.Eyes != "" { // clothes with a dark front: his eyes are lights
 		m := *tint
-		m[px.Ink[1]] = shade(o.Eyes)
+		m[px.Ink[1]] = shade(g.o.Eyes)
 		tint = &m
 	}
-	mirror := func(s *px.Sprite, ex int, flip bool) { // an eye is 4 wide, its anchor is the left column
-		flip = flip && s.Same == 0
-		if flip {
-			ex += 3
+	put := func(name string, x int, flip bool) {
+		s := px.Get("e_" + name)
+		c, _ := g.column(x)
+		if flip && s.Same > 0 {
+			flip = false
+			c++ // the anchor is the right one of the two columns, this eye was given by its left one
 		}
-		b.Put(s.At(t), ex, y-28, px.Opt{Flip: flip, Map: tint})
+		g.pic.Put(s.At(g.t), c+p.BX, g.up(-13)+p.FY+g.step(x), px.Opt{Flip: flip, Map: tint})
 	}
-	mirror(px.Get("e_"+left), x-12, false)
-	mirror(px.Get("e_"+right), x+8, true)
-	if p.Mouth != "" {
-		b.Put(px.Get("m_"+p.Mouth).At(t), x, y-19, px.Opt{Map: tint})
+	if l {
+		put(left, max(-5+g.turned, -7), false)
 	}
-	if o.Face != "" {
-		b.Put(px.Get("f_"+o.Face).At(t), x, y, px.Opt{})
-	}
-}
-
-// bend brings body, clothes and hat into the shape of the pose. The face keeps its size: what is added or taken goes to the middle
-// between the eyes and to the belly.
-func (d *Doll) bend(src *px.Pic, p *Pose) {
-	bottom := p.BY - 9 // last row of the body
-	for sy := -src.AY; sy < src.H-src.AY; sy++ {
-		// a row of the plain shape goes to one or more rows of the picture
-		var y0, y1 int
-		switch {
-		case sy > -9:
-			y0 = sy + p.BY
-			y1 = y0 + 1
-		case sy <= -18: // head and face
-			y0 = sy + p.BY - p.H
-			if h := 9 + p.H; h < 1 {
-				y0 = sy + p.BY + 8
-			}
-			y1 = y0 + 1
-		default: // belly: 9 rows become 9+H
-			n := max(1, 9+p.H)
-			i := sy + 17
-			y0, y1 = bottom+1-n+i*n/9, bottom+1-n+(i+1)*n/9
-		}
-		for y := y0; y < y1; y++ {
-			lean := p.BX + p.Tilt*(bottom-y)/24
-			for sx := -src.AX; sx < src.W-src.AX; sx++ {
-				v := src.P[(sy+src.AY)*src.Stride+sx+src.AX]
-				if v == 0 {
-					continue
-				}
-				x := sx
-				switch {
-				case sx < -5:
-					x -= p.W / 2
-				case sx >= 5:
-					x += p.W - p.W/2
-				case p.W > 0:
-					x = -5 - p.W/2 + (sx+5)*(10+p.W)/10
-					for q := 0; q < (sx+6)*(10+p.W)/10-(sx+5)*(10+p.W)/10; q++ {
-						d.pic.Set(x+q+lean, y, v)
-					}
-					continue
-				case p.W < 0:
-					x = -5 - p.W/2 + (sx+5)*max(1, 10+p.W)/10
-				}
-				d.pic.Set(x+lean, y, v)
-			}
-		}
+	if r {
+		put(right, min(4+g.turned, 6), true)
 	}
 }
 
@@ -404,102 +465,145 @@ func colourOf(s string) (c uint8, plus bool) {
 	return shade(s), false
 }
 
-func (d *Doll) legs(p *Pose, o *Outfit, r []uint8, mid int, skin *Skin, t int) {
-	var pants, shoe uint8
-	for i := range o.Legs {
-		if o.Legs[i] == '/' {
-			pants, _ = colourOf(o.Legs[:i])
-			shoe, _ = colourOf(o.Legs[i+1:])
-		}
-	}
-	if o.Legs != "" && pants == 0 {
-		pants, _ = colourOf(o.Legs)
-		shoe = pants
-	}
+func (g *drawing) legs() {
+	p := g.p
 	for i, l := range p.L {
-		top, foot := p.BY-9, -1-l.Up
-		n := foot - top
-		for y := top; y <= foot; y++ {
-			x := legX[i] + p.BX
-			if n > 0 {
-				x += (l.X - p.BX) * (y - top) / n
+		x0, lx := legX[i], l.X
+		if p.Side != 0 && !p.Back {
+			x0 = legSide[i]
+			if p.Side < 0 {
+				lx = -lx
 			}
-			for k := range 4 {
-				c := pattern(skin.Pattern, r, mid, x+k, y, t)
-				if pants != 0 {
-					c = pants
-					if y > foot-3 {
-						c = shoe
+		}
+		top, foot := p.BY-4, -1-l.Up
+		n := foot - top + 1
+		for y := top - 2; y <= foot; y++ {
+			x := x0 + p.BX
+			if k := y - top; n > 0 && k >= 0 {
+				x += floorDiv((lx-p.BX)*(2*k+1)+n, 2*n)
+			}
+			for k := range 2 {
+				c := pattern(g.skin.Pattern, g.r, g.mid, x+k, y, g.t)
+				if g.pants != 0 {
+					c = g.pants
+					if y == foot {
+						c = g.shoe
 					}
 				}
-				if k == 3 {
+				if g.turned > 0 && x0+k < -8+g.dark || g.turned < 0 && x0+k >= 8-g.dark {
 					c = px.Darker[c]
 				}
-				d.pic.Set(x+k, y, c)
+				g.pic.Set(x+k, y, c)
 			}
 		}
 	}
 }
 
-// hand draws an arm: blocks of 8 x 8 from the shoulder to the hand.
-func (d *Doll) hand(p *Pose, o *Outfit, a Arm, left bool, side int, r []uint8, mid int) {
-	q := d.arm
-	q.Clear()
-	sleeve, whole := colourOf(o.Arms)
-	hx, hy := 20+side+a.X+(p.W+1)/2, a.Y-20+p.BY
-	sx, sy := 20+side+(p.W+1)/2, p.BY-20
-	if a.Front || a.Y < -6 {
-		sx = 15 + side + p.W/2
+func (g *drawing) hand(left bool) Arm {
+	if left {
+		return g.p.LH
 	}
-	if a.Front && a.X > -6 {
-		sx = min(sx, hx)
+	return g.p.RH
+}
+
+// place gives the upper left corner of the hand's block for a right arm, before the body moves.
+func (g *drawing) place(a Arm) (x, y int) {
+	w := (g.p.W + 1) / 2
+	return 8 + g.arm + w + a.X, a.Y - 12
+}
+
+// armBar draws an arm: a straight bar from the body to the hand, 4 pixels thick. only: nothing but the hand.
+func (g *drawing) armBar(a Arm, left, only bool) {
+	p := g.p
+	hx, hy := g.place(a)
+	w := (p.W + 1) / 2
+	in := 4 + g.arm + w // the bar begins inside the body
+	sx, sy := min(max(hx, -8), in), min(max(hy, -16), -8)
+	if a.Front {
+		sx = max(6+g.arm+w, hx)
 	}
 	n := max(abs(hx-sx), abs(hy-sy), 1)
-	x0, x1, y0, y1 := 999, -999, 999, -999
-	for i := 0; i <= n; i++ {
-		x, y := sx+(hx-sx)*i/n, sy+(hy-sy)*i/n
-		x0, x1, y0, y1 = min(x0, x-4), max(x1, x+3), min(y0, y-4), max(y1, y+3)
-		q.Rect(x-4, y-4, 8, 8, 1)
-	}
-	dx, dy := hx-(12+side), hy-sy // direction of the arm
-	for y := y0; y <= y1; y++ {
-		for x := x0; x <= x1; x++ {
-			if q.Get(x+q.AX, y+q.AY) == 0 {
-				continue
+	col := g.r[g.mid]
+	sleeve := g.sleeve
+	if a.Front { // so that it can be seen on the body
+		col = ramped(g.r, g.mid-1)
+		if sleeve != 0 {
+			sleeve = px.Darker[sleeve]
+			if sleeve == g.sleeve {
+				sleeve = px.Lighter[sleeve]
 			}
-			c := r[mid]
-			if sleeve != 0 && (whole || (x*2+1-hx*2)*dx+(y*2+1-hy*2)*dy < -abs(dx)-abs(dy)) {
-				c = sleeve
-			}
-			up, down := q.Get(x+q.AX, y-1+q.AY) == 0, q.Get(x+q.AX, y+1+q.AY) == 0
-			if up {
-				c = px.Lighter[c]
-			}
-			if down {
-				c = px.Darker[c]
-			}
-			gx := x
-			if left {
-				gx = -1 - x
-			}
-			gx += p.BX
-			if a.Front && !down { // an edge where the arm lies on the body
-				for _, e := range [3][2]int{{-1, 0}, {1, 0}, {0, 1}} {
-					if q.Get(x+e[0]+q.AX, y+e[1]+q.AY) == 0 {
-						ex := e[0]
-						if left {
-							ex = -ex
-						}
-						if d.pic.Get(gx+ex+d.pic.AX, y+e[1]+d.pic.AY) != 0 {
-							c = px.Darker[c]
-							break
-						}
-					}
-				}
-			}
-			d.pic.Set(gx, y, c)
 		}
 	}
+	if g.sleeve != 0 && g.allSleeve {
+		col = sleeve
+	}
+	flat := abs(hx-sx) >= abs(hy-sy)
+	end := func(x, y int) bool { // the last two pixels are the hand
+		switch {
+		case flat && (hx < sx || a.Front && hx == sx):
+			return x < hx+2
+		case flat:
+			return x >= hx+2
+		case hy < sy:
+			return y < hy+2
+		}
+		return y >= hy+2
+	}
+	put := func(x, y int) {
+		c := pattern(g.skin.Pattern, g.r, g.mid, x, y, g.t)
+		if a.Front || g.allSleeve {
+			c = col
+		}
+		if sleeve != 0 && !end(x, y) {
+			c = sleeve
+		}
+		if !a.Front && g.dark > 0 && left == (g.turned > 0) && x >= hx+4-g.dark {
+			c = px.Darker[c]
+		}
+		gx, at := x, 7
+		if left {
+			gx, at = -1-x, -8
+		}
+		if a.Front {
+			at = gx
+		}
+		g.pic.Set(gx+p.BX, g.up(y)+g.step(at), c)
+	}
+	for i := 0; i <= n; i++ {
+		if only && i < n {
+			continue
+		}
+		x, y := sx+(hx-sx)*i/n, sy+(hy-sy)*i/n
+		for v := range 4 {
+			for u := range 4 {
+				put(x+u, y+v)
+			}
+		}
+	}
+}
+
+func (g *drawing) tool(name string, a Arm, left bool) {
+	p := g.p
+	x, y := g.place(a)
+	x, y = x+1+p.TX, g.up(y)+2+p.TY
+	f := px.Get(name).At(g.t)
+	at := 7
+	if left {
+		x, at = -1-x, -8
+	}
+	if a := (p.TTurn + 8) &^ 15; a&255 != 0 {
+		big := px.NewPic(72, 72, 36, 36)
+		big.Put(f, 0, 0, px.Opt{})
+		f = big.Turned(a, 0, 0)
+	}
+	g.pic.Put(f, x+p.BX, y+g.step(at), px.Opt{Flip: left})
+}
+
+func floorDiv(a, b int) int {
+	if a < 0 {
+		return -((-a + b - 1) / b)
+	}
+	return a / b
 }
 
 func abs(a int) int {

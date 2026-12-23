@@ -479,7 +479,7 @@ class Sheet:
             sprites[n] = {"s": self.name, "f": [[places[n, i][1], places[n, i][2], f.w, f.h, ax, ay] for i, (f, ax, ay) in enumerate(fs)], **({"t": tpf} if len(fs) > 1 else {}), **meta}
         return c
 
-    def preview(self, folder, scale=2, width=760, bg=(211, 164, 104), under=None):
+    def preview(self, folder, scale=2, width=760, bg=(176, 190, 184), under=None):
         """Contact sheets with names, at most 760 x 760 pixels before scaling. under(name): canvas and anchor to show below."""
         x = y = 8
         row, page, cells = 0, [], []

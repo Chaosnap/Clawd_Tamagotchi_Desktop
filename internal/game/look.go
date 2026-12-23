@@ -80,7 +80,7 @@ var Looks = []*Look{
 	look("beach", "Beach day", "泳圈", "day", 70, "hat=sunhat suit=swimring face=shades"),
 	look("duckring", "Duck ring", "小鸭泳圈", "day", 80, "suit=duckring face=snorkel"),
 	look("surf", "Surfer", "冲浪", "day", 90, "back=surfboard neck=lei face=shades legs=orange3"),
-	look("boss", "Deal with it", "墨镜老大", "day", 88, "face=deal neck=pearls"),
+	look("boss", "Deal with it", "墨镜老大", "day", 88, "face=deal neck=chain"),
 	look("office", "Office worker", "上班族", "day", 60, "suit=office face=round arms=blue2 legs=blue2/ink1"),
 	look("tux", "Dinner jacket", "礼服", "day", 120, "hat=tophat suit=tux face=monocle arms=ink2 legs=ink2/ink1"),
 	look("bath", "After the bath", "刚洗完澡", "day", 60, "suit=bathrobe face=cucumber hat=snowpile arms=pink4"),
@@ -94,16 +94,22 @@ var Looks = []*Look{
 	look("kite", "Kite day", "放风筝", "day", 60, "back=kite hat=straw suit=sweater arms=red3"),
 	look("sheetghost", "Bed sheet", "床单", "day", 20, "suit=sheet arms=grey6+ legs=grey6+"),
 	look("bookworm", "Bookworm", "书虫", "day", 55, "face=round neck=scarf_green suit=sweater arms=red3 legs=earth3"),
+	look("sherlock", "Consulting detective", "名侦探", "day", 90, "hat=deerstalker suit=trench face=monocle arms=wood5 legs=wood2"),
+	look("nap", "Do not disturb", "请勿打扰", "day", 40, "hat=nightcap face=eyemask suit=robe_pajama arms=blue5 legs=blue5"),
+	look("library", "Too many books", "书太多", "day", 40, "hat=bookhat face=round neck=scarf_green"),
+	look("plate", "Table for one", "盘子还没收", "day", 30, "hat=plate suit=apron arms=grey6"),
+	look("pinwheel", "Pinwheel", "小风车", "day", 40, "back=pinwheel hat=straw neck=kerchief"),
+	look("medal", "First prize", "第一名", "day", 0, "neck=medal hat=wreath"),
 	look("kittenhat", "Cat on the head", "头顶有猫", "day", 90, "hat=kitten"),
 	look("birdhat", "Bird on the head", "头顶有鸟", "day", 80, "hat=bird"),
 
 	look("chef", "Chef", "大厨", "job", 90, "hat=toque suit=chef arms=grey6 legs=ink2"),
 	look("farmer", "Farmer", "农夫", "job", 60, "hat=straw suit=overalls arms=red4 legs=blue3/wood2"),
 	look("builder", "Builder", "工程师", "job", 70, "hat=hardhat suit=vest legs=blue2/wood2"),
-	look("detective", "Detective", "侦探", "job", 90, "hat=deerstalker suit=trench arms=sand1 legs=earth2"),
+	look("detective", "Detective", "侦探", "job", 90, "hat=fedora arms=wood5 suit=trench legs=ink2"),
 	look("astronaut", "Astronaut", "宇航员", "job", 160, "hat=space suit=space back=jetpack arms=grey6+ legs=grey6+"),
 	look("diver", "Diver", "潜水员", "job", 130, "hat=diver suit=diver back=tank arms=sand1+ legs=sand1/ink1"),
-	look("post", "Postman", "邮递员", "job", 70, "hat=postcap suit=post arms=green3 legs=green2/ink1"),
+	look("post", "Postman", "邮递员", "job", 70, "hat=postcap suit=post back=mailbag arms=blue3 legs=blue1/ink1"),
 	look("painter", "Painter", "画家", "job", 70, "hat=artist suit=smock arms=wood7 legs=ink3"),
 	look("dj", "DJ", "DJ", "job", 90, "hat=headphones face=star suit=leather arms=ink2 legs=purple2"),
 	look("scholar", "Graduate", "学士", "job", 80, "hat=mortarboard suit=gown arms=ink2 legs=ink2"),
@@ -131,7 +137,7 @@ var Looks = []*Look{
 	look("knight", "Knight", "骑士", "old", 130, "hat=knight suit=armor back=cape_red arms=grey5 legs=grey4"),
 	look("robin", "Archer", "绿林好汉", "old", 90, "hat=robin suit=robin back=quiver arms=green3 legs=green2/wood2"),
 	look("samurai", "Samurai", "武士", "old", 140, "hat=kabuto suit=samurai back=sword arms=red3 legs=blue1"),
-	look("ninja", "Ninja", "忍者", "old", 110, "hat=ninja suit=ninja face=ninjamask back=sword arms=ink2 legs=ink2"),
+	look("ninja", "Ninja", "忍者", "old", 110, "hat=ninja suit=ninja back=sword arms=ink2 legs=ink2"),
 	look("pirate", "Pirate", "海盗", "old", 110, "hat=pirate suit=pirate face=patch arms=red2 legs=ink2/wood2"),
 	look("viking", "Viking", "维京人", "old", 110, "hat=viking suit=fur face=beard_brown arms=wood6 legs=wood2"),
 	look("cowboy", "Cowboy", "牛仔", "old", 90, "hat=cowboy suit=cowboy neck=kerchief arms=wood7 legs=blue3/wood2"),
@@ -144,7 +150,7 @@ var Looks = []*Look{
 	look("zhuangyuan", "Top scholar", "状元郎", "old", 160, "hat=scholar suit=scholarflower arms=red3 legs=ink2"),
 	look("hanfu", "Hanfu", "青衫", "old", 90, "hat=bun suit=hanfu arms=mint2 legs=grey7"),
 	look("yukata", "Yukata", "浴衣", "old", 90, "suit=yukata hat=clip arms=blue3 legs=crab3/wood3"),
-	look("opera", "Opera general", "京剧武生", "old", 180, "hat=kabuto suit=dragonrobe back=flags face=opera arms=gold3 legs=ink2"),
+	look("opera", "Opera general", "京剧武生", "old", 180, "hat=opera suit=dragonrobe back=flags face=opera arms=gold3 legs=ink2"),
 	look("wukong", "Monkey King", "齐天大圣", "old", 260, "hat=wukong suit=wukong face=wukong back=tail_wukong arms=gold3 legs=red3/ink1"),
 	look("gentleman", "Silent film", "默片演员", "old", 80, "hat=tophat suit=tux face=chaplin arms=ink2 legs=ink3/ink1"),
 	look("genie", "Genie", "灯神", "old", 150, "hat=turban suit=genie face=goatee skin=blue legs=purple4"),
@@ -160,7 +166,7 @@ var Looks = []*Look{
 	look("birthday", "Birthday star", "寿星", "feast", 0, "hat=cake suit=birthday neck=ruff arms=mint2 legs=mint2"),
 	look("party", "Party", "派对", "feast", 30, "hat=party face=star neck=bow"),
 	look("pumpkin", "Pumpkin", "南瓜", "feast", 80, "hat=calyx suit=pumpkin arms=orange2+ legs=green3"),
-	look("vampire", "Vampire", "吸血鬼", "feast", 100, "suit=vampire back=cape_black face=fangs hat=mortarboard arms=ink1 legs=ink1"),
+	look("vampire", "Vampire", "吸血鬼", "feast", 100, "suit=vampire back=cape_black face=fangs hat=slick arms=ink1 legs=ink1"),
 	look("witch", "Little witch", "小女巫", "feast", 100, "hat=witch suit=witch arms=purple1 legs=orange2/ink1"),
 	look("mummy", "Mummy", "木乃伊", "feast", 80, "suit=mummy arms=wood7+ legs=wood7"),
 	look("skeleton", "Skeleton", "骷髅", "feast", 80, "suit=skeleton arms=wood8+ legs=wood8"),
@@ -168,7 +174,7 @@ var Looks = []*Look{
 	look("jiangshi", "Jiangshi", "小僵尸", "feast", 100, "hat=jiangshi suit=jiangshi skin=pale arms=blue1 legs=blue1"),
 	look("easter", "Painted egg", "彩蛋", "feast", 0, "suit=easter hat=eggshell"),
 	look("cupid", "Cupid", "丘比特", "feast", 0, "suit=cupid back=wings_angel hat=curls"),
-	look("lantern", "Lantern bearer", "提灯人", "feast", 0, "suit=tangsuit hat=calyx neck=key arms=red3 legs=red3"),
+	look("lantern", "Lantern bearer", "提灯人", "feast", 0, "suit=tangsuit hat=bun back=lanterns arms=red3 legs=ink2/red3"),
 
 	look("frog", "Frog", "青蛙", "beast", 70, "hat=frog suit=frog arms=green4+ legs=green4"),
 	look("cat", "Black cat", "黑猫", "beast", 70, "hat=cat suit=cat face=whiskers back=tail_cat arms=ink3+ legs=ink3"),
@@ -229,6 +235,10 @@ var Looks = []*Look{
 	look("leaf", "Leaf on the head", "头顶一片叶", "plant", 10, "hat=leaf"),
 	look("lei", "Island flowers", "海岛花串", "plant", 50, "neck=lei hat=clip legs=green5"),
 
+	look("mermaid", "Mermaid", "美人鱼", "odd", 110, "hat=tiara suit=mermaid neck=shell legs=sea3"),
+	look("masque", "Masked ball", "假面舞会", "odd", 90, "face=carnival suit=queen hat=slick arms=purple3 legs=purple3"),
+	look("sheriff", "Sheriff", "警长", "job", 100, "hat=cowboy suit=waiter face=moustache neck=medal arms=grey7 legs=ink2/wood2"),
+	look("tinkerer", "Tinkerer", "发明家", "job", 90, "hat=goggles_up suit=apron face=freckles arms=wood6 legs=blue3/wood2"),
 	look("wizard", "Wizard", "魔法师", "odd", 150, "hat=wizard suit=wizard back=cape_blue arms=blue2 legs=blue2"),
 	look("angel", "Angel", "天使", "odd", 160, "hat=halo suit=angel back=wings_angel arms=grey7 legs=grey7"),
 	look("devil", "Little devil", "小恶魔", "odd", 160, "hat=horns suit=devil back=wings_devil arms=red2 legs=red2"),
@@ -243,12 +253,12 @@ var Looks = []*Look{
 	look("cyber", "Cyber", "赛博", "odd", 160, "hat=cyber suit=cyber back=wings_mech arms=ink2 legs=ink2/glow5"),
 	look("tv", "Television", "电视机", "odd", 100, "hat=tv suit=tv eyes=glow3 arms=wood3+ legs=wood2"),
 	look("teapot", "Teapot", "茶壶", "odd", 90, "hat=teapot suit=teapot legs=sea2"),
-	look("fishbowl", "Fishbowl", "金鱼缸", "odd", 100, "hat=fishbowl suit=bowl"),
+	look("fishbowl", "Fishbowl", "金鱼缸", "odd", 100, "hat=fishbowl neck=shell"),
 	look("ragdoll", "Rag doll", "布偶", "odd", 70, "suit=ragdoll hat=bow_red arms=wood6+ legs=pink3"),
 	look("chip", "Chip", "芯片", "odd", 128, "hat=chip suit=chip eyes=glow4 arms=green2+ legs=gold4"),
 	look("lighthouse", "Lighthouse", "灯塔", "odd", 110, "hat=lighthouse suit=lighthouse arms=grey7+ legs=red4"),
 	look("bulb", "Good idea", "灵光一闪", "odd", 60, "hat=bulb"),
-	look("ice", "Frozen", "冰块", "odd", 80, "suit=ice hat=icecrown skin=blue arms=blue6+ legs=blue6"),
+	look("ice", "Frozen", "冰块", "odd", 80, "suit=ice hat=icecrown arms=blue6+ legs=blue6"),
 	look("fire", "On fire", "热力四射", "odd", 100, "hat=flamehair face=visor skin=red"),
 	look("vr", "Another world", "另一个世界", "odd", 90, "face=vr suit=hoodie arms=sea3"),
 	look("threed", "3D cinema", "立体电影", "odd", 40, "face=three_d neck=scarf_stripe"),
@@ -263,6 +273,9 @@ var Looks = []*Look{
 }
 
 var lookByID = map[string]*Look{}
+
+// LookOf finds a look by its lasting name.
+func LookOf(id string) *Look { return lookByID[id] }
 
 // Skin is what Clawd himself is made of: a ramp in the place of "crab" and a pattern.
 type Skin struct {

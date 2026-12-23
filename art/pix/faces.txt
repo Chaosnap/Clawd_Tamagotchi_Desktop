@@ -1,0 +1,241 @@
+// Glasses, beards, noses. The eyes are in the rows 2 and 3, columns 2, 3 and 12, 13. blind: they are hidden (2: only the right one); under: painted on the skin, below the eyes.
+
+round n=6
+.VVVVVV.|
+.V....VV|
+.V....V.|
+.V....V.|
+..VVVV..|
+
+square like=round map=V:k
+
+shades n=6 blind
+kkkkkkkkkkkkkkkkkkkk
+.kk6k6kkk..kk6k6kkk.
+.kkk6kkkk..kkk6kkkk.
+..kkkkkk....kkkkkk..
+...kkkk......kkkk...
+
+deal n=6 blind
+kkkkkkkkkkkkkkkkkkkk
+.k6k6kkkk..k6k6kkkk.
+.kk6k6kkk..kk6k6kkk.
+..kkkkkkk..kkkkkkk..
+...kkkkk....kkkkk...
+
+snorkel n=7
+......................RR
+......................66
+......................RR
+......................RR
+....33333333333333333.RR
+...3TTTTTTTTTTTTTTTT3.RR
+...3T......TT......T3.RR
+...3T.6....TT.6....T3RR.
+...3TT....TTTT....TTRR..
+....3TTTTTT33TTTTTT3....
+......33333..33333......
+
+monocle n=11
+...........GGGG.
+..........G....G
+..........G....G
+..........G....G
+..........G....G
+...........GGGGY
+...............G
+...............Y
+................
+...............G
+...............Y
+
+cucumber n=6 blind
+.MMMM...|
+MmmmmM..|
+MmLLmM..|
+MmLLmM..|
+MmmmmM..|
+.MMMM...|
+
+star n=7 blind
+..II....|
+.IIII...|
+IIkkIIII|
+IIkkII..|
+.IIII...|
+II..II..|
+
+heart n=6 blind
+RR..RR..|
+RrRRRRRR|
+RRRRRR..|
+.RRRR...|
+..RR....|
+
+mask n=10
+6.666666|
+.6aaaaaa|
+..666666|
+..aaaaaa|
+...66666|
+
+beard n=11
+66.66666|
+66666666|
+.6666666|
+.6666666|
+..666666|
+....6666|
+
+beard_brown like=beard map=6:w
+
+goggles n=6
+.333333.|
+34iiii33|
+34....33|
+34....33|
+.333333.|
+
+nose n=8
+.RR.
+RrRR
+RRRR
+.RR.
+
+moustache n=8
+..kkk.|
+kkkkkk|
+k..kk.|
+
+bandaid n=7 dx=5
+.ss..
+sstss
+..ss.
+
+fangs n=7
+6..|
+6..|
+
+patch n=6 blind=2
+kkkk............
+...kkkkkkk......
+..........kkkkk.
+..........kkkkk.
+..........kkkkk.
+...........kkk..
+
+goatee n=11
+kkkk
+kkkk
+.kk.
+.kk.
+
+opera n=8 under
+66RR666R|
+6RRRR66R|
+RRRRRR6R|
+RRRRRR66|
+6RRRR666|
+66RR6666|
+66666666|
+.666666R|
+
+wukong n=8 under
+GGhhhhGG|
+Ghhhhhhh|
+hhhhhhhh|
+hhhhhhhh|
+hhhhhhhh|
+GhhhhhhR|
+GGhhhhhh|
+.GGhhhhh|
+
+chaplin n=7
+kkkk
+kkkk
+
+reindeer n=8 t=20
+.!!.
+!!!!
+!!!!
+.!!.
+
+whiskers n=8
+11.....I|
+........|
+11......|
+
+dognose n=7
+kkkk
+kkkk
+.kk.
+
+snout n=8
+.IIII.
+IVIIVI
+IVIIVI
+.IIII.
+
+beak n=7
+.EE.
+EEEE
+.UU.
+
+bill n=7
+.EEEEEE.
+EEEEEEEE
+.UUUUUU.
+
+koalanose n=8
+1111
+1111
+1111
+.11.
+
+visor n=5 blind t=20
+111111111|
+1~~~~~~~~|
+1~~~~~~~~|
+.11111111|
+--
+111111111|
+1%%%%%%%%|
+1%%%%%%%%|
+.11111111|
+
+vr n=7 blind
+2222222222|
+4555555555|
+4555555555|
+4555555555|
+4555555555|
+.444444444|
+
+three_d n=6 blind
+666666666666666666
+66RRRRRR66AAAAAA66
+66RRRRRR66AAAAAA66
+66RRRRRR66AAAAAA66
+.6666666..6666666.
+
+eyemask n=6 blind
+llllllll|
+glllllll|
+g6gg6gll|
+gg66ggll|
+.gggg.ll|
+
+carnival n=6
+G.GG.G.G|
+gggggggG|
+gg..gggg|
+gg..ggg.|
+.ggggg..|
+
+cheeks n=7
+III.....|
+III.....|
+
+freckles n=7
+.U.U....|
+..U.....|

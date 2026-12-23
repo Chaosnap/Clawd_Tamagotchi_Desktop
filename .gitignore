@@ -5,3 +5,6 @@ __pycache__/
 /report/
 /dist/
 /build/
+
+# 参考图只留在本机，不上传
+/ref/

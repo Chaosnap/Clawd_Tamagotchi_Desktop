@@ -1,7 +1,16 @@
 """Draws every picture of the game: python3 art/build.py [folder for the contact sheets]. Runs on GitHub Actions."""
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import px  # noqa: E402
-import face, hats, houses, nature, suits, tools  # noqa: E402,F401
+import pix, px  # noqa: E402
 
+pix.load("hats", "h_", 2)
+pix.load("suits", "s_", 12)
+pix.load("necks", "n_", 9)
+pix.load("faces", "f_", 6)
+pix.load("backs", "b_", 12)
+pix.load("signs", "x_", 0)
+pix.load("tools", "t_")
+pix.load("eyes", "e_", middle=True)
+pix.load("mouths", "m_", middle=True)
+pix.check()
 px.finish(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "assets", "gfx"), sys.argv[1] if len(sys.argv) > 1 else None)

@@ -256,33 +256,6 @@ func (c *Canvas) scaled(p *Pic, x, y int, o Opt) {
 	}
 }
 
-// Halo darkens the pixels round a picture: an outline that lets the ground shine through.
-func (c *Canvas) Halo(p *Pic, x, y int, v uint32, a int, flip bool) {
-	if flip {
-		x -= p.W - 1 - p.AX
-	} else {
-		x -= p.AX
-	}
-	y -= p.AY
-	get := func(i, j int) bool {
-		if flip {
-			i = p.W - 1 - i
-		}
-		return p.Get(i, j) != 0
-	}
-	for j := -1; j <= p.H; j++ {
-		if y+j < c.Y0 || y+j >= c.Y1 {
-			continue
-		}
-		for i := -1; i <= p.W; i++ {
-			if x+i >= c.X0 && x+i < c.X1 && !get(i, j) && (get(i-1, j) || get(i+1, j) || get(i, j-1) || get(i, j+1)) {
-				q := &c.P[(y+j)*c.W+x+i]
-				*q = Mix(*q, v, a)
-			}
-		}
-	}
-}
-
 // Tile fills a rectangle with copies of a picture.
 func (c *Canvas) Tile(p *Pic, x, y, w, h, ox, oy int, o Opt) {
 	defer c.Clip(x, y, w, h)()

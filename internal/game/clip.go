@@ -7,7 +7,7 @@ import (
 
 // A Clip is an action: a row of poses. They are written as text (see clips): keys divided by "|", each with its length in ticks (1/60 s)
 // and what changes against the key before: numbers (x y bx by w h tilt turn fx fy low tx ty ta), legs l=, hands r= (right) a= (left)
-// h= (both), eyes= mouth= sign= tool=. "0" goes back to standing, ">" moves during the whole key instead of its first ticks,
+// h= (both), eyes= mouth= sign= tool=. Lengths are pixels of the world, 256 is a whole turn, tilt counts steps. "0" goes back to standing, ">" moves during the whole key instead of its first ticks,
 // "~name" makes a sound, "!name" sets things flying.
 type Clip struct {
 	Name string
@@ -25,20 +25,23 @@ type Key struct {
 	Fly    []string
 }
 
+// handAt: how far the block of the hand is from hanging at the side. The body is 16 wide and begins 8 to the left of the hand.
 var handAt = map[string]Arm{
-	"side": {0, 0, false}, "up": {0, -13, false}, "high": {-3, -23, false}, "top": {-13, -25, false}, "out": {6, -3, false}, "reach": {7, -9, false}, "low": {2, 9, false}, "down": {-1, 6, false},
-	"wave1": {6, -15, false}, "wave2": {-2, -19, false}, "back": {-4, 3, false}, "far": {11, -1, false}, "fly": {9, -7, false}, "flap": {8, 4, false},
-	"front": {-11, 4, true}, "belly": {-15, 8, true}, "chin": {-14, 1, true}, "mouth": {-16, 0, true}, "eyes": {-9, -6, true}, "cheek": {-7, 1, true}, "hip": {-3, 7, true}, "clap": {-18, -1, true}, "clap0": {-12, -1, true},
-	"hug": {-13, 2, true}, "hold": {-2, 3, true}, "hold2": {-2, -3, true}, "salute": {-7, -9, true}, "keys": {-10, 7, true}, "keys2": {-13, 5, true}, "heart": {-13, -21, true}, "brow": {-14, -8, true}, "ear": {-1, -9, true}, "swing": {2, -12, true}, "swing2": {5, 7, true},
-	"lap": {-9, 8, true}, "book": {-13, 4, true}, "pray": {-17, 2, true}, "point": {9, -4, true}, "point2": {-1, -15, true}, "face": {-18, -5, true}, "stir1": {-8, 2, true}, "stir2": {-14, 4, true}, "strum1": {-15, 1, true}, "strum2": {-14, 6, true}, "neck": {3, -5, true},
+	"side": {0, 0, false}, "up": {0, -4, false}, "high": {-5, -8, false}, "top": {-7, -8, false}, "out": {2, -1, false}, "reach": {4, -3, false}, "far": {5, 0, false}, "low": {0, 3, false}, "down": {-1, 3, false},
+	"wave1": {1, -6, false}, "wave2": {-2, -8, false}, "back": {-2, 1, false}, "fly": {3, -4, false}, "flap": {3, 2, false}, "point": {5, -2, false}, "point2": {0, -7, false},
+	"front": {-6, 2, true}, "belly": {-8, 3, true}, "chin": {-7, 1, true}, "mouth": {-8, 0, true}, "eyes": {-5, -3, true}, "cheek": {-4, 0, true}, "hip": {-2, 3, true}, "clap": {-8, -1, true}, "clap0": {-6, 0, true},
+	"hug": {-6, 1, true}, "hold": {-1, 1, true}, "hold2": {-1, -2, true}, "salute": {-3, -5, true}, "keys": {-5, 4, true}, "keys2": {-6, 3, true}, "heart": {-6, -9, true}, "brow": {-6, -5, true}, "ear": {-1, -4, true},
+	"swing": {1, -6, true}, "swing2": {3, 3, true}, "lap": {-5, 4, true}, "book": {-4, 3, true}, "pad": {-4, 4, true}, "pray": {-8, 1, true}, "face": {-6, -3, true}, "stir1": {-4, 1, true}, "stir2": {-7, 2, true},
+	"strum1": {-7, 0, true}, "strum2": {-7, 3, true}, "neck": {2, -2, true},
 }
 
+// legsAt: the feet, written for walking to the right.
 var legsAt = map[string][4]Leg{
-	"stand": {}, "w0": {{2, 3}, {-1, 0}, {2, 3}, {-1, 0}}, "w1": {{3, 0}, {-2, 0}, {3, 0}, {-2, 0}}, "w2": {{-1, 0}, {2, 3}, {-1, 0}, {2, 3}}, "w3": {{-2, 0}, {3, 0}, {-2, 0}, {3, 0}},
-	"r0": {{5, 4}, {-3, 1}, {5, 4}, {-3, 1}}, "r1": {{4, 0}, {-5, 4}, {4, 0}, {-5, 4}}, "r2": {{-3, 1}, {5, 4}, {-3, 1}, {5, 4}}, "r3": {{-5, 4}, {4, 0}, {-5, 4}, {4, 0}},
-	"wide": {{-5, 0}, {-2, 0}, {2, 0}, {5, 0}}, "in": {{4, 0}, {1, 0}, {-1, 0}, {-4, 0}}, "sit": {{-6, 0}, {-3, 0}, {3, 0}, {6, 0}}, "up1": {{0, 4}, {0, 0}, {0, 0}, {0, 0}}, "up4": {{0, 0}, {0, 0}, {0, 0}, {1, 4}},
-	"kick": {{0, 0}, {0, 0}, {0, 0}, {8, 6}}, "kickl": {{-8, 6}, {0, 0}, {0, 0}, {0, 0}}, "air": {{-3, 2}, {-1, 1}, {1, 1}, {3, 2}}, "air2": {{2, 3}, {1, 2}, {-1, 2}, {-2, 3}}, "s1": {{-3, 0}, {-3, 0}, {-3, 0}, {-3, 0}}, "s2": {{3, 0}, {3, 0}, {3, 0}, {3, 0}},
-	"dang0": {{-1, 3}, {1, 3}, {-1, 3}, {1, 3}}, "dang1": {{1, 3}, {-1, 3}, {1, 3}, {-1, 3}}, "x": {{6, 0}, {0, 0}, {0, 0}, {-6, 0}}, "d1": {{0, 3}, {0, 0}, {0, 3}, {0, 0}}, "d2": {{0, 0}, {0, 3}, {0, 0}, {0, 3}},
+	"stand": {}, "w0": {{1, 1}, {0, 0}, {1, 1}, {0, 0}}, "w1": {{1, 0}, {-1, 0}, {1, 0}, {-1, 0}}, "w2": {{0, 0}, {1, 1}, {0, 0}, {1, 1}}, "w3": {{-1, 0}, {1, 0}, {-1, 0}, {1, 0}},
+	"r0": {{2, 2}, {-1, 0}, {2, 2}, {-1, 0}}, "r1": {{2, 0}, {-2, 1}, {2, 0}, {-2, 1}}, "r2": {{-1, 0}, {2, 2}, {-1, 0}, {2, 2}}, "r3": {{-2, 1}, {2, 0}, {-2, 1}, {2, 0}},
+	"wide": {{-2, 0}, {-1, 0}, {1, 0}, {2, 0}}, "in": {{2, 0}, {1, 0}, {-1, 0}, {-2, 0}}, "sit": {{-3, 0}, {-1, 0}, {1, 0}, {3, 0}}, "up1": {{0, 2}, {}, {}, {}}, "up4": {{}, {}, {}, {0, 2}},
+	"kick": {{}, {}, {}, {4, 3}}, "kickl": {{-4, 3}, {}, {}, {}}, "air": {{-1, 1}, {}, {}, {1, 1}}, "air2": {{1, 1}, {0, 1}, {0, 1}, {-1, 1}}, "s1": {{-1, 0}, {-1, 0}, {-1, 0}, {-1, 0}}, "s2": {{1, 0}, {1, 0}, {1, 0}, {1, 0}},
+	"dang0": {{0, 1}, {1, 1}, {0, 1}, {1, 1}}, "dang1": {{1, 1}, {0, 1}, {1, 1}, {0, 1}}, "x": {{3, 0}, {}, {}, {-3, 0}}, "d1": {{0, 1}, {}, {0, 1}, {}}, "d2": {{}, {0, 1}, {}, {0, 1}},
 }
 
 func makeClip(name, src string, loop bool) *Clip {
