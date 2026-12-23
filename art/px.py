@@ -9,8 +9,8 @@ BAYER = (0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5)
 LIGHT = (-0.48, -0.66, 0.58)
 TINY = {}
 for _g in """A.#.#.#####.##.#|B##.#.###.#.###.|C.###..#..#...##|D##.#.##.##.###.|E####..##.#..###|F####..##.#..#..|G.###..#.##.#.##|H#.##.#####.##.#|I###.#..#..#.###|J..#..#..##.#.#.
-K#.##.###.#.##.#|L#..#..#..#..###|M#.#######.##.#|N##.#.##.##.##.#|O.#.#.##.##.#.#.|P##.#.###.#..#..|Q.#.#.##.#.#...#|R##.#.###.#.##.#|S.###...#...###.|T###.#..#..#..#.
-U#.##.##.##.####|V#.##.##.##.#.#.|W#.##.#######.#|X#.##.#.#.#.##.#|Y#.##.#.#..#..#.|Z###..#.#.#..###|0####.##.##.####|1.#.##..#..#.###|2##...#.#.#..###|3##...#.#...###.
+K#.##.###.#.##.#|L#..#..#..#..###|M#.########.##.#|N##.#.##.##.##.#|O.#.#.##.##.#.#.|P##.#.###.#..#..|Q.#.#.##.#.#...#|R##.#.###.#.##.#|S.###...#...###.|T###.#..#..#..#.
+U#.##.##.##.####|V#.##.##.##.#.#.|W#.##.########.#|X#.##.#.#.#.##.#|Y#.##.#.#..#..#.|Z###..#.#.#..###|0####.##.##.####|1.#.##..#..#.###|2##...#.#.#..###|3##...#.#...###.
 4#.##.####..#..#|5####..##...###.|6.###..####.####|7###..#.#..#..#.|8####.#####.####|9####.####..###.|.............#.|:....#.....#....|!.#..#..#.....#.|?##...#.#.....#.|-......###......
 +....#.###.#....|/..#..#.#.#..#..|_............###|=...###...###...|#...""".replace("\n", "|").split("|"):
     if len(_g) == 16:
@@ -387,14 +387,14 @@ def art(rows, key, n=1):
 
 
 # ---- files --------------------------------------------------------------------------------------------------------------------
-def png(path, w, h, data, plte=None, rgba=False):
+def png(path, w, h, data, plte=None, clear=True):
     def chunk(t, d):
         return struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d))
-    n = 1 if plte else 4 if rgba else 3
+    n = 1 if plte else 3
     raw = b"".join(b"\0" + bytes(data[j * w * n:(j + 1) * w * n]) for j in range(h))
-    out = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 3 if plte else 6 if rgba else 2, 0, 0, 0))
+    out = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 3 if plte else 2, 0, 0, 0))
     if plte:
-        out += chunk(b"PLTE", b"".join(bytes(c) for c in plte)) + chunk(b"tRNS", b"\0")
+        out += chunk(b"PLTE", b"".join(bytes(c) for c in plte)) + (chunk(b"tRNS", b"\0") if clear else b"")
     with open(path, "wb") as f:
         f.write(out + chunk(b"IDAT", zlib.compress(raw, 9)) + chunk(b"IEND", b""))
 
@@ -463,7 +463,7 @@ class Sheet:
                     c.paste(f, ox - ax, oy - ay)
             c = c.crop(0, 0, width, min(width, c.bounds()[1] + c.bounds()[3] + 8)).big(scale)
             pal = [bg] + RGB[1:]
-            png(os.path.join(folder, f"{self.name}{k + 1 if len(pages) > 1 else ''}.png"), c.w, c.h, c.p, pal)
+            png(os.path.join(folder, f"{self.name}{k + 1 if len(pages) > 1 else ''}.png"), c.w, c.h, c.p, pal, False)
 
 
 def finish(folder, sheets):
