@@ -606,13 +606,6 @@ func floorDiv(a, b int) int {
 	return a / b
 }
 
-func abs(a int) int {
-	if a < 0 {
-		return -a
-	}
-	return a
-}
-
 func hash3(a, b, c int) int {
 	h := uint32(2166136261)
 	for _, v := range [3]int{a, b, c} {
