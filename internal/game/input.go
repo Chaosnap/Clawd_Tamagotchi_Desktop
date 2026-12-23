@@ -2,12 +2,12 @@ package game
 
 import "time"
 
-// Key is a button of the game; keyboard and gamepad are translated by the window.
-type Key uint8
+// Btn is a button of the game; keyboard and gamepad are translated by the window.
+type Btn uint8
 
 // The buttons.
 const (
-	KUp Key = iota
+	KUp Btn = iota
 	KDown
 	KLeft
 	KRight
@@ -53,13 +53,13 @@ type Input struct {
 }
 
 // Is tells whether a button is down.
-func (i *Input) Is(k Key) bool { return i.Held>>k&1 != 0 }
+func (i *Input) Is(k Btn) bool { return i.Held>>k&1 != 0 }
 
 // Press tells whether it was just pressed.
-func (i *Input) Press(k Key) bool { return i.Hit>>k&1 != 0 }
+func (i *Input) Press(k Btn) bool { return i.Hit>>k&1 != 0 }
 
 // Rep is Press that repeats while the button is held.
-func (i *Input) Rep(k Key) bool { n := i.rep[k]; return n == 1 || n > 22 && n%5 == 0 }
+func (i *Input) Rep(k Btn) bool { n := i.rep[k]; return n == 1 || n > 22 && n%5 == 0 }
 
 func (i *Input) tick(old *Input) {
 	i.rep, i.any = old.rep, old.any+1
