@@ -43,17 +43,21 @@ def drawers(c, x, y, w, h, nx, ny, ramp=wood, k=4, knob=None):
     return c
 
 
-# ---- beds: his head on the pillow
-def bed(name, frame, k, sheet, dots, w=34, canopy=None):
-    @new(name, w + 8, 62, foot=(w, 38), seat=[0, -26], blanket=1)
+# ---- beds, seen from the side: his head lies on the pillow at the left
+def bed(name, frame, k, sheet, dots, w=50, canopy=None):
+    @new(name, w + 8, 62, foot=(w, 12), seat=[-w // 2 + 15, -12], blanket=1)
     def _(c):
         h = w // 2
-        c.rect(-h, -44, w, 14, frame[k]).rect(-h, -44, w, 2, frame[k + 1]).rect(-h, -46, 4, 46, frame[k]).rect(h - 4, -46, 4, 46, frame[k - 1])
-        c.rect(-h + 2, -34, w - 4, 30, grey[7]).rect(-h + 6, -33, w - 12, 8, grey[6]).rect(-h + 6, -26, w - 12, 1, grey[5])
-        dots(c, -h + 2, -20, w - 4, 16)
-        c.rect(-h + 2, -21, w - 4, 2, sheet).rect(-h, -6, w, 6, frame[k]).rect(-h, -6, w, 1, frame[k + 1]).rect(-h, -1, w, 1, frame[k - 1])
         if canopy:
-            c.rect(-h - 1, -58, w + 2, 6, canopy[3]).rect(-h - 1, -53, w + 2, 1, canopy[2]).rect(-h - 1, -52, 4, 50, canopy[3]).rect(h - 3, -52, 4, 50, canopy[2])
+            c.rect(-h, -52, 3, 52, frame[k]).rect(h - 3, -52, 3, 52, frame[k - 1]).rect(-h - 2, -56, w + 4, 6, canopy[3]).rect(-h - 2, -51, w + 4, 1, canopy[2])
+            for x in range(-h, h, 6):
+                c.rect(x, -50, 4, 2, canopy[3])
+            c.rect(-h + 3, -50, 5, 30, canopy[3]).rect(-h + 7, -50, 1, 28, canopy[2])
+        c.rect(-h, -25, 4, 25, frame[k]).rect(-h, -25, 4, 2, frame[k + 1]).rect(-h + 4, -22, 2, 14, frame[k - 1]).rect(h - 4, -17, 4, 17, frame[k]).rect(h - 4, -17, 4, 2, frame[k + 1])
+        c.rect(-h + 4, -7, w - 8, 4, frame[k]).rect(-h + 4, -4, w - 8, 1, frame[k - 1]).rect(-h + 4, -12, w - 8, 5, grey[7]).rect(-h + 4, -8, w - 8, 1, grey[6])
+        c.rect(-h + 6, -16, 12, 5, grey[7]).rect(-h + 6, -12, 12, 1, grey[6]).rect(-h + 5, -15, 1, 3, grey[6])
+        dots(c, -h + 17, -14, w - 21, 10)
+        c.rect(-h + 17, -14, 3, 10, sheet)
 
 
 def patch(c, x, y, w, h):
@@ -77,14 +81,14 @@ bed("bed_patch", wood, 3, wood[7], patch)
 bed("bed_blue", wood, 5, grey[7], plain(blue[4], blue[3], 1))
 bed("bed_star", indigo, 2, indigo[3], plain(indigo[1], indigo[0], 2))
 bed("bed_pink", grey, 6, pink[4], plain(pink[3], pink[2], 1))
-bed("bed_royal", gold, 3, gold[5], plain(purple[3], purple[2], 2), 40, red)
+bed("bed_royal", gold, 3, gold[5], plain(purple[3], purple[2], 2), 56, red)
 
 
-@new("futon", 38, 40, foot=(32, 32), seat=[0, -20], blanket=1)
+@new("futon", 56, 16, foot=(50, 12), seat=[-11, -6], blanket=1)
 def _(c):
-    c.rect(-16, -32, 32, 32, grey[7]).rect(-16, -2, 32, 2, grey[5]).rect(-10, -30, 20, 7, wood[7]).rect(-16, -19, 32, 17, green[4]).rect(-16, -19, 32, 2, green[5])
-    for x in range(-14, 16, 6):
-        c.rect(x, -15, 2, 2, green[5]).rect(x + 3, -9, 2, 2, green[5])
+    c.rect(-25, -5, 50, 5, grey[7]).rect(-25, -2, 50, 2, grey[5]).rect(-23, -9, 13, 5, wood[7]).rect(-23, -5, 13, 1, wood[6]).rect(-10, -8, 35, 7, green[4]).rect(-10, -8, 3, 7, green[5])
+    for x in range(-4, 24, 6):
+        c.rect(x, -6, 2, 2, green[5]).rect(x + 3, -3, 2, 1, green[5])
 
 
 @new("hammock", 60, 40, foot=(52, 8), seat=[0, -12])

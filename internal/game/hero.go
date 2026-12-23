@@ -1,0 +1,750 @@
+package game
+
+import (
+	"github.com/Chaosnap/Clawd_Tamagotchi_Desktop/internal/px"
+)
+
+// Hero is Clawd.
+type Hero struct {
+	Actor
+	doll    *Doll
+	pic     *px.Pic
+	flip    bool
+	px, py  int
+	idleClp string
+	idleN   int
+	still   int // ticks that he has been standing
+	morph   *morph
+	mouse   bool // follows the mouse button
+	goal    [2]int
+	goalT   int
+	lifted  bool // the mouse holds him up
+	liftV   int
+	last    string // what he did of his own will, not to do it twice
+}
+
+// morph is something he has turned into.
+type morph struct {
+	ID   string
+	left int
+}
+
+func (h *Hero) tick(w *World) {
+	h.moved = 0
+	g := w.g
+	h.script.Step()
+	if h.script != nil && h.script.Done() {
+		h.script = nil
+	}
+	if h.lifted {
+		w.carryMouse()
+	}
+	if h.moved == 0 && !h.busy() {
+		h.still++
+	} else {
+		h.still, h.idleClp = 0, ""
+	}
+	if h.morph != nil {
+		if h.morph.left--; h.morph.left <= 0 {
+			w.unmorph()
+		}
+	}
+	if !h.busy() {
+		if w.auto {
+			w.autopilot()
+		} else if h.still > 120 && h.still%7 == 0 {
+			w.nudge()
+		}
+	}
+	if h.bubbleT > 0 {
+		h.bubbleT--
+	}
+	if h.signT > 0 {
+		h.signT--
+	}
+	if h.labelT > 0 {
+		h.labelT--
+	}
+	if h.holdT > 0 {
+		h.holdT--
+	}
+	p := h.animate(w)
+	if h.signT > 0 && p.Sign == "" {
+		p.Sign = h.sign
+	}
+	if !g.Blind || g.shot != nil {
+		o := w.Wear
+		h.pose2(w, &p, &o)
+	}
+}
+
+// pose2 draws the doll; a figure that looks to the left with something in its hand is drawn mirrored.
+func (h *Hero) pose2(w *World, p *Pose, o *Outfit) {
+	h.flip = false
+	if p.Side < 0 && handedness[h.clip] && !walkable[h.set] {
+		p.Side, h.flip = -p.Side, true
+	}
+	h.pic = h.doll.Draw(p, o, w.T)
+	h.px, h.py = p.X, p.Y
+	if h.flip {
+		h.px = -h.px
+	}
+}
+
+// Draw puts him into the picture.
+func (h *Hero) Draw(v *View) {
+	if h.Unseen || h.pic == nil {
+		return
+	}
+	x, y := h.Px()
+	low := h.pose.Low
+	if low == 0 && !h.Place.onLadder(x, y) {
+		v.Blot(x, y-1, max(4, 11-h.Z/8), 2, 70)
+	}
+	if h.morph != nil {
+		h.drawMorph(v, x, y-h.Z)
+		return
+	}
+	v.Put(h.pic, x+h.px, y+h.py-h.Z+low, px.Opt{Flip: h.flip, Alpha: h.Ghostly})
+	if h.Ghostly == 0 {
+		v.Shadow(h.pic, x+h.px, y, h.Z-h.py-low, 6, h.flip)
+	}
+	if h.holdT > 0 {
+		if p, m := picOf(h.hold); p != nil {
+			q := *p
+			q.AX, q.AY = q.W/2, q.H
+			v.Put(&q, x, y-h.Z-24-min(4, (90-min(90, h.holdT))/4), px.Opt{Map: m, Lit: 230})
+		}
+	}
+}
+
+// drawMorph shows what he has turned into.
+func (h *Hero) drawMorph(v *View, x, y int) {
+	m := morphs[h.morph.ID]
+	s := px.Get(m.Sprite)
+	p := s.At(h.clipT)
+	o := px.Opt{Map: m.Map, Alpha: m.Alpha, Flip: h.Dir == Left}
+	bob := 0
+	if h.moved > 0 {
+		bob = abs(px.Sin(h.clipT*9)) * 3 >> 14
+	} else if h.clipT/40&1 == 1 {
+		bob = -1
+		o.H = p.H - 1
+	}
+	q := *p
+	q.AX, q.AY = p.W/2, p.H
+	v.Put(&q, x, y-max(0, bob)-m.High, o)
+	v.Shadow(&q, x, y, m.High+max(0, bob), 6, o.Flip)
+	if m.Eyes != 0 { // his eyes stay the same
+		ex := []int{-m.Eyes, m.Eyes - 2}
+		dx := 0
+		if h.Dir == Right {
+			dx = 1
+		} else if h.Dir == Left {
+			dx = -1
+		}
+		if h.clipT%200 > 8 && h.Dir != Away {
+			for _, e := range ex {
+				v.Dot(x+e+dx, y-max(0, bob)-m.High-p.H*m.At/100, 2, 2, px.Ink[0])
+			}
+		}
+	}
+}
+
+// idleOf chooses how he stands: by his needs, the weather and how long nothing has happened.
+func (w *World) idleOf(a *Actor) string {
+	h := w.hero
+	if a != &h.Actor {
+		return "idle"
+	}
+	if h.idleClp != "" {
+		if h.clipT < h.idleN {
+			return h.idleClp
+		}
+		h.idleClp = ""
+	}
+	out := !w.here.Inside()
+	switch {
+	case w.Food < 60:
+		h.idleClp = "starving"
+	case w.Rest < 60:
+		h.idleClp = "exhausted"
+	case w.Food < 200:
+		h.idleClp = "hungry"
+	case w.Rest < 180:
+		h.idleClp = "sleepy"
+	case out && w.wetNow() && w.Wear.Suit != "raincoat":
+		h.idleClp = "wet"
+	case out && w.season() == 3 && w.Wear.Suit == "" && h.still > 300:
+		h.idleClp = "cold"
+	case w.Fun < 150:
+		h.idleClp = "gloom"
+	case h.still > 240 && h.still%5 == 0:
+		l := []string{"idle_look", "idle_blink", "lookl", "lookr", "taptoe", "scratch", "stretch", "think", "yawn", "lookup"}
+		if w.Fun > 700 {
+			l = append(l, "happy", "dance", "peace", "proud", "sing")
+		}
+		if n := w.Clock.Min(); n > 1320 || n < 300 {
+			l = append(l, "yawn", "sleepy", "stargaze")
+		}
+		h.idleClp = One(w.rnd, l)
+	default:
+		return "idle"
+	}
+	c := Clips[h.idleClp]
+	h.idleN = c.Len
+	if c.Loop {
+		h.idleN = c.Len * max(1, 200/c.Len)
+	}
+	h.clipT = 0
+	h.clip = nil
+	return h.idleClp
+}
+
+// ---- steering
+
+const reach = 15
+
+// control takes the input of the player.
+func (w *World) control(in *Input) {
+	h := w.hero
+	if in.any == 0 {
+		if w.auto {
+			w.takeOver()
+		}
+		w.idle = 0
+	} else {
+		w.idle++
+		if m := w.g.Set.AutoMin; m > 0 && w.idle > m*3600 && !w.auto && !h.busy() && w.talk == nil {
+			w.auto = true
+		}
+	}
+	if w.talk != nil || h.lifted {
+		return
+	}
+	dx, dy := in.Dir()
+	hard := h.busy() && !h.soft
+	if (dx != 0 || dy != 0) && !hard {
+		if h.busy() {
+			h.stop()
+			w.g.Sound("tick")
+		}
+		h.mouse, h.goalT = false, 0
+		sp := h.Speed
+		if in.Is(KRun) {
+			sp = sp * 7 / 4
+		}
+		sp = sp * w.pace() / 100
+		if dx != 0 && dy != 0 {
+			sp = sp * 181 >> 8
+		}
+		h.moved = sp
+		if dx != 0 && dy != 0 {
+			h.moved = sp * 3 / 2
+		}
+		if dy == 0 || dx != 0 && (h.Dir == Right || h.Dir == Left) {
+			h.Dir = Left
+			if dx > 0 {
+				h.Dir = Right
+			}
+		} else {
+			h.Dir = Front
+			if dy < 0 {
+				h.Dir = Away
+			}
+		}
+		if dx != 0 && dy != 0 { // diagonal: look to the side
+			h.Dir = Left
+			if dx > 0 {
+				h.Dir = Right
+			}
+		}
+		h.step(dx*sp, dy*sp)
+		w.crossDoor()
+	}
+	w.near = w.findTarget()
+	if hard {
+		return
+	}
+	for i := range w.Hot {
+		if in.Press(K1 + Btn(i)) {
+			w.HotAt = i
+			w.g.Sound("tick")
+		}
+	}
+	if d := in.Wheel; d != 0 || in.Press(KPrev) || in.Press(KNext) {
+		if in.Press(KPrev) {
+			d = 1
+		} else if in.Press(KNext) {
+			d = -1
+		}
+		w.HotAt = (w.HotAt - sgn(d) + len(w.Hot)) % len(w.Hot)
+		w.g.Sound("tick")
+	}
+	if in.Press(KA) {
+		if h.busy() {
+			h.stop()
+		}
+		if w.near != nil {
+			w.act(w.near)
+		} else {
+			w.useHeld()
+		}
+	}
+	if in.Press(KTool) {
+		w.useHeld()
+	}
+	w.mouseControl(in)
+}
+
+// pace: how fast he is, in percent.
+func (w *World) pace() int {
+	n := 100
+	if w.Rest < 60 || w.Food < 60 {
+		n = 70
+	}
+	if w.Flags["quick"] > int(w.Clock.Age) {
+		n += 25
+	}
+	if w.hero.morph != nil {
+		n = n * morphs[w.hero.morph.ID].Speed / 100
+	}
+	return n
+}
+
+// mouseControl: a click on something goes there and uses it, holding the button leads him along; he can be stroked and lifted.
+func (w *World) mouseControl(in *Input) {
+	h := w.hero
+	if !in.MIn {
+		return
+	}
+	x, y := w.g.view.Point(in.MX, in.MY)
+	if in.MHit&2 != 0 {
+		w.useHeld()
+		return
+	}
+	if in.MHit&1 != 0 {
+		hx, hy := h.Px()
+		if abs(x-hx) < 10 && y < hy+2 && y > hy-19 && !h.busy() { // on himself
+			h.goalT = 1
+			h.goal = [2]int{in.MX, in.MY}
+			return
+		}
+		h.goalT = 0
+		if t := w.targetAt(x, y); t != nil {
+			w.run(&h.Actor, true, func(s *S) {
+				if s.WalkTo(t) {
+					w.actNow(s, t)
+				}
+			})
+			return
+		}
+		h.mouse = true
+		h.goal = [2]int{x, y}
+		w.run(&h.Actor, true, func(s *S) { s.Walk(x, y) })
+		w.spit(fRing, x, y, 0, 0, 0, 0, 0, 14, px.Grey[7], 0)
+	}
+	if h.goalT > 0 {
+		if in.MHeld&1 == 0 { // a short touch strokes him
+			h.goalT = 0
+			w.stroke()
+		} else if h.goalT++; h.goalT > 16 && (abs(in.MX-h.goal[0])+abs(in.MY-h.goal[1]) > 8 || h.goalT > 40) {
+			h.goalT = 0
+			h.lifted = true
+			h.stop()
+			h.set = "held"
+			w.g.Sound("pop")
+		}
+		return
+	}
+	if h.mouse && in.MHeld&1 != 0 {
+		if w.T%12 == 0 && abs(x-h.goal[0])+abs(y-h.goal[1]) > 12 {
+			h.goal = [2]int{x, y}
+			w.run(&h.Actor, true, func(s *S) { s.Walk(x, y) })
+		}
+	} else {
+		h.mouse = false
+	}
+}
+
+// carryMouse: he hangs at the claw of the player.
+func (w *World) carryMouse() {
+	h, in := w.hero, w.g.In
+	if in.MHeld&1 != 0 {
+		x, y := w.g.view.Point(in.MX, in.MY)
+		y += 22
+		h.X, h.Y = clamp(x, 8, w.here.W-8)<<8, clamp(y, 12, w.here.H-4)<<8
+		h.Z = 8
+		return
+	}
+	h.lifted, h.set = false, ""
+	x, y := h.Px()
+	x, y = w.here.Near(x, y, h.Wide)
+	h.put(w.here, x, y)
+	w.run(&h.Actor, false, func(s *S) {
+		h.set = "thrown"
+		for v := 0; h.Z > 0; v++ {
+			h.Z = max(0, h.Z-v/2)
+			s.Wait(1)
+		}
+		w.noise(&h.Actor, "land")
+		w.fly(&h.Actor, "dust")
+		s.Do("land")
+		if w.rnd.P(30) {
+			s.Do(One(w.rnd, []string{"happy", "shock", "relief", "wink"}))
+		}
+	})
+	w.stat("lifted")
+}
+
+var strokes = []string{"love", "happy", "shy", "wink", "heartarms", "laugh", "blowkiss", "peace", "cheer", "highfive", "relief"}
+
+// stroke: a click on him.
+func (w *World) stroke() {
+	h := w.hero
+	n := w.day("stroke")
+	if n <= 8 {
+		w.feel(0, 0, 18)
+	}
+	c := One(w.rnd, strokes)
+	if n > 20 {
+		c = "dizzy"
+	}
+	w.g.Sound("pet")
+	w.run(&h.Actor, true, func(s *S) {
+		h.Dir = Front
+		w.fly(&h.Actor, "heart")
+		h.set = c
+		s.Wait(min(Clips[c].Len, 120))
+	})
+}
+
+// day counts something that is forgotten at dawn and gives the new number.
+func (w *World) day(key string) int { w.Daily[key]++; return w.Daily[key] }
+
+func (w *World) stat(key string) { w.Count[key]++ }
+
+// takeOver: the player steers again.
+func (w *World) takeOver() {
+	h := w.hero
+	w.auto = false
+	if h.busy() && h.soft {
+		h.stop()
+	}
+	h.bubbleT, h.labelT = 0, 0
+}
+
+// ---- what is near
+
+// target is something he can do something with.
+type target struct {
+	thing  *Thing
+	folk   *Folk
+	pet    *Pet
+	bit    *Critter
+	drop   int // number + 1
+	plot   *[2]int
+	water  bool
+	x, y   int
+	hint   string
+	x0, y0 int // the place where a mark floats
+}
+
+func rectDist(px, py, x, y, w, h int) int {
+	dx, dy := 0, 0
+	if px < x {
+		dx = x - px
+	} else if px > x+w {
+		dx = px - x - w
+	}
+	if py < y {
+		dy = y - py
+	} else if py > y+h {
+		dy = py - y - h
+	}
+	return dist(dx, dy)
+}
+
+// area is the part of a thing that has to be reached.
+func (t *Thing) area() (x, y, w, h int) {
+	if t.Use == "door" && len(t.S.Door) == 2 {
+		dx := t.S.Door[0]
+		if t.Flip {
+			dx = -dx
+		}
+		return t.X + dx - 6, t.Y + t.S.Door[1] - 2, 12, 6
+	}
+	if f := t.S.Foot; len(f) == 4 {
+		fx := f[0]
+		if t.Flip {
+			fx = -f[0] - f[2]
+		}
+		return t.X + fx, t.Y + f[1], f[2], f[3]
+	}
+	p := t.S.F[0]
+	return t.X - p.W/2, t.Y - 4, p.W, 6
+}
+
+// findTarget looks for the best thing in front of him.
+func (w *World) findTarget() *target {
+	h := w.hero
+	hx, hy := h.Px()
+	fx, fy := hx, hy-2
+	switch h.Dir {
+	case Right:
+		fx += 11
+	case Left:
+		fx -= 11
+	case Away:
+		fy -= 9
+	default:
+		fy += 9
+	}
+	var best *target
+	score := 1 << 30
+	try := func(d int, t target) {
+		if d < score {
+			score, best = d, &t
+		}
+	}
+	for _, f := range w.folk {
+		if f.Place == w.here && !f.Unseen {
+			x, y := f.Px()
+			if d := dist(x-fx, y-fy); d < 20 {
+				try(d-14, target{folk: f, x: x, y: y, hint: pick("Talk to ", "和") + f.def.Name.String() + pick("", "说话"), x0: x, y0: y - 24})
+			}
+		}
+	}
+	for i := range w.Drops {
+		if q := &w.Drops[i]; q.Place == w.here.ID {
+			if d := dist(q.X-hx, q.Y-hy); d < 17 {
+				try(d-8, target{drop: i + 1, x: q.X, y: q.Y, hint: pick("Pick up ", "捡起") + nameOf(q.ID), x0: q.X, y0: q.Y - 12})
+			}
+		}
+	}
+	for _, p := range w.pets {
+		if p.Place == w.here {
+			x, y := p.Px()
+			if d := dist(x-fx, y-fy); d < 17 {
+				try(d-4, target{pet: p, x: x, y: y, hint: p.hint(w), x0: x, y0: y - 16})
+			}
+		}
+	}
+	held := w.held()
+	for _, b := range w.bits {
+		if b.item != "" && (held == "net" || b.slow()) {
+			x, y := b.x>>8, b.y>>8
+			if d := dist(x-fx, y-fy); d < 24 {
+				try(d-6, target{bit: b, x: x, y: y, hint: pick("Catch it", "捉住它"), x0: x, y0: y - b.z>>8 - 10})
+			}
+		}
+	}
+	for _, t := range w.here.Things {
+		if t.Use == "" || t.Hidden {
+			continue
+		}
+		x, y, tw, th := t.area()
+		if d := min(rectDist(fx, fy, x, y, tw, th), rectDist(hx, hy, x, y, tw, th)+5); d < reach {
+			u := uses[t.Use]
+			if u == nil {
+				continue
+			}
+			if t.Use == "shake" || t.Use == "tree" {
+				d += 8
+			}
+			top := t.S.F[0].AY
+			try(d, target{thing: t, x: x + tw/2, y: y + th, hint: u.Hint.String(), x0: t.X, y0: t.Y - t.Lift - min(top, 40) - 6})
+		}
+	}
+	if c := w.plotFor(fx, fy); c != nil {
+		if s := w.plotHint(c[0], c[1]); s != "" {
+			try(7, target{plot: c, x: c[0]*16 + 8, y: c[1]*16 + 12, hint: s, x0: c[0]*16 + 8, y0: c[1]*16 - 4})
+		}
+	}
+	if best == nil && w.here.G != nil {
+		wx, wy := fx, fy
+		if h.Dir == Right || h.Dir == Left {
+			wx += (fx - hx) / 2
+		} else {
+			wy += (fy - hy + 2) / 2
+		}
+		if wet(w.here.G.At(wx/T8, wy/T8)) {
+			return &target{water: true, x: hx, y: hy, hint: pick("Fish", "钓鱼"), x0: wx, y0: wy - 4}
+		}
+	}
+	return best
+}
+
+// targetAt finds what the mouse points at.
+func (w *World) targetAt(x, y int) *target {
+	var best *target
+	front := -1 << 30
+	for _, f := range w.folk {
+		if f.Place == w.here && !f.Unseen {
+			fx, fy := f.Px()
+			if abs(x-fx) < 11 && y < fy+3 && y > fy-20 && fy > front {
+				best, front = &target{folk: f, x: fx, y: fy}, fy
+			}
+		}
+	}
+	for _, p := range w.pets {
+		if p.Place == w.here {
+			fx, fy := p.Px()
+			if abs(x-fx) < 9 && y < fy+3 && y > fy-14 && fy > front {
+				best, front = &target{pet: p, x: fx, y: fy}, fy
+			}
+		}
+	}
+	for i := range w.Drops {
+		if q := &w.Drops[i]; q.Place == w.here.ID && abs(x-q.X) < 9 && y < q.Y+3 && y > q.Y-13 {
+			return &target{drop: i + 1, x: q.X, y: q.Y}
+		}
+	}
+	for _, b := range w.bits {
+		if b.item != "" && abs(x-b.x>>8) < 9 && abs(y-b.y>>8+b.z>>8) < 9 {
+			return &target{bit: b, x: b.x >> 8, y: b.y >> 8}
+		}
+	}
+	for _, t := range w.here.Things {
+		if t.Use == "" || t.Hidden || uses[t.Use] == nil {
+			continue
+		}
+		p := t.S.F[0]
+		i, j := x-t.X+p.AX, y-t.Y+t.Lift+p.AY
+		if t.Flip {
+			i = t.X - x + p.AX
+		}
+		if p.Get(i, j) == 0 && p.Get(i-1, j) == 0 && p.Get(i, j-1) == 0 {
+			continue
+		}
+		if t.Y+t.Z > front {
+			ax, ay, aw, ah := t.area()
+			best, front = &target{thing: t, x: ax + aw/2, y: ay + ah}, t.Y+t.Z
+		}
+	}
+	if best == nil {
+		if c := w.plotFor(x, y); c != nil && w.plotHint(c[0], c[1]) != "" {
+			return &target{plot: c, x: c[0]*16 + 8, y: c[1]*16 + 12}
+		}
+		if w.here.G != nil && wet(w.here.G.At(x/T8, y/T8)) {
+			hx, hy := w.hero.Px()
+			if dist(x-hx, y-hy) < 150 {
+				return &target{water: true, x: x, y: y}
+			}
+		}
+	}
+	return best
+}
+
+// WalkTo goes so close to a target that he can use it, and looks at it.
+func (s *S) WalkTo(t *target) bool {
+	a, w := s.A, s.W
+	p := a.Place
+	hx, hy := a.Px()
+	try := func(x, y int) bool {
+		if !p.Free(x, y, a.Wide) {
+			return false
+		}
+		return s.Walk(x, y)
+	}
+	switch {
+	case t.folk != nil:
+		x, y := t.folk.Px()
+		d := 19
+		if hx < x {
+			d = -19
+		}
+		if !try(x+d, y) && !try(x-d, y) && !try(x, y+9) {
+			s.Walk(p.Near(x+d, y, a.Wide))
+		}
+		s.FaceTo(t.folk.Px())
+	case t.pet != nil:
+		x, y := t.pet.Px()
+		d := 15
+		if hx < x {
+			d = -15
+		}
+		if !try(x+d, y+1) {
+			s.Walk(p.Near(x+d, y+1, a.Wide))
+		}
+		s.FaceTo(t.pet.Px())
+	case t.bit != nil:
+		for range 40 {
+			x, y := t.bit.x>>8, t.bit.y>>8
+			hx, hy = a.Px()
+			if dist(x-hx, y-hy) < 20 {
+				break
+			}
+			a.toward(x, y, a.Speed)
+			s.Wait(1)
+		}
+		s.FaceTo(t.bit.x>>8, t.bit.y>>8)
+	case t.plot != nil:
+		x, y := t.plot[0]*16+8, t.plot[1]*16+11
+		d := 15
+		if hx < x {
+			d = -15
+		}
+		if abs(hx-x) > 16 || abs(hy-y) > 8 {
+			if !try(x+d, y) && !try(x-d, y) && !try(x, y+13) {
+				s.Walk(p.Near(x+d, y, a.Wide))
+			}
+		}
+		s.FaceTo(x, y)
+	case t.water:
+		x, y, ok := w.shore(t.x, t.y)
+		if !ok || !s.Walk(x, y) {
+			return false
+		}
+		s.FaceTo(t.x, t.y)
+	case t.thing != nil:
+		x, y, tw, th := t.thing.area()
+		var l [][2]int
+		if t.thing.Use == "door" {
+			l = [][2]int{{x + tw/2, y + th + 1}, {x + tw/2, y + th + 4}}
+		} else {
+			below, above := [2]int{clamp(hx, x+4, max(x+4, x+tw-4)), y + th + 4}, [2]int{clamp(hx, x+4, max(x+4, x+tw-4)), y - 2}
+			left, right := [2]int{x - 11, clamp(hy, y+1, y+th)}, [2]int{x + tw + 11, clamp(hy, y+1, y+th)}
+			l = [][2]int{below, left, right, above}
+			if hx < x {
+				l = [][2]int{left, below, right, above}
+			} else if hx > x+tw {
+				l = [][2]int{right, below, left, above}
+			}
+			if t.thing.Lift > 0 || t.thing.S.On == "wall" {
+				l = [][2]int{{x + tw/2, y + th + 6}, {x + tw/2, y + th + 12}}
+			}
+		}
+		ok := false
+		for _, q := range l {
+			if try(q[0], q[1]) {
+				ok = true
+				break
+			}
+		}
+		if !ok {
+			i, j := p.Near(x+tw/2, y+th+4, a.Wide)
+			if dist(i-x-tw/2, j-y-th) > 40 || !s.Walk(i, j) {
+				return false
+			}
+		}
+		s.FaceTo(clamp(a.X>>8, x, x+tw), clamp(a.Y>>8, y, y+th))
+	default:
+		s.Walk(t.x, t.y)
+	}
+	return true
+}
+
+// shore finds a dry place beside a point in the water.
+func (w *World) shore(x, y int) (int, int, bool) {
+	hx, hy := w.hero.Px()
+	g := w.here.G
+	n := dist(hx-x, hy-y)
+	for i := 0; i <= n; i += 3 {
+		u, v := x+(hx-x)*i/max(1, n), y+(hy-y)*i/max(1, n)
+		if !wet(g.At(u/T8, v/T8)) && w.here.Free(u, v, 14) {
+			return u, v, true
+		}
+	}
+	return 0, 0, false
+}

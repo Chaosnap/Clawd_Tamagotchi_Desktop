@@ -151,7 +151,7 @@ func newLand() *Place {
 	for x := 114; x < 124; x++ { // where the river falls
 		for y := range 60 {
 			if g.At(x, y) == cliff && x >= 116 && x <= 121 {
-				g.set(x, y, water)
+				g.set(x, y, fall)
 			}
 		}
 	}

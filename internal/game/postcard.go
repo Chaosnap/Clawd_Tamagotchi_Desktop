@@ -1,60 +1,138 @@
 package game
 
 import (
+	"time"
+
 	"github.com/Chaosnap/Clawd_Tamagotchi_Desktop/internal/px"
 )
 
-// Postcard is a picture of a place for the contact sheets.
+// Postcard is a picture of the window.
 type Postcard struct {
 	Name string
 	Pic  *px.Canvas
 }
 
-// LandPicture shows the whole land, every n-th pixel.
-func LandPicture(n int) *px.Canvas {
-	p := newLand()
-	paintSeason(0, 1, 128)
-	v := newView()
-	o := px.NewCanvas(p.W/n, p.H/n)
-	for y := 0; y < p.H; y += ViewH {
-		for x := 0; x < p.W; x += ViewW {
-			v.X, v.Y = x, y
-			v.Draw(&Scene{Place: p, Minute: 640, Season: 1})
-			for j := 0; j < ViewH; j += n {
-				for i := 0; i < ViewW; i += n {
-					if (y+j)/n < o.H && (x+i)/n < o.W {
-						o.P[(y+j)/n*o.W+(x+i)/n] = v.C.P[j*ViewW+i]
-					}
-				}
-			}
-		}
+type noStore struct{}
+
+func (noStore) Read(string) []byte         { return nil }
+func (noStore) Write(string, []byte) error { return nil }
+func (noStore) Remove(string)              {}
+
+type noSpeaker struct{}
+
+func (noSpeaker) Play(string, int, int) {}
+func (noSpeaker) Tune(string)           {}
+func (noSpeaker) Mood(string, int)      {}
+func (noSpeaker) Volume(int, int)       {}
+
+// Blank makes a game without files and sound, for tests and pictures.
+func Blank(now time.Time) *Game { return New(noStore{}, noSpeaker{}, now) }
+
+// stageWorld makes a world for a picture: his own time, a day of a season, a time and a weather.
+func stageWorld(g *Game, season Season, day, min int, q Weather) *World {
+	w := newWorld("小克", [2]int{}, true, 42)
+	for _, r := range homePlan {
+		w.fillFlag("room:" + r.ID)
 	}
-	return o
+	w.Clock.Civ = int64((int(season)*7+day-1)*1440 + min)
+	g.enter(w, 0)
+	w.plan = dayWeather{W: q, From: 0, To: 1440}
+	w.colours()
+	return w
 }
 
-// Postcards shows sights at different hours and seasons.
-func Postcards() (l []Postcard) {
-	p := newLand()
-	v := newView()
-	for _, q := range []struct {
-		n, spot string
-		min     int
-		s       Season
-		w       Weather
-	}{{"home_morning", "home", 480, 0, Sunny}, {"farm", "farm", 640, 1, Sunny}, {"plaza_evening", "plaza", 1120, 2, Sunny}, {"plaza_night", "stall", 1320, 1, Sunny}, {"forest", "camp", 700, 0, Sunny}, {"owl_night", "owl", 1380, 2, Sunny}, {"beach", "beach", 900, 1, Sunny},
-		{"pier", "pier", 1060, 1, Sunny}, {"mine", "door:mine", 600, 3, Snow}, {"home_winter", "home", 1180, 3, Snow}, {"station", "station", 1150, 0, Rain}, {"glade", "glade", 420, 0, Sunny}, {"windmill", "windmill", 1000, 2, Sunny}, {"spring_water", "spring", 760, 1, Sunny}, {"fall", "", 760, 1, Sunny}} {
-		x, y := 118*8, 44*8
-		if q.spot != "" {
-			x, y = p.Spots[q.spot][0], p.Spots[q.spot][1]
-		}
-		paintSeason(q.s, q.s, 0)
-		v.Aim(p, x, y-16)
-		v.Draw(&Scene{Place: p, Minute: q.min, Season: q.s, Weather: q.w, T: 100})
-		v.L.Fall(v.C)
-		c := px.NewCanvas(W, H)
-		v.Double(c)
-		l = append(l, Postcard{"place_" + q.n, c})
+func (w *World) fillFlag(k string) {
+	if w.Flags == nil {
+		w.Flags = map[string]int{}
 	}
-	paintSeason(0, 1, 128)
+	w.Flags[k] = 1
+}
+
+// Postcards takes pictures of places at all times of the day.
+func Postcards() (l []Postcard) {
+	g := Blank(time.Date(2026, 12, 24, 12, 0, 0, 0, time.UTC))
+	shot := func(name, place, spot string, dx, dy int, s Season, min int, q Weather) {
+		w := stageWorld(g, s, 3, min, q)
+		p := w.places[place]
+		at := p.Spots[spot]
+		if spot == "" {
+			at = [2]int{0, 0}
+		}
+		x, y := p.Near(at[0]+dx, at[1]+dy, 14)
+		w.hero.put(p, x, y)
+		w.here = p
+		w.camX, w.camY = x, y-10
+		if p.Side() != nil {
+			w.camY = y - 28
+		}
+		for range 40 {
+			w.T++
+			w.hero.tick(w)
+			w.tickDust()
+		}
+		w.paint(g.C)
+		c := px.NewCanvas(W, H)
+		copy(c.P, g.C.P)
+		l = append(l, Postcard{name, c})
+	}
+	shot("01_home_morning", "land", "home", 0, 0, 0, 440, Sunny)
+	shot("02_home_dusk", "land", "home", -30, 10, 2, 1100, Sunny)
+	shot("03_home_snow_night", "land", "home", 0, 10, 3, 1250, Snow)
+	shot("04_plaza_noon", "land", "plaza", 0, 0, 1, 720, Sunny)
+	shot("05_plaza_evening", "land", "plaza", 0, 0, 1, 1150, Sunny)
+	shot("06_plaza_night_rain", "land", "plaza", -60, 0, 2, 1300, Rain)
+	shot("07_forest_morning", "land", "owl", 0, 0, 0, 480, Sunny)
+	shot("08_camp_night", "land", "camp", 0, 0, 1, 1320, Sunny)
+	shot("09_beach_sunset", "land", "beach", 0, 0, 1, 1090, Sunny)
+	shot("10_pier_fog", "land", "pier", 0, 0, 2, 420, Fog)
+	shot("11_waterfall", "land", "", 960, 300, 0, 620, Sunny)
+	shot("12_farm", "land", "farm", 60, 0, 1, 540, Windy)
+	shot("13_living_day", "home", "in", 40, 0, 0, 600, Sunny)
+	shot("14_living_night", "home", "in", 60, 0, 3, 1260, Snow)
+	shot("15_kitchen", "home", "in", 220, 0, 1, 1080, Sunny)
+	shot("16_lab_night", "home", "in", 380, 0, 1, 1380, Sunny)
+	shot("17_bedroom_night", "home", "in", 60, -88, 1, 1350, Sunny)
+	shot("18_studio", "home", "in", 220, -88, 0, 900, Cloudy)
+	shot("19_attic", "home", "in", 390, -88, 2, 1200, Storm)
+	shot("20_shop", "shop", "in", 90, 0, 0, 700, Sunny)
+	shot("21_tailor", "tailor", "in", 80, 0, 0, 1230, Sunny)
+	shot("22_teahouse", "teahouse", "in", 110, 0, 2, 1000, Rain)
+	shot("23_library", "library", "in", 110, 0, 3, 1300, Sunny)
+	shot("24_arcade", "arcade", "in", 100, 0, 0, 1300, Sunny)
+	shot("25_workshop", "workshop", "in", 90, 0, 0, 800, Sunny)
+	shot("26_lake_sunset", "lake", "in", 120, 0, 2, 1095, Sunny)
+	shot("27_lake_night", "lake", "in", 150, 0, 1, 1340, Sunny)
+	shot("28_seaside_day", "seaside", "in", 100, 0, 1, 700, Sunny)
+	shot("29_peak_night", "peak", "in", 80, 0, 1, 1380, Sunny)
+	shot("30_glade", "glade", "in", 70, 0, 0, 540, Sunny)
+	shot("31_spring_snow", "spring", "in", 90, 0, 3, 1130, Snow)
+	shot("32_campfire", "campfire", "in", 90, 0, 1, 1290, Sunny)
+	shot("33_die", "die", "in", 100, 0, 0, 0, Sunny)
 	return
+}
+
+// LandPicture draws the whole land, one pixel for n x n.
+func LandPicture(n int) *px.Canvas {
+	g := Blank(time.Unix(0, 0))
+	w := stageWorld(g, 0, 3, 720, Sunny)
+	return w.landPicture(n)
+}
+
+func (w *World) landPicture(n int) *px.Canvas {
+	p := w.land
+	c := px.NewCanvas(p.W/n, p.H/n)
+	for y := range c.H {
+		for x := range c.W {
+			c.P[y*c.W+x] = px.Pal[p.G.Chunk(x*n>>7, y*n>>7).P[(y*n&127)<<7|x*n&127]]
+		}
+	}
+	for _, t := range p.Things {
+		q := t.S
+		if w.season() == 3 && bareSprite[q] != nil {
+			q = bareSprite[q]
+		}
+		f := q.F[0]
+		c.Draw(f, t.X/n, (t.Y-t.Lift)/n, px.Opt{Flip: t.Flip, W: max(1, f.W/n), H: max(1, f.H/n)})
+	}
+	return c
 }

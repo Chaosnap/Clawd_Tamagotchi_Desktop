@@ -1,15 +1,318 @@
 package game
 
-import "github.com/Chaosnap/Clawd_Tamagotchi_Desktop/internal/px"
+import (
+	"encoding/json"
+	"time"
+
+	"github.com/Chaosnap/Clawd_Tamagotchi_Desktop/internal/px"
+)
+
+// Store keeps files; the window hands in the folder of the user, tests hand in a map.
+type Store interface {
+	Read(name string) []byte // nil: there is none
+	Write(name string, b []byte) error
+	Remove(name string)
+}
+
+// Speaker plays effects and tunes.
+type Speaker interface {
+	Play(name string, vol, pan int) // vol 0..100, pan -100..100
+	Tune(name string)               // begins softly, "" ends it
+	Mood(name string, amount int)   // "rain", "muffle", "night", "wind", "sea": 0..100
+	Volume(music, sfx int)          // 0..100
+}
+
+// Settings belong to the player, not to a world.
+type Settings struct {
+	English bool
+	Told    bool // the language was chosen by the player
+	Size    int  // 1..6 times 640 x 360, 0: as large as fits
+	Full    bool
+	Music   int // 0..10
+	Sfx     int
+	Mute    bool
+	Shake   bool // the picture may shake and flash
+	Scan    bool // lines like an old screen
+	Hints   bool
+	AutoMin int // after so many minutes he lives by himself; 0: never
+	Mini    bool
+	Last    int  // slot that was played last
+	South   bool // the southern half of the world: seasons turned round
+	Names   bool // names over the heads
+}
+
+// Screen is something that fills the window or lies above others. Run draws it and, if it is on top, takes the input.
+type Screen interface {
+	Run(g *Game, on bool)
+}
 
 // Game is the whole program without its window.
 type Game struct {
-	C  *px.Canvas // the picture, 640 x 360
-	In *Input
-	T  int // ticks since the start
+	C     *px.Canvas // the picture, 640 x 360
+	In    *Input
+	T     int // ticks since the start
+	Set   Settings
+	Files Store
+	Snd   Speaker
+	W     *World // the world that is played, nil at the title
+	Quit  bool
+	Blind bool // a robot plays, nobody looks
+
+	ui     UI
+	stack  []Screen
+	view   *View
+	toasts []toast
+	wipe   *wipe
+	flash  int
+	shot   func(name string, c *px.Canvas) // takes a photograph of the window
+	Shots  []Postcard                      // photographs that the window should write to disk
+	tune   string
+	cursor int
+}
+
+type toast struct {
+	icon, text string
+	t          int
+}
+
+// wipe hides a change of the picture behind a curtain of dots.
+type wipe struct {
+	t    int
+	do   func()
+	kind int
+}
+
+// New makes the program and shows the title.
+func New(files Store, snd Speaker, now time.Time) *Game {
+	g := &Game{C: px.NewCanvas(W, H), In: &Input{Now: now}, Files: files, Snd: snd, view: newView()}
+	g.Set = Settings{Size: 2, Music: 6, Sfx: 7, Shake: true, Hints: true, AutoMin: 2, Names: true}
+	if b := files.Read("settings.json"); b != nil {
+		_ = json.Unmarshal(b, &g.Set)
+	}
+	g.ui = UI{g: g, c: g.C, focus: map[string]string{}}
+	SetEnglish(g.Set.English)
+	g.Volume()
+	g.stack = []Screen{newTitle(g)}
+	return g
+}
+
+// SaveSettings writes them down.
+func (g *Game) SaveSettings() {
+	b, _ := json.MarshalIndent(&g.Set, "", " ")
+	_ = g.Files.Write("settings.json", b)
+	SetEnglish(g.Set.English)
+	g.Volume()
+}
+
+// Volume tells the speaker how loud it should be.
+func (g *Game) Volume() {
+	if g.Set.Mute {
+		g.Snd.Volume(0, 0)
+	} else {
+		g.Snd.Volume(g.Set.Music*10, g.Set.Sfx*10)
+	}
 }
 
 // Sound plays an effect.
-func (g *Game) Sound(string) {}
+func (g *Game) Sound(name string) { g.Snd.Play(name, 100, 0) }
 
-func picOf(id string) (*px.Pic, *px.Map) { return nil, nil }
+// Tune changes the music.
+func (g *Game) Tune(name string) {
+	if g.tune != name {
+		g.tune = name
+		g.Snd.Tune(name)
+	}
+}
+
+// Push puts a screen on top, Pop takes the top one away.
+func (g *Game) Push(s Screen) { g.stack = append(g.stack, s) }
+
+// Pop takes the top screen away.
+func (g *Game) Pop() {
+	if len(g.stack) > 1 {
+		g.stack = g.stack[:len(g.stack)-1]
+	}
+	g.ui.field = ""
+}
+
+// Top is the screen that takes the input.
+func (g *Game) Top() Screen { return g.stack[len(g.stack)-1] }
+
+// Swap replaces everything by one screen.
+func (g *Game) Swap(s Screen) { g.stack = append(g.stack[:0:0], s) }
+
+// Wipe closes a curtain, does something and opens it again.
+func (g *Game) Wipe(kind int, f func()) {
+	if g.wipe != nil {
+		if g.wipe.do != nil {
+			g.wipe.do()
+		}
+	}
+	g.wipe = &wipe{do: f, kind: kind}
+}
+
+// Toast shows a small message for a while.
+func (g *Game) Toast(icon, text string) {
+	for i := range g.toasts {
+		if g.toasts[i].text == text {
+			g.toasts[i].t = min(g.toasts[i].t, 20)
+			return
+		}
+	}
+	g.toasts = append(g.toasts, toast{icon, text, 0})
+}
+
+// Tick lets one sixtieth of a second go by and paints the picture.
+func (g *Game) Tick(in *Input) {
+	in.tick(g.In)
+	g.In = in
+	g.T++
+	if g.Files == nil {
+		return
+	}
+	if in.Press(KMute) && g.ui.field == "" {
+		g.Set.Mute = !g.Set.Mute
+		g.SaveSettings()
+		g.Toast("", pick("Sound ", "声音")+pick2(!g.Set.Mute))
+	}
+	c := g.C
+	c.X0, c.Y0, c.X1, c.Y1 = 0, 0, W, H
+	real := *in
+	n := len(g.stack)
+	from := 0
+	for i := n - 1; i >= 0; i-- {
+		if _, ok := g.stack[i].(over); !ok {
+			from = i
+			break
+		}
+	}
+	l := g.stack
+	for i := from; i < n && i < len(l); i++ {
+		on := i == n-1 && g.wipe == nil
+		if !on {
+			g.In = &Input{Now: in.Now, MX: -1, MY: -1, any: in.any}
+		} else {
+			g.In = &real
+		}
+		l[i].Run(g, on)
+	}
+	g.In = &real
+	g.drawToasts()
+	if g.flash > 0 {
+		if g.Set.Shake {
+			c.Glaze(0, 0, W, H, px.RGB(255, 250, 235), g.flash)
+		}
+		g.flash = g.flash * 7 / 8
+	}
+	if w := g.wipe; w != nil {
+		g.drawWipe(w)
+	}
+	if g.ui.mouse && !g.Blind && g.wipe == nil {
+		g.drawMouse()
+	}
+	g.cursor = 0
+}
+
+// over is a screen that leaves the one below visible.
+type over interface{ Over() }
+
+func pick2(on bool) string {
+	if on {
+		return pick("on", "开")
+	}
+	return pick("off", "关")
+}
+
+func (g *Game) drawMouse() {
+	if g.In.MIn {
+		g.pointer(g.In.MX+14, g.In.MY+6, g.In.MHeld&1 != 0)
+	}
+}
+
+func (g *Game) drawWipe(w *wipe) {
+	const n = 16
+	w.t++
+	t := w.t
+	if t == n {
+		if f := w.do; f != nil {
+			w.do = nil
+			f()
+		}
+	}
+	k := t
+	if t > n+4 {
+		k = 2*n + 4 - t
+	}
+	k = clamp(k, 0, n)
+	switch w.kind {
+	case 0: // squares that grow
+		for y := 0; y < H; y += 20 {
+			for x := 0; x < W; x += 20 {
+				if s := clamp(k*4-(x+y)/40-4, 0, 20) &^ 1; s > 0 {
+					g.C.Rect(x+10-s/2, y+10-s/2, s, s, px.Ink[0])
+				}
+			}
+		}
+	default: // a circle round the middle
+		r := (n - k) * 400 / n
+		for y := 0; y < H; y += 2 {
+			dy := y - H/2
+			q := isqrt(max(0, r*r-dy*dy)) &^ 1
+			if r*r <= dy*dy {
+				q = 0
+			}
+			g.C.Rect(0, y, W/2-q, 2, px.Ink[0])
+			g.C.Rect(W/2+q, y, W/2-q, 2, px.Ink[0])
+		}
+	}
+	if t >= 2*n+4 && g.wipe == w {
+		g.wipe = nil
+	}
+}
+
+func isqrt(n int) int {
+	r := 0
+	for b := 1 << 15; b > 0; b >>= 1 {
+		if (r+b)*(r+b) <= n {
+			r += b
+		}
+	}
+	return r
+}
+
+func (g *Game) drawToasts() {
+	y := 64
+	for i := 0; i < len(g.toasts); i++ {
+		t := &g.toasts[i]
+		t.t++
+		if t.t > 200 {
+			g.toasts = append(g.toasts[:i], g.toasts[i+1:]...)
+			i--
+			continue
+		}
+		if i > 5 {
+			continue
+		}
+		w := px.Text12.Width(t.text) + 20
+		if t.icon != "" {
+			w += 28
+		}
+		x := 8 - max(0, 10-t.t)*(w+8)/10 - max(0, t.t-190)*(w+8)/10
+		x &^= 1
+		g.box(x, y, w, 28, cPaper)
+		tx := x + 10
+		if t.icon != "" {
+			g.icon(t.icon, x+4, y, px.Opt{})
+			tx = x + 34
+		}
+		g.text(tx, y+7, t.text)
+		y += 32
+	}
+}
+
+// Photo puts the picture of the window into the list of pictures to be written.
+func (g *Game) Photo(name string) {
+	c := px.NewCanvas(W, H)
+	copy(c.P, g.C.P)
+	g.Shots = append(g.Shots, Postcard{name, c})
+}

@@ -1,0 +1,68 @@
+package game
+
+import "github.com/Chaosnap/Clawd_Tamagotchi_Desktop/internal/px"
+
+// scene collects what the view has to know.
+func (w *World) scene() *Scene {
+	s := &Scene{Place: w.here, Minute: w.Clock.Min(), Season: w.season(), Weather: w.weather(), T: w.T, Phase: int((w.Clock.Civ/1440 + 7) % 28)}
+	if !w.Clock.Own {
+		s.Phase = int((w.Clock.Civ/1440 - 6) * 2800 / 2953 % 28) // the true moon
+	}
+	s.Actors = append(s.Actors, w.hero)
+	for _, f := range w.folk {
+		if f.Place == w.here && !f.Unseen {
+			s.Actors = append(s.Actors, f)
+		}
+	}
+	for _, p := range w.pets {
+		if p.Place == w.here {
+			s.Actors = append(s.Actors, p)
+		}
+	}
+	for _, f := range w.fires {
+		s.Fires = append(s.Fires, f.Glow)
+	}
+	s.Flat = w.drawFlat
+	s.Front = w.drawFront
+	s.Air = w.drawSky
+	return s
+}
+
+// drawFlat paints what lies on the ground: footprints and beds of earth.
+func (w *World) drawFlat(v *View) {
+	for i := range w.prints {
+		p := &w.prints[i]
+		if p.t > 900 {
+			continue
+		}
+		c := px.Sand[2]
+		if w.season() == 3 {
+			c = px.Grey[5]
+		}
+		v.Dot(p.x-5+i&1*8, p.y-1-i&1, 2, 1, c)
+	}
+}
+
+// drawFront paints what flies.
+func (w *World) drawFront(v *View) {
+	w.drawDust(v)
+}
+
+// paint draws the world on the canvas of the window.
+func (w *World) paint(c *px.Canvas) {
+	v := w.g.view
+	v.Zoom = Wide
+	if w.here.Side() != nil {
+		v.Zoom = Near
+	}
+	x, y := w.camX, w.camY
+	if w.camTo != nil {
+		x, y = w.camTo[0], w.camTo[1]
+	}
+	if w.quake > 0 && w.g.Set.Shake {
+		x += w.T/2&1*2 - 1
+	}
+	v.Aim(w.here, x<<4, y<<4)
+	v.Draw(w.scene())
+	v.Finish(c)
+}

@@ -22,19 +22,21 @@ type Thing struct {
 	Piece  *Piece
 	Map    *px.Map
 	Data   int
-	Mature int
+	Pane   func(v *View, t *Thing) // draws what moves on it: a screen, fish in a tank
+	block  []int                   // x, y, w, h if it blocks something else than its foot
 }
 
-// Cell is the size of a square of the map of obstacles.
-const Cell = 4
+// Cell4 is the size of a square of the map of obstacles.
+const Cell4 = 4
 
 // Place is somewhere he can walk: the wide land or a room.
 type Place struct {
 	ID     string
 	Name   Tx
-	W, H   int // pixels
-	G      *Ground
-	Room   *Room
+	W, H   int     // pixels
+	G      *Ground // seen from above
+	House  *House  // or cut open and seen from the side
+	Spot   *Spot   // or a sight, seen from the side
 	block  []uint8
 	cw     int
 	Things []*Thing
@@ -44,8 +46,8 @@ type Place struct {
 }
 
 func newPlace(id string, name Tx, w, h int) *Place {
-	p := &Place{ID: id, Name: name, W: w, H: h, cw: (w + Cell - 1) / Cell, Spots: map[string][2]int{}}
-	p.block = make([]uint8, p.cw*((h+Cell-1)/Cell))
+	p := &Place{ID: id, Name: name, W: w, H: h, cw: (w + Cell4 - 1) / Cell4, Spots: map[string][2]int{}}
+	p.block = make([]uint8, p.cw*((h+Cell4-1)/Cell4))
 	return p
 }
 
@@ -59,6 +61,9 @@ func (p *Place) Add(name string, x, y int) *Thing {
 
 func (p *Place) foot(t *Thing) (x, y, w, h int, ok bool) {
 	f := t.S.Foot
+	if t.block != nil {
+		f = t.block
+	}
 	if len(f) != 4 || t.Lift > 0 {
 		return
 	}
@@ -77,8 +82,8 @@ func (p *Place) footprint(t *Thing, by int) {
 
 // fill counts obstacles up or down on a rectangle.
 func (p *Place) fill(x, y, w, h, by int) {
-	for j := max(0, y/Cell); j <= (y+h-1)/Cell && (j+1)*p.cw <= len(p.block); j++ {
-		for i := max(0, x/Cell); i <= (x+w-1)/Cell && i < p.cw; i++ {
+	for j := max(0, y/Cell4); j <= (y+h-1)/Cell4 && (j+1)*p.cw <= len(p.block); j++ {
+		for i := max(0, x/Cell4); i <= (x+w-1)/Cell4 && i < p.cw; i++ {
 			p.block[j*p.cw+i] = uint8(int(p.block[j*p.cw+i]) + by)
 		}
 	}
@@ -91,6 +96,33 @@ func (p *Place) Remove(t *Thing) {
 		p.Things = slices.Delete(p.Things, i, i+1)
 		p.footprint(t, -1)
 	}
+}
+
+// Side tells whether the place is seen from the side.
+func (p *Place) Side() any {
+	if p.House != nil {
+		return p.House
+	}
+	if p.Spot != nil {
+		return p.Spot
+	}
+	return nil
+}
+
+// Inside tells whether there is a roof.
+func (p *Place) Inside() bool { return p.House != nil }
+
+// CellAt finds the room of a house.
+func (p *Place) CellAt(x, y int) *Cell {
+	if p.House == nil {
+		return nil
+	}
+	for _, c := range p.House.Cells {
+		if x >= c.X-4 && x < c.X+c.W+4 && y >= c.Y-6 && y <= c.Y+c.H+4 {
+			return c
+		}
+	}
+	return nil
 }
 
 // Sort puts the things into the order of their feet; call it after adding.
@@ -108,13 +140,13 @@ func (p *Place) Blocked(x, y int) bool {
 	if x < 0 || y < 0 || x >= p.W || y >= p.H {
 		return true
 	}
-	return p.block[y/Cell*p.cw+x/Cell] != 0
+	return p.block[y/Cell4*p.cw+x/Cell4] != 0
 }
 
 // Free tells whether someone with feet w wide can stand at a point.
 func (p *Place) Free(x, y, w int) bool {
 	for _, dy := range [2]int{0, -3} {
-		for dx := -w / 2; dx <= w/2; dx += Cell {
+		for dx := -w / 2; dx <= w/2; dx += Cell4 {
 			if p.Blocked(x+dx, y+dy) {
 				return false
 			}

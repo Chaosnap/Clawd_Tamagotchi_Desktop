@@ -231,6 +231,7 @@ type Opt struct {
 	Cut    int    // rows left out at the bottom
 	Dither int    // 1..15: only so many of 16 pixels
 	Shine  bool   // does not take light
+	Lit    int    // 1..253: at least so much light falls on it
 }
 
 // Put draws q into p, its anchor at (x, y) counted from the anchor of p.

@@ -12,6 +12,8 @@ type Canvas struct {
 	W, H           int
 	P              []uint32
 	X0, Y0, X1, Y1 int
+	Z              []int16 // if there is one: the row on which the thing stands that a pixel shows, see Stage
+	Base           int16   // this row for everything that is drawn now
 }
 
 // Bayer is the order in which the pixels of a 4 x 4 field change.
@@ -55,6 +57,12 @@ func (c *Canvas) Box(x, y, w, h int, v uint32) {
 		for i := range row {
 			row[i] = v
 		}
+		if c.Z != nil {
+			z := c.Z[y*c.W+x : y*c.W+x1]
+			for i := range z {
+				z[i] = c.Base
+			}
+		}
 	}
 }
 
@@ -65,6 +73,9 @@ func (c *Canvas) Rect(x, y, w, h int, i uint8) { c.Box(x, y, w, h, Pal[i]) }
 func (c *Canvas) Set(x, y int, i uint8) {
 	if x >= c.X0 && y >= c.Y0 && x < c.X1 && y < c.Y1 {
 		c.P[y*c.W+x] = Pal[i]
+		if c.Z != nil {
+			c.Z[y*c.W+x] = c.Base
+		}
 	}
 }
 
@@ -175,13 +186,25 @@ func (c *Canvas) Draw(p *Pic, x, y int, o Opt) {
 	if a >= b {
 		return
 	}
-	plain := o.Alpha == 0 && o.TintA == 0 && o.Dither == 0 && !o.Shine
+	plain := o.Alpha == 0 && o.TintA == 0 && o.Dither == 0 && !o.Shine && o.Lit == 0
 	for j := max(c.Y0-y, 0); j < min(c.Y1-y, p.H-o.Cut); j++ {
 		sy := j
 		if o.Upside {
 			sy = p.H - 1 - j
 		}
 		src, dst := p.P[sy*p.Stride:sy*p.Stride+p.W], c.P[(y+j)*c.W+x+a:(y+j)*c.W+x+b]
+		if c.Z != nil {
+			z := c.Z[(y+j)*c.W+x+a : (y+j)*c.W+x+b]
+			for i := range z {
+				k := a + i
+				if o.Flip {
+					k = p.W - 1 - k
+				}
+				if src[k] != 0 {
+					z[i] = c.Base
+				}
+			}
+		}
 		switch {
 		case plain && !o.Flip:
 			for i, v := range src[a:b] {
@@ -215,6 +238,8 @@ func (o *Opt) colour(v, under uint32) uint32 {
 	}
 	if o.Shine {
 		v |= 0xFF000000
+	} else if o.Lit > 0 && v>>24 == 0 {
+		v |= uint32(o.Lit) << 24
 	}
 	if o.Alpha > 0 {
 		v = Mix(under, v, o.Alpha)
@@ -251,6 +276,9 @@ func (c *Canvas) scaled(p *Pic, x, y int, o Opt) {
 				}
 				q := &c.P[(y+j)*c.W+x+i]
 				*q = o.colour(Pal[v], *q)
+				if c.Z != nil {
+					c.Z[(y+j)*c.W+x+i] = c.Base
+				}
 			}
 		}
 	}
@@ -288,99 +316,4 @@ func (c *Canvas) PNG(w io.Writer, n int) error {
 		}
 	}
 	return (&png.Encoder{CompressionLevel: png.BestSpeed}).Encode(w, im)
-}
-
-// ---- light ------------------------------------------------------------------------------------------------------------------
-
-// Light is the brightness of the world: a colour for everything and lamps. Lamps are added up at half size and drawn in dithered steps.
-type Light struct {
-	R, G, B int // 0..255, for everything
-	w, h    int
-	buf     []uint16
-	lamps   bool
-	steps   [16][256]uint8
-}
-
-// NewLight makes one for a canvas of w x h.
-func NewLight(w, h int) *Light {
-	l := &Light{R: 255, G: 255, B: 255, w: (w + 1) / 2, h: (h + 1) / 2}
-	l.buf = make([]uint16, l.w*l.h*3)
-	const step = 26
-	for d := range l.steps {
-		for v := range l.steps[d] {
-			l.steps[d][v] = uint8(min(255, (v+Bayer[d]*step/16)/step*step))
-		}
-	}
-	return l
-}
-
-// Reset begins a new picture in a light of this colour.
-func (l *Light) Reset(r, g, b int) {
-	l.R, l.G, l.B = r, g, b
-	if l.lamps {
-		clear(l.buf)
-	}
-	l.lamps = false
-}
-
-// Lamp adds a round light at a pixel; the colour is its brightness in the middle. wide: it is an ellipse, half as high as wide.
-func (l *Light) Lamp(x, y, radius int, col uint32, strength int, flat bool) {
-	r, g, b := int(col&255)*strength>>8, int(col>>8&255)*strength>>8, int(col>>16&255)*strength>>8
-	x, y, radius = x>>1, y>>1, max(2, radius>>1)
-	ry := radius
-	if flat {
-		ry = radius * 5 / 8
-	}
-	if x+radius < 0 || y+ry < 0 || x-radius >= l.w || y-ry >= l.h {
-		return
-	}
-	l.lamps = true
-	for j := max(0, y-ry); j < min(l.h, y+ry+1); j++ {
-		dy := (j - y) * radius / ry
-		for i := max(0, x-radius); i < min(l.w, x+radius+1); i++ {
-			d := ((i-x)*(i-x) + dy*dy) * 256 / (radius * radius)
-			if d < 256 {
-				f := (256 - d) * (256 - d) >> 8 // 256 in the middle, 0 at the border, soft at both
-				p := l.buf[(j*l.w+i)*3:]
-				p[0] += uint16(r * f >> 8)
-				p[1] += uint16(g * f >> 8)
-				p[2] += uint16(b * f >> 8)
-			}
-		}
-	}
-}
-
-// At gives the brightness at a pixel, 0..255.
-func (l *Light) At(x, y int) int {
-	x, y = min(max(x>>1, 0), l.w-1), min(max(y>>1, 0), l.h-1)
-	p := l.buf[(y*l.w+x)*3:]
-	return min(255, (l.R+l.G+l.B+int(p[0])+int(p[1])+int(p[2]))/3)
-}
-
-// Fall lets the light fall on a canvas.
-func (l *Light) Fall(c *Canvas) {
-	if !l.lamps && l.R >= 255 && l.G >= 255 && l.B >= 255 {
-		return
-	}
-	ar, ag, ab := uint32(l.R), uint32(l.G), uint32(l.B)
-	for y := range c.H {
-		row, lr := c.P[y*c.W:(y+1)*c.W], l.buf[y>>1*l.w*3:]
-		for x, p := range row {
-			e := p >> 24
-			if e == 255 {
-				continue
-			}
-			r, g, b := ar, ag, ab
-			if l.lamps {
-				q, s := lr[x>>1*3:], &l.steps[y&3<<2|x&3]
-				r = min(255, r+uint32(s[min(q[0], 255)]))
-				g = min(255, g+uint32(s[min(q[1], 255)]))
-				b = min(255, b+uint32(s[min(q[2], 255)]))
-			}
-			if e > 0 {
-				r, g, b = r+(255-r)*e/255, g+(255-g)*e/255, b+(255-b)*e/255
-			}
-			row[x] = (p&255)*(r+1)>>8 | (p>>8&255)*(g+1)>>8<<8 | (p>>16&255)*(b+1)>>8<<16 | p&0xFF000000
-		}
-	}
 }

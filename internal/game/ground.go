@@ -19,6 +19,7 @@ const (
 	plaza
 	cliff
 	stairs
+	fall // falling water
 	void
 )
 
@@ -125,7 +126,7 @@ func (g *Ground) paint(p *px.Pic, x0, y0 int) {
 	}
 }
 
-func wet(k uint8) bool   { return k == water || k == deep }
+func wet(k uint8) bool   { return k == water || k == deep || k == fall }
 func green(k uint8) bool { return k <= meadow }
 
 // tuft: small marks on a cell of the ground: is there a blade of grass at this pixel, and is it the light one?
@@ -293,6 +294,8 @@ func (g *Ground) pixel(x, y int, k []uint8, i, w int) uint8 {
 		return px.Stone[5]
 	case cliff:
 		return g.cliffPixel(x, y)
+	case fall:
+		return px.Grey[6]
 	case stairs:
 		v := (y%4 + 4) % 4
 		tx := fdiv(x, T8)

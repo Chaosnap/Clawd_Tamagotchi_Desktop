@@ -16,6 +16,7 @@ if [ -d cmd/studio ]; then
   if step build go build -gcflags=-e -o /tmp/studio ./cmd/studio; then
     step vet go vet ./internal/... ./assets ./cmd/studio
     step test go test ./internal/...
+    step bench go test -run XXX -bench . -benchtime 60x ./internal/game && grep -E '^Benchmark' report/bench.log | awk '{printf "     %-22s %6.2f ms\n", $1, $3/1e6}' >> report/summary.txt
     step sheets /tmp/studio sheets report/sheets
     step shots /tmp/studio shots report/shots
     step play /tmp/studio play
