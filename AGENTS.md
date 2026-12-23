@@ -4,7 +4,7 @@
 
 ## 规矩（项目所有者定的）
 
-1. **程序的编译、运行、测试、录音、打包全部在 GitHub Actions 里做，本地不做，也不装依赖。** 美术可以在本地渲染：`python3 art/build.py 目录` 只用标准库，画完就地看图；小克穿上每套衣服的样子用 `python3 art/dress.py 目录` 看。
+1. **轻活在本地，重活在 GitHub Actions。** 本地可以做：渲染美术（`python3 art/build.py 目录`，只用标准库；小克穿上每套衣服的样子用 `python3 art/dress.py 目录` 看）、生成和试听音乐音效、编辑文件、git。编译、测试、机器人试玩、截图、打包都在 Actions 里做。本地不装依赖。
 2. **勤提交，直接推 `main`。** 每完成一小块就推；每个阶段更新 `docs/STATUS.md`。
 3. 用中文回复项目所有者，简短直接。
 4. 提交身份用 `Chaosnap <78152294+Chaosnap@users.noreply.github.com>`（只在这个仓库里设置）。文件里不要出现邮箱、本机路径、密钥和其他私人信息，推送前扫一遍差异。
