@@ -11,6 +11,7 @@ type Stage struct {
 	Sun    [3]int  // light that throws shadows
 	Zoom   int     // 16: a pixel of the pictures is a pixel of the stage, 32: 2 x 2 of them
 	Flat   int     // how much the ground is foreshortened, 16: not at all
+	Before int     // a lamp so many pixels before a thing lights its front fully
 	shade  []uint8 // shadow of the sun, 0..255
 	lamp   []uint16
 	lit    bool
@@ -53,7 +54,7 @@ type Caster struct {
 // NewStage makes one of w x h pixels.
 func NewStage(w, h int) *Stage {
 	n := w * h
-	s := &Stage{Zoom: 16, Flat: 27, C: NewCanvas(w, h), Wet: make([]uint8, n), shade: make([]uint8, n), lamp: make([]uint16, n*3), mask: make([]uint8, n), wmask: make([]uint8, n), tmp: make([]uint8, n), edge: make([]uint16, n), spans: map[*Pic][]span{}}
+	s := &Stage{Zoom: 16, Flat: 27, Before: 14, C: NewCanvas(w, h), Wet: make([]uint8, n), shade: make([]uint8, n), lamp: make([]uint16, n*3), mask: make([]uint8, n), wmask: make([]uint8, n), tmp: make([]uint8, n), edge: make([]uint16, n), spans: map[*Pic][]span{}}
 	s.C.Z = make([]int16, n)
 	s.bw, s.bh = w/2, h/2
 	s.glow, s.glow2, s.soft = make([]int32, s.bw*s.bh*3), make([]int32, s.bw*s.bh*3), make([]int32, s.bw*s.bh*3)
@@ -229,7 +230,7 @@ func (s *Stage) Shine(q Lamp, l []Caster) {
 	}
 	cr, cg, cb := int(q.Col&255)*q.A>>8, int(q.Col>>8&255)*q.A>>8, int(q.Col>>16&255)*q.A>>8
 	r2 := r * r
-	near := 14 * s.Zoom >> 4 // a lamp that much before a thing lights it fully
+	near := max(1, s.Before*s.Zoom>>4) // a lamp that much before a thing lights it fully
 	for y := y0; y < y1; y++ {
 		z := s.C.Z[y*w+x0 : y*w+x1]
 		out := s.lamp[(y*w+x0)*3 : (y*w+x1)*3]
@@ -243,13 +244,13 @@ func (s *Stage) Shine(q Lamp, l []Caster) {
 			f := 256 - d<<8/r2
 			f = f * f >> 8
 			if b != y { // it stands: we see its front, which is dark if the lamp is behind it
-				f = f * min(max(176+(q.Y-b)*120/near, 64), 256) >> 8
+				f = f * min(max(180+(q.Y-b)*120/near, 70), 256) >> 8
 			}
 			if q.Cast {
 				g := b
 				if b != y {
 					if g = b + 2; q.Y < b {
-						g = b - 6
+						g = b - 7*s.Zoom>>4 - 2 // behind its own foot
 					}
 				}
 				if b != y && b == q.Wall {
@@ -272,7 +273,7 @@ func (s *Stage) throw(q *Lamp, k *Caster, x0, y0, x1, y1 int) {
 	sp := s.profile(k.P, k.Fresh)
 	deep := max(k.Deep, 2) * zm >> 4
 	cy := k.Y - deep/2
-	if abs(k.X-q.X) < 5*zm>>4 && abs(cy-q.Y) < 6*zm>>4 { // the lamp hangs on it
+	if abs(k.X-q.X) < 5*zm>>4 && abs(cy-q.Y) < 4*zm>>4+deep/2+2 { // the lamp hangs on it
 		return
 	}
 	fill := func(m []uint8, y, a, b int) {
@@ -330,6 +331,14 @@ func abs(a int) int {
 	return a
 }
 
+// knee keeps many lamps from burning everything white.
+func knee(l int) int {
+	if l > 240 {
+		return 240 + (l-240)*3>>3
+	}
+	return l
+}
+
 // Light lets everything fall on the picture: from everywhere, from the sun and from the lamps. What is brighter than the screen can
 // show goes into the glow.
 func (s *Stage) Light() {
@@ -369,6 +378,7 @@ func (s *Stage) Light() {
 			if e > 0 {
 				lr, lg, lb = max(lr, e), max(lg, e), max(lb, e)
 			}
+			lr, lg, lb = knee(lr), knee(lg), knee(lb)
 			r, g, b = r*lr>>8, g*lg>>8, b*lb>>8
 			if r|g|b > 255 {
 				q := gl[x>>1*3 : x>>1*3+3]
@@ -382,8 +392,9 @@ func (s *Stage) Light() {
 	}
 }
 
-// Mirror lets water show what stands on its bank, upside down and moved by the waves; sky is the colour from above.
-func (s *Stage) Mirror(t int, sky uint32, amount int) {
+// Mirror lets water show what stands on its bank, upside down and moved by the waves; sky is the
+// colour from above, tone how much of it the water takes.
+func (s *Stage) Mirror(t int, sky uint32, tone, amount int) {
 	c := s.C
 	w := c.W
 	for x := range w {
@@ -406,7 +417,7 @@ func (s *Stage) Mirror(t int, sky uint32, amount int) {
 					}
 				}
 			}
-			c.P[i] = Mix(p, sky, 34)
+			c.P[i] = Mix(p, sky, tone)
 		}
 	}
 }

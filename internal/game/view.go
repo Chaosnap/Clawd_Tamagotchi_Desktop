@@ -170,8 +170,10 @@ func (v *View) Shadow(p *px.Pic, x, y, lift, deep int, flip bool) {
 }
 
 var litGlass = map[int]*px.Map{}
+var dayGlass *px.Map // lamps that are off
 
 func init() {
+	dayGlass = px.Swap(px.Glow[:5], []uint8{px.Wood[6], px.Wood[7], px.Gold[5], px.Gold[6], px.Wood[8]})
 	for i, l := range [][]uint8{{px.Glow[1], px.Glow[2], px.Glow[3]}, {px.Glow[2], px.Glow[2], px.Glow[3]}} {
 		litGlass[i] = px.Swap(px.Ramps["glass"], l)
 	}
@@ -184,18 +186,18 @@ func (v *View) Draw(s *Scene) {
 	v.Hour = hourOf(s.Minute, s.Weather)
 	v.Dark = v.Hour.darkness()
 	v.draws, v.casters, v.lamps, v.later, v.motes = v.draws[:0], v.casters[:0], v.lamps[:0], v.later[:0], v.motes[:0]
-	st.Zoom, st.Flat = v.Zoom, 27
+	st.Zoom, st.Flat, st.Before = v.Zoom, 27, 16
 	st.Begin()
 	st.Amb, st.Sun = v.Hour.amb, v.Hour.sun
 	v.blur, v.bloom, v.focus = 256, 200, ViewH/2+4
 	h := &v.Hour
 	switch {
 	case p.House != nil:
-		st.Flat = 40
+		st.Flat, st.Before = 40, 44
 		v.house(p, s)
 		v.blur = 0
 	case p.Spot != nil:
-		st.Flat = 40
+		st.Flat, st.Before = 40, 44
 		v.spot(p, s)
 		v.blur = 0
 	default:
@@ -257,7 +259,7 @@ func (v *View) Draw(s *Scene) {
 	st.Light()
 	if p.G != nil && v.Fancy {
 		sky := px.Mix(h.mid, h.low, 100)
-		st.Mirror(s.T, sky, 150)
+		st.Mirror(s.T, sky, h.tone(), 150)
 	}
 	if v.Fancy {
 		v.beams(p, s)
@@ -297,8 +299,17 @@ func (v *View) thing(t *Thing, s *Scene) {
 	if s.Season == 2 && o.Map == nil && t.Phase&3 != 0 && sp.Sway > 0 && pic.H > 30 {
 		o.Map = redLeaves[t.Phase&3-1]
 	}
-	if v.Dark > 90 && t.Phase%16 != 3 && len(sp.Light) > 0 && sp.Foot != nil && t.Piece == nil {
-		o.Map = litGlass[t.Phase&1]
+	if len(sp.Light) > 0 && len(sp.Light[0]) > 3 && sp.Light[0][3] > 1 { // lamps: off by day, and windows that are lit at night
+		switch q := t.Piece; {
+		case q == nil && v.Dark < 70:
+			o.Map = dayGlass
+		case q == nil && t.Phase%16 != 3 && sp.Foot != nil:
+			o.Map = litGlass[t.Phase&1]
+		case q != nil && sp.Use == "lamp":
+			if c := s.Place.CellAt(t.X, t.Y); q.Off || c != nil && c.Off {
+				o.Map = dayGlass
+			}
+		}
 	}
 	if t.Piece == nil && sp.Foot != nil && t.Lift == 0 {
 		v.casters = append(v.casters, px.Caster{P: pic, X: v.SX(t.X), Y: v.SY(t.Y), Flip: t.Flip, Deep: sp.Foot[3]})
@@ -425,10 +436,12 @@ func (v *View) waves(p *Place, s *Scene) {
 				for i := range T8 {
 					h := hash(x+i, 0, 81)
 					for j := range T8 {
-						if q := (y + j - v.T*(5+h&3)/4 + h) & 15; q < 3 {
+						if q := (y + j - v.T*(5+h&3)/4 + h) & 31; q < 3 {
 							v.Dot(x+i, y+j, 1, 1, px.Grey[7])
-						} else if q < 9 {
+						} else if q < 12 || h&12 == 0 {
 							v.Dot(x+i, y+j, 1, 1, px.Water[5])
+						} else if h&12 == 4 {
+							v.Dot(x+i, y+j, 1, 1, px.Water[3])
 						}
 					}
 				}
@@ -500,8 +513,8 @@ func (v *View) sunShadows(s *Scene) {
 		ox, oy := v.X>>4, v.Y>>4
 		for y := 0; y < ViewH; y += 4 {
 			for x := 0; x < ViewW; x += 4 {
-				if n := noise(x+ox+s.T/5, (y+oy)*2, 210, 54); n > 172 {
-					v.S.Dim(x, y, 4, 4, min((n-172)*8, 170))
+				if n := noise(x+ox+s.T/5, (y+oy)*2, 210, 54); n > 184 {
+					v.S.Dim(x, y, 4, 4, min((n-184)*7, 120))
 				}
 			}
 		}

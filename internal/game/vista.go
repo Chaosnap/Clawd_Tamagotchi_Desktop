@@ -374,8 +374,12 @@ func (v *View) farWater(c *px.Canvas, h *hour, s *Scene, off, a, b int) {
 				q = dark
 			}
 			if clear {
-				if k := 4 + d/2 + noise(y*5, v.T/6, 8, 77)>>4; abs(x-gx) < k && w < 116 {
-					c.P[y*ViewW+x] = px.Mix(q, shine, 190)&0xFFFFFF | 0xFF000000
+				if k := 3 + d/2 + noise(y*5, v.T/6, 8, 77)>>5; abs(x-gx) < k && w < 104 {
+					e := uint32(unlit)
+					if w < 78 {
+						e = 0xFF000000
+					}
+					c.P[y*ViewW+x] = px.Mix(q, shine, 150)&0xFFFFFF | e
 					continue
 				}
 			}

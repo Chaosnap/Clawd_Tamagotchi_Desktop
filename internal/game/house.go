@@ -287,7 +287,7 @@ func (v *View) house(p *Place, s *Scene) {
 	d := v.Dark
 	n := 256 - d
 	st := v.S
-	st.Amb = [3]int{84 + n*78>>8, 80 + n*76>>8, 104 + n*62>>8}
+	st.Amb = [3]int{98 + n*66>>8, 94 + n*64>>8, 116 + n*52>>8}
 	st.Sun = [3]int{}
 	for _, q := range h.Cells {
 		if q.Off || q.Lamp < 0 {
