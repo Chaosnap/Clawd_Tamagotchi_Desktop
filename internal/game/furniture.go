@@ -189,7 +189,7 @@ snowman|Snowman|雪人|60|feast|y_snowman|snow
 var useOf = map[string]string{"easel": "paint", "telescope": "scope", "bookshelf": "read", "bookshelf_wide": "read", "bookshelf_low": "read", "desk_pc": "code", "workbench": "craft", "wardrobe": "wardrobe", "vanity": "wardrobe", "desk": "write", "chest": "chest", "toilet": "toilet", "washer": "washer", "trainset": "toy",
 	"rack": "rack", "scope": "toy", "printer3d": "craft", "globe": "toy", "speaker": "music", "duck": "toy", "snowglobe": "toy", "fridge": "fridge", "calendar": "calendar", "kettle": "tea", "cake": "cake", "xmas": "xmas", "presents": "xmas", "terrarium": "toy"}
 
-func init() {
+func setFurniture() {
 	for i, l := range strings.Split(strings.TrimSpace(furnitureTable), "\n") {
 		f := strings.Split(l, "|")
 		price, _ := strconv.Atoi(f[3])

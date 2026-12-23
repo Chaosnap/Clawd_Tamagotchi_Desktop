@@ -121,7 +121,7 @@ siliconsoup|Silicon broth|硅芽清汤|soup_corn*gold>mint|88|200|boil|siliconbu
 starjelly|Star jelly|星星果冻|jelly*pink>purple|120|240|steam|starfruit sugar|luck|It hums in E.|会哼 E 调。
 `
 
-func init() {
+func setDishes() {
 	for _, l := range strings.Split(strings.TrimSpace(dishTable), "\n") {
 		f := strings.Split(l, "|")
 		if len(f) != 11 {

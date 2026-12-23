@@ -131,7 +131,7 @@ func fromTo(s string) (int, int) {
 	return x, y
 }
 
-func init() {
+func setFauna() {
 	for _, l := range strings.Split(strings.TrimSpace(fishTable), "\n") {
 		f := strings.Split(l, "|")
 		if len(f) != 13 {

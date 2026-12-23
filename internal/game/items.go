@@ -65,7 +65,7 @@ func (i *Item) Has(tag string) bool {
 var kindNames = map[string]Tx{"crop": T("Harvest", "收成"), "wild": T("From the woods", "山野"), "sea": T("From the beach", "海滩"), "farm": T("From the barn", "牧场"), "pantry": T("Pantry", "调料"), "stuff": T("Materials", "材料"),
 	"gem": T("Stones", "矿石"), "fish": T("Fish", "鱼"), "bug": T("Insects", "虫子"), "dish": T("Dishes", "菜"), "drink": T("Drinks", "饮料"), "special": T("Special", "特别的东西"), "feast": T("Festivals", "节日")}
 
-func init() {
+func setItems() {
 	loadItems("crop", `
 radish|Radish|樱桃萝卜||9|60|veg root crisp|Quick to grow and a little cheeky.|长得快，脾气有点辣。
 daikon|Daikon|白萝卜||14|70|veg root|Sweet after the first frost.|打过霜就甜了。

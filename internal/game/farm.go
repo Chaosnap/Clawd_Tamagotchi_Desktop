@@ -26,7 +26,7 @@ var cropOrder []*Crop
 const cropTable = `radish 03 16 0 1 4;tulip 0 30 0 1 8;pea 0 26 12 2 6;potato 0 34 0 2 6;strawberry 01 44 16 2 10;cabbage 02 38 0 1 8;garlic 03 34 0 2 6;tea 012 50 20 2 9;tomato 1 36 14 2 7;corn 12 48 0 2 8;watermelon 1 66 0 1 18;chili 1 34 12 2 7;blueberry 1 44 14 3 8;sunflower 12 44 0 1 9;eggplant 1 42 16 2 9;cucumber 1 28 12 2 6;rice 12 44 0 3 5;
 pumpkin 2 62 0 1 16;carrot 02 24 0 2 5;sweetpotato 2 46 0 2 8;grape 2 54 18 3 10;wheat 012 26 0 3 4;soybean 12 34 0 3 5;napa 23 40 0 1 7;daikon 23 30 0 1 6;leek 023 30 0 2 6;frostberry 3 44 16 2 13;coffeebean 12 60 20 2 14;siliconbud 0123 80 0 1 30;starfruit 1 96 40 1 40`
 
-func init() {
+func setCrops() {
 	for _, l := range strings.Split(strings.ReplaceAll(cropTable, "\n", ""), ";") {
 		f := strings.Fields(l)
 		n := func(i int) int { v, _ := strconv.Atoi(f[i]); return v }
