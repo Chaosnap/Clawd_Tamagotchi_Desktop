@@ -445,6 +445,7 @@ func colourOf(s string) (c uint8, plus bool) {
 	return shade(s), false
 }
 
+// legs are blocks: a leg steps forward as a whole and gets shorter when it is lifted. Far steps bend it once, a kick stretches it out.
 func (g *drawing) legs() {
 	p := g.p
 	for i, l := range p.L {
@@ -457,20 +458,39 @@ func (g *drawing) legs() {
 		}
 		top, foot := p.BY-4, -1-l.Up
 		n := foot - top + 1
-		for y := top - 2; y <= foot; y++ {
-			x := x0 + p.BX
-			if k := y - top; n > 0 && k >= 0 {
-				x += floorDiv((lx-p.BX)*(2*k+1)+n, 2*n)
-			}
-			for k := range 2 {
-				c := pattern(g.skin.Pattern, g.r, g.mid, x+k, y, g.t)
+		hip, end := x0+p.BX, x0+lx
+		bar := func(y, a, b int) {
+			for x := a; x < b; x++ {
+				c := pattern(g.skin.Pattern, g.r, g.mid, x, y, g.t)
 				if g.pants != 0 {
 					c = g.pants
 					if y == foot {
 						c = g.shoe
 					}
 				}
-				g.pic.Set(x+k, y, c)
+				g.pic.Set(x, y, c)
+			}
+		}
+		switch far := abs(end - hip); {
+		case far > 2 && l.Up > 1: // a kick
+			for y := foot - 1; y <= foot; y++ {
+				bar(y, min(hip, end), max(hip, end)+2)
+			}
+			continue
+		case far <= 2 || n < 4: // never from under the body
+			end = clamp(end, p.BX-8, p.BX+6)
+			hip = end
+		default:
+			hip += (end - hip) / 2
+		}
+		for y := top - 2; y <= foot; y++ {
+			switch k := y - top; {
+			case k >= n/2:
+				bar(y, end, end+2)
+			case k == n/2-1:
+				bar(y, min(hip, end), max(hip, end)+2)
+			default:
+				bar(y, hip, hip+2)
 			}
 		}
 	}
@@ -571,13 +591,6 @@ func (g *drawing) tool(name string, a Arm, left bool) {
 		f = big.Turned(a, 0, 0)
 	}
 	g.pic.Put(f, x+p.BX, y, px.Opt{Flip: left})
-}
-
-func floorDiv(a, b int) int {
-	if a < 0 {
-		return -((-a + b - 1) / b)
-	}
-	return a / b
 }
 
 func hash3(a, b, c int) int {
