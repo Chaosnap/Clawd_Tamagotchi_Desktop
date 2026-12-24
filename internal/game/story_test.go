@@ -150,3 +150,27 @@ func TestIntro(t *testing.T) {
 		t.Errorf("unseen %v, %d things left, camera %v", w.hero.Unseen, len(w.props), w.camTo)
 	}
 }
+
+// The laws of nature can be changed with the keys alone.
+func TestLaws(t *testing.T) {
+	g, w := playing(t)
+	g.Push(&lawSheet{})
+	g.wait(20)
+	for _, q := range laws {
+		if at := g.ui.focus["laws"]; at != q.Key {
+			t.Errorf("%s is chosen instead of %s", at, q.Key)
+		}
+		g.press(KRight)
+		g.wait(2)
+		if w.Flags[q.Key] != 1 {
+			t.Errorf("%s was not changed", q.Key)
+		}
+		g.press(KDown)
+		g.wait(2)
+	}
+	g.press(KB)
+	g.wait(4)
+	if _, open := g.Top().(*lawSheet); open {
+		t.Error("the sheet stays open")
+	}
+}

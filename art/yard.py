@@ -382,6 +382,13 @@ def _(c):
         c.rect(x, -11 - i % 2 * 2, 3, 3, (red[3], gold[4], pink[3], purple[5])[i % 4]).set(x + 1, -10 - i % 2 * 2, gold[5])
 
 
+@new("flowerbed_bare", 34, 16, foot=[-15, -6, 30, 7])  # in winter
+def _(c):
+    c.rect(-15, -6, 30, 6, stone[3]).rect(-15, -6, 30, 1, stone[4]).rect(-14, -8, 28, 2, earth[3])
+    for x, h in ((-12, 3), (-6, 2), (-1, 4), (5, 2), (10, 3)):
+        c.rect(x, -8 - h, 2, h, pine[3]).set(x, -8 - h, pine[4])
+
+
 @new("pot", 18, 22, foot=[-5, -4, 10, 5], sway=1)
 def _(c):
     c.rect(-5, -8, 10, 8, brick[3]).rect(-6, -9, 12, 2, brick[4]).rect(2, -7, 3, 7, brick[2])

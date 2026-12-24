@@ -44,7 +44,7 @@ func (t *title) scene(g *Game) {
 	d.enter(w, 0)
 	w.Wear = wear
 	place, clips := "lake", []string{"sit", "stargaze", "sitdrink", "guitar"}
-	x := 100
+	x, side := 100, 30 // where he is, and how far right of the middle
 	switch m, winter := w.Clock.Min(), w.season() == 3; {
 	case m >= 1180 || m < 60:
 		place, x, clips = "campfire", 112, []string{"sit", "guitar", "sitdrink", "stargaze", "sing", "nap"}
@@ -53,11 +53,11 @@ func (t *title) scene(g *Game) {
 	case winter:
 		place, x, clips = "spring", 128, []string{"bath", "stargaze", "sing", "bath", "nap"}
 	case m < 600:
-		place, x, clips = "lake", 150, []string{"fish", "fish", "sitdrink", "stretch"}
+		place, x, side, clips = "lake", 160, 14, []string{"fish", "fish", "sitdrink", "stretch"}
 	case m < 1020:
 		place, x, clips = []string{"seaside", "glade"}[w.Clock.Day()&1], 110, []string{"idle_look", "sit", "bubbles", "kite", "read", "dance"}
 	default:
-		place, x, clips = "lake", 150, []string{"sit", "guitar", "fish", "sitdrink"}
+		place, x, side, clips = "lake", 160, 14, []string{"sit", "guitar", "fish", "sitdrink"}
 	}
 	p := w.places[place]
 	y := p.Spots["in"][1]
@@ -67,9 +67,9 @@ func (t *title) scene(g *Game) {
 		w.hero.robe, w.hero.quilt = &Outfit{Skin: wear.Skin, Hat: "towel"}, 3
 	}
 	w.hero.put(p, x, y)
-	w.camTo = &[2]int{x - 30, y - 34}
+	w.camTo = &[2]int{x - side, y - 34}
 	hx, hy := w.hero.Px()
-	w.camAt, w.camWas, w.lead = p, [2]int{hx, hy}, [2]int{x - 30 - hx, y - 34 - hy + 28}
+	w.camAt, w.camWas, w.lead = p, [2]int{hx, hy}, [2]int{x - side - hx, y - 34 - hy + 28}
 	t.eye = w.camTo[0]
 	w.folk, w.pets = nil, nil
 	w.run(&w.hero.Actor, true, func(s *S) {

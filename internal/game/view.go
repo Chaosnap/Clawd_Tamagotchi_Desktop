@@ -409,7 +409,7 @@ func (v *View) shadows(p *Place, s *Scene) {
 		if k.Leafy {
 			st.Contact(k.X, k.Y-2, 0, 0, k.P.W*z*5/8, 96) // little light from the sky comes below a tree
 		}
-		st.Contact(k.X, k.Y-deep/2, max(rx-3, 1), deep/2, 5*z, 120)
+		st.Contact(k.X, k.Y-deep/2, max(rx-3, 1), deep/2, min(5, 1+k.P.H/4)*z, min(120, 50+k.P.H*7)) // a tuft of grass does not make it as dark as a chest
 	}
 	h := s.Minute
 	if h < 330 || h > 1170 {

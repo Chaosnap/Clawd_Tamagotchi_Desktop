@@ -95,7 +95,7 @@ idea: 10 r=high eyes=wide y-2 ~idea !bulb | 30 y0 eyes=shine | 8 0
 wink: 8 eyes=open/blink tilt1 ~tick !stars | 26 | 6 0
 stare*: 80 eyes=blank | 6 eyes=blink
 money*: 14 eyes=money h=clap0 | 14 h=clap
-dead: 10 turn64 eyes=cross l=air h=out ~land | 90 | 1 !ghost | 60 | 12 0
+dead: 10 turn64 eyes=cross l=air h=high ~land | 90 | 1 !ghost | 60 | 12 0
 begging*: 20 h=pray eyes=tearful fy1 | 20 bx1 | 20 bx-1
 
 # moving for fun
@@ -107,7 +107,7 @@ spin: 5 fx3 h=out | 5 back fx0 | 5 0 fx-3 h=out | 5 fx0 | 5 fx3 | 5 back fx0 | 5
 cartwheel: 24 > x12 turn256 h=high l=air eyes=happy | 1 0 x12 | 24 > x0 | 6 0
 flip: 6 by3 h=down | 22 > 0 y-17 turn-128 l=air2 h=belly | 18 > y0 turn-256 | 1 turn0 | 6 by2 h=out l=wide ~land !dust | 10 0 eyes=happy h=high | 8 0
 moonwalk*: 8 l=s1 bx1 eyes=sly r=ear | 8 l=w0 bx0 | 8 l=s2 bx-1 | 8 l=w2 bx0
-pushup*: 14 turn-60 h=down l=s1 eyes=squeeze y2 | 14 y0
+pushup*: 14 turn-64 h=side l=s1 eyes=squeeze y-3 | 14 a=far y-8
 jacks*: 9 h=high l=wide y-2 eyes=squeeze | 9 h=down l=in y0 ~step
 squat*: 18 by3 h=front eyes=squeeze | 18 by0 h=side
 yoga*: 90 > l=up1 h=top eyes=blink tilt1 | 70 > tilt-1

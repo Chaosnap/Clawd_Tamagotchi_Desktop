@@ -1203,9 +1203,15 @@ func throwDarts(s *S, t *Thing) {
 	}
 	s.FaceTo(t.X, t.Y)
 	for range 3 {
-		s.Do("throw")
-		w.g.Sound("tick")
+		s.A.set = "dartpull"
+		s.Wait(40)
+		s.A.set = ""
+		w.g.Sound("swish")
+		s.Do("dartthrow")
+		w.g.Sound("knock")
+		s.Wait(20)
 	}
+	s.Do([]string{"cheer", "shrug", "nod"}[w.rnd.N(3)])
 	w.feel(0, 0, 10)
 }
 

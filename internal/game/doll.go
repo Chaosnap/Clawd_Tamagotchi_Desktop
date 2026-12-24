@@ -308,8 +308,8 @@ func (d *Doll) Draw(p *Pose, o *Outfit, t int) *px.Pic {
 	if p.Low > 0 {
 		q.Rect(-dollX, -p.Low, dollW, p.Low+dollH, 0)
 	}
-	if p.Turn&255 != 0 {
-		q = q.Turned((p.Turn+8)&^15, 0, -9)
+	if a := (p.Turn + 32) &^ 63; a&255 != 0 { // by quarters: he stays a block of whole squares
+		q = q.Turned(a, 0, -9)
 	}
 	return q
 }

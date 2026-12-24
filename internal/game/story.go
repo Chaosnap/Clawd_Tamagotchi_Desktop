@@ -338,8 +338,12 @@ func (l *lawSheet) Over() {}
 func (l *lawSheet) Run(g *Game, on bool) {
 	w, u := g.W, &g.ui
 	l.t++
-	const wd, ht = 330, 142
+	const wd, ht = 330, 150
 	x, y := (W-wd)/2, H-(ht+10)*min(l.t, 12)/12
+	u.begin("laws", on)
+	if l.t == 1 {
+		u.Focus(laws[0].Key)
+	}
 	g.Panel(x, y, wd, ht)
 	g.text(x+16, y+12, pick("Laws of nature", "自然定律"))
 	note := ""
@@ -360,7 +364,8 @@ func (l *lawSheet) Run(g *Game, on bool) {
 			}
 		}
 	}
-	g.para(x+16, y+110, wd-32, note, cDim)
+	g.para(x+16, y+112, wd-32, note, cDim)
+	u.end()
 	if on && (g.In.Press(KB) || g.In.Press(KMenu)) {
 		g.Sound("back")
 		g.Pop()
