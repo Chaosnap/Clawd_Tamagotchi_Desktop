@@ -426,6 +426,9 @@ type running struct {
 	demo  bool
 	daily bool
 	bot   bool
+	plan  int        // the robot: what it is doing
+	sees  []runThing // what it looks at
+	woke  []int
 	start int // ticks until he is as fast as he should be
 	ready int // after a pause it does not go on at once
 	still bool
@@ -752,7 +755,7 @@ func (m *running) step(press, hold, down bool) {
 		strong = 326
 	}
 	for _, t := range m.things { // whatever moves begins when he comes near
-		if t.born == 0 && (t.vx != 0 && t.x+t.vx*runNear/m.pace(x) < x+runNear || t.kind == 'm' && t.x < x+m.speed()*(t.long+30)>>8) {
+		if t.wakes(x, m.pace(x), m.speed()) {
 			t.born = m.t
 			if t.kind == 'm' {
 				a.sound("swish", t.x)
@@ -1242,67 +1245,102 @@ func (m *running) leave() {
 	m.next = m.b.x>>8 + 440
 }
 
-// ---- the robot: it looks half a second ahead and does what is best
+// ---- the robot: it looks a good second ahead and does what is best
+
+// runPlans: what he could do (0 run on, 1 duck, 2 jump high, 3 jump low, 4 let go), after how many ticks, and what it costs him.
+var runPlans = [...]struct{ do, at, cost int }{{0, 0, 0}, {1, 0, 6}, {4, 0, 3}, {2, 0, 34}, {3, 0, 34}, {2, 6, 34}, {2, 12, 34}, {2, 18, 34}, {2, 25, 34}, {2, 34, 34}, {2, 44, 34},
+	{3, 8, 34}, {3, 18, 34}, {1, 10, 8}}
 
 func (m *running) think() (press, hold, down bool) {
-	if m.b.vh > 0 {
-		hold = true
+	b, x := &m.b, m.b.x>>8
+	hold = b.vh > 0
+	if m.t&1 == 1 { // he thinks every other tick
+		return false, hold && m.plan != 3 && m.plan != 4, m.plan == 1
 	}
-	best, most := 0, -1
-	for plan := range 5 {
-		n, coins := m.foresee(plan, 54)
-		if v := n*100 + coins*30 - plan; v > most {
-			best, most = plan, v
+	m.sees = m.sees[:0]
+	for _, t := range m.things {
+		if d := t.x - x; !t.off && d < 440 && d > -60 {
+			m.sees = append(m.sees, *t)
 		}
 	}
-	switch best {
-	case 1:
-		return false, false, true
-	case 2:
-		return true, true, false
-	case 3:
-		return true, false, false
+	best, most := 0, -1<<30
+	for i, p := range runPlans {
+		jump := p.do == 2 || p.do == 3
+		if p.do == 4 && !hold || jump && p.at == 0 && b.jumps > 1 {
+			continue
+		}
+		n, coins := m.foresee(p.do, p.at, 84)
+		v := n*100 + min(coins, 8)*16 - p.cost
+		if jump && !b.ground { // the second jump is for need
+			v -= 90
+		}
+		if v > most {
+			best, most = i, v
+		}
 	}
-	return false, hold && best != 4, false
+	if m.plan = 0; runPlans[best].at > 0 {
+		return false, hold, false
+	}
+	m.plan = runPlans[best].do
+	return m.plan == 2 || m.plan == 3, m.plan == 2 || m.plan == 0 && hold, m.plan == 1
 }
 
-// foresee tries a plan: 0 run on, 1 duck, 2 jump high, 3 jump low, 4 let go. It tells after how many ticks something happens.
-func (m *running) foresee(plan, n int) (last, coins int) {
-	b, sp := m.b, m.speed()
-	fall := runFall - b2i(m.landAt(b.x>>8) == 3)*12
-	strong := 256 + b2i(m.spring > 0)*70
-	gone := map[*runThing]bool{}
-	twice := false
+// foresee tries a plan. It tells after how many ticks something happens to him, and what he has collected by then.
+func (m *running) foresee(do, at, n int) (last, coins int) {
+	b, sp, pace := m.b, m.speed(), m.pace(m.b.x>>8)
+	fall, strong := runFall, 256
+	if m.landAt(b.x>>8) == 3 {
+		fall = 44
+	}
+	if m.spring > 0 {
+		strong = 326
+	}
+	if len(m.woke) < len(m.sees) {
+		m.woke = make([]int, len(m.sees)+16)
+	}
+	clear(m.woke) // -1: it is gone, else when it has begun to move
+	land, twice := -99, false
 	for i := range n {
-		press, hold, down := false, b.vh > 0 && plan != 4, false
-		switch plan {
-		case 1:
-			down = i < 26
-		case 2, 3:
-			press, hold = i == 0, plan == 2
+		press, hold, down := false, b.vh > 0 && do != 4, false
+		switch {
+		case do == 1:
+			down = i >= at && i < at+26
+		case (do == 2 || do == 3) && i >= at:
+			press, hold = i == at, do == 2
 		}
-		if i > 12 && !twice && b.vh < -300 && b.jumps < 2 && !b.ground { // a second jump, if there is nothing below him
+		if i > at+12 && !twice && b.vh < -300 && b.jumps < 2 && !b.ground { // a second jump, if there is nothing below him
 			if _, ok := m.floorAt(b.x>>8+(b.h>>8)*sp>>10, 0); !ok && b.h < 26<<8 {
 				press, hold, twice = true, true, true
 			}
 		}
-		b.step(sp, fall, press, hold, down, strong, m.floorAt)
+		if b.step(sp, fall, press, hold, down, strong, m.floorAt) == 3 {
+			land = i
+		}
 		if b.h < -10<<8 {
 			return i, coins
 		}
-		for _, t := range m.things {
-			if d := t.x - b.x>>8; t.off || d > 160 || d < -60 || gone[t] {
+		x, now := b.x>>8, m.t+i+1
+		for k := range m.sees {
+			t := &m.sees[k]
+			if d := t.x - x; m.woke[k] < 0 || d > 400 || d < -60 || t.vx == 0 && t.kind != 'm' && d > 40 {
 				continue
 			}
-			switch m.touch(&b, t, m.t+i+1) {
+			c := *t
+			if c.wakes(x, pace, sp) && m.woke[k] == 0 {
+				m.woke[k] = now
+			}
+			if m.woke[k] > 0 {
+				c.born = m.woke[k]
+			}
+			switch m.touch(&b, &c, now) {
 			case 1:
-				return i, coins
+				return i - max(0, 12-(i-land)), coins // whoever has just landed cannot help it
 			case 2:
-				gone[t] = true
+				m.woke[k] = -1
 				b.vh, b.jumps = runBounce, 1
 				coins += 2
 			case 3:
-				gone[t] = true
+				m.woke[k] = -1
 				coins++
 			}
 		}
@@ -1320,4 +1358,9 @@ func (m *running) foresee(plan, n int) (last, coins int) {
 		}
 	}
 	return n, coins
+}
+
+// wakes: whatever moves begins when he comes near.
+func (t *runThing) wakes(x, pace, speed int) bool {
+	return t.born == 0 && (t.vx != 0 && t.x+t.vx*runNear/pace < x+runNear || t.kind == 'm' && t.x < x+speed*(t.long+30)>>8)
 }

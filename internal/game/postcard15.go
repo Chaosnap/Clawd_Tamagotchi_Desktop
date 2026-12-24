@@ -4,6 +4,10 @@ package game
 
 // goTo puts him somewhere on the way.
 func (m *running) goTo(part, in int) {
+	if _, ok := m.g.Top().(*verdict); ok {
+		m.g.Pop()
+	}
+	m.still, m.ox, m.oy = false, 0, 0
 	m.b = sprinter{x: (part*runPart + in) << 8, ground: true}
 	m.things, m.gaps, m.plats, m.words, m.gull = nil, nil, nil, nil, nil
 	m.start, m.chase, m.near, m.slow, m.safe, m.lift, m.over = 0, 0, 0, 0, 0, 0, 0

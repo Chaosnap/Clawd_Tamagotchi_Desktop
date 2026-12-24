@@ -966,7 +966,7 @@ func (m *running) air(part, split int, qa, qb *runMood) {
 
 func (m *running) instruments(on bool) {
 	g, c, w := m.g, m.g.C, m.w
-	g.toastY = 64
+	g.toastY = 76
 	big := func(x, y int, s string) {
 		px.Text12.Big(c, x+2, y+2, s, cEdge)
 		px.Text12.Big(c, x, y, s, px.Wood[8])
@@ -974,8 +974,8 @@ func (m *running) instruments(on bool) {
 	big(14, 10, num(m.metres()))
 	px.Text12.Outlined(c, 18+px.Text12.Width(num(m.metres()))*2, 20, pick("m", "米"), px.Wood[7], cEdge)
 	if g.Set.Hud != hudNone {
-		g.iconAt("coin", 22, 46, 2, px.Opt{})
-		px.Text12.Outlined(c, 34, 39, num(m.seen), px.Gold[5], cEdge)
+		g.iconAt("coin", 24, 54, 2, px.Opt{})
+		px.Text12.Outlined(c, 38, 47, num(m.seen), px.Gold[5], cEdge)
 		m.helps()
 	}
 	// letters and names in the world
@@ -1047,7 +1047,7 @@ func (m *running) helps() {
 		s := px.Get("r_l_" + runLetters[i:i+1]).F[0]
 		o := px.Opt{}
 		if m.word>>i&1 == 0 && m.gold == 0 {
-			o = px.Opt{Map: shadowMap, Alpha: 90}
+			o = px.Opt{Tint: nightInk, TintA: 130, Alpha: 130}
 		}
 		y := 18
 		if m.gold > 0 {

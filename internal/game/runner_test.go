@@ -65,7 +65,7 @@ func (m *running) way(end int) bool {
 				for _, t := range m.things {
 					if d := t.x - q.x>>8; ok && d < 400 && d > -200 {
 						c := *t
-						if c.born == 0 && (c.vx != 0 && c.x+c.vx*runNear/m.pace(q.x>>8) < q.x>>8+runNear || c.kind == 'm' && c.x < q.x>>8+m.pace(q.x>>8)*(c.long+30)>>8) {
+						if c.wakes(q.x>>8, m.pace(q.x>>8), m.pace(q.x>>8)) {
 							t.born = now + i
 							c.born = now + i
 						}
