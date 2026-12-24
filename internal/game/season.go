@@ -50,7 +50,7 @@ func paintSeason(a, b Season, t int) {
 
 // Trees change their picture: bare in winter, blossoms in spring, fruit when it is time.
 var bare = map[string]string{"n_oak": "n_oak_bare", "n_maple": "n_oak_bare", "n_cherry": "n_oak_bare", "n_willow": "n_oak_bare", "n_oak2": "n_oak2_bare", "n_birch": "n_birch_bare", "n_apple": "n_oak_bare", "n_orange": "n_oak_bare", "n_peach": "n_oak_bare",
-	"n_apple_plain": "n_oak_bare", "n_orange_plain": "n_oak_bare", "n_peach_plain": "n_oak_bare"}
+	"n_rosebush": "n_bush", "n_hydrangea": "n_bush2", "n_apple_plain": "n_oak_bare", "n_orange_plain": "n_oak_bare", "n_peach_plain": "n_oak_bare"}
 
 var bareSprite, redLeaves = map[*px.Sprite]*px.Sprite{}, [4]*px.Map{}
 

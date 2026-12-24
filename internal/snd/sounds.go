@@ -6,10 +6,11 @@ const soundTable = `
 click: tri f=760,560 s=.01 d=.016 v=.4 ; noise bp=3000 q=1.2 d=.004 v=.25 rnd=.3 gain=0.776
 tick: noise bp=3400 q=2.5 d=.005 v=.5 ; tri f=1500 d=.007 v=.2 rnd=.4 gain=0.692
 tock: noise bp=1900 q=2.5 d=.007 v=.5 ; tri f=980 d=.011 v=.24 rnd=.4 gain=0.684
+key: noise bp=2300 q=1.5 d=.006 v=.5 ; noise bp=900 q=1.4 at=.013 d=.012 v=.34 ; tri f=430 d=.008 v=.16 rnd=2.2 gain=1.012
 tab: @marimba note=72 v=.62 n=.1 ; noise bp=2600 q=1 d=.012 v=.14 rnd=0 gain=0.733
 ok: @marimba note=72 v=.74 n=.1 ; @marimba note=79 at=.07 v=.76 n=.15 ; @glock note=67 at=.07 v=.42 rnd=0 rev=.3 gain=0.624
 back: @marimba note=74 v=.66 n=.1 ; @marimba note=67 at=.06 v=.64 n=.12 rnd=0 gain=0.912
-no: tri f=196,172 d=.05 v=.6 x=2/.1 lp=1100 rnd=0 gain=1.758
+no: tri f=196,172 d=.05 v=.6 x=2/.1 lp=1100 rnd=0 gain=1.778
 page: noise bp=1700,4300,2600 q=.7 n=.17 v=0,.34,.06,0 ; noise bp=3400 q=1 at=.13 d=.018 v=.26 rnd=1 gain=0.638
 paper: noise bp=3300,2300 q=.6 n=.14 v=.05,.3,.08,.2,0 rnd=1.5 gain=0.724
 idea: @vibes note=79 v=.8 n=.2 ; @vibes note=86 at=.09 v=.84 n=.4 ; @glock note=74 at=.09 v=.5 rnd=0 rev=.5 gain=0.617
@@ -33,23 +34,23 @@ step_stone: noise bp=2300 q=1.4 d=.009 v=.5 ; sin f=430,310 d=.01 v=.26 rnd=2 ga
 step_snow: noise bp=1300,1900 q=.9 n=.1 v=.1,.42,.2,.3,0 sh=5 rnd=2 gain=0.245
 hop: sin f=240,430 n=.075 v=.5,.4,0 ; noise lp=900 d=.01 v=.2 rnd=1 gain=0.708
 jump: sin f=260,640 n=.11 v=.5,.4,0 ; noise bp=900 q=1 d=.02 v=.16 rnd=.7 gain=0.661
-land: sin f=170,82 s=.02 d=.04 v=.8 ; noise lp=1000 d=.025 v=.5 rnd=1 gain=2.371
+land: sin f=170,82 s=.02 d=.04 v=.8 ; noise lp=1000 d=.025 v=.5 rnd=1 gain=2.660
 skate: noise bp=3800,5200,3600 q=1 n=.3 v=0,.34,0 rnd=2 gain=0.813
 scrub: noise bp=2100 q=.9 n=.1 v=0,.42,0 x=3/.12 rnd=1 gain=0.881
 
 // blows and bursts
 bonk: sin f=540,310 s=.02 d=.06 v=.8 ; tri f=1080,620 s=.02 d=.03 v=.3 ; noise lp=2000 d=.006 v=.6 rnd=1 gain=0.638
-bang: noise lp=3800,300 n=.55 d=.12 v=1 ; sin f=160,46 s=.05 d=.15 v=.8 ; noise bp=900 q=.6 d=.2 v=.5 rnd=1 rev=.35 gain=0.724
+bang: noise lp=3800,300 n=.55 d=.12 v=1 ; sin f=160,46 s=.05 d=.15 v=.8 ; noise bp=900 q=.6 d=.2 v=.5 rnd=1 rev=.35 gain=0.716
 burst: noise bp=2600 q=.5 d=.05 v=1 ; sin f=300,90 s=.02 d=.05 v=.7 ; noise hp=5000 at=.05 n=.5 d=.16 v=.24 am=.8/40 rnd=1.5 rev=.4 gain=0.767
 pop: sin f=320,1150 n=.055 v=.8,.55,0 ; noise bp=2400 q=1 d=.004 v=.3 rnd=1.5 gain=0.490
 crack: noise bp=2800 q=1 d=.008 v=1 ; noise bp=1700 q=1 at=.02 d=.014 v=.7 ; sin f=600,240 s=.01 d=.015 v=.45 rnd=2 gain=1.202
 knock: sin f=250,195 d=.03 v=.85 x=3/.16 ; noise bp=1200 q=1.5 d=.012 v=.6 x=3/.16 rnd=.5 gain=1.023
 hammer: sin f=920,720 d=.03 v=.4 ; noise bp=2600 q=1 d=.012 v=.8 ; sin f=210,150 d=.04 v=.7 rnd=1 gain=0.881
-axe: sin f=200,120 d=.04 v=.85 ; noise bp=1400 q=1 d=.02 v=.8 ; noise hp=3000 d=.01 v=.35 rnd=1 gain=1.429
+axe: sin f=200,120 d=.04 v=.85 ; noise bp=1400 q=1 d=.02 v=.8 ; noise hp=3000 d=.01 v=.35 rnd=1 gain=1.479
 pick: sin f=1750 fm=2.3/1 d=.05 v=.3 ; noise bp=3400 q=1 d=.008 v=.8 ; sin f=260,190 d=.02 v=.45 rnd=1.5 gain=0.861
 dig: noise lp=1600,500 n=.18 d=.05 v=.9 ; sin f=140,90 d=.03 v=.55 ; noise bp=3000 q=1 at=.07 d=.03 v=.2 rnd=1.5 gain=1.274
-splat: noise lp=1400,300 n=.16 d=.04 v=.9 ; sin f=220,90 s=.02 d=.04 v=.7 ; noise bp=2400 q=1 at=.03 d=.02 v=.3 rnd=1 gain=1.188
-rumble: noise lp=170 n=1.1 v=0,1.4,1.1,.6,0 ; sin f=62,48 n=1 v=0,.5,.4,0 rnd=1 gain=12.161
+splat: noise lp=1400,300 n=.16 d=.04 v=.9 ; sin f=220,90 s=.02 d=.04 v=.7 ; noise bp=2400 q=1 at=.03 d=.02 v=.3 rnd=1 gain=1.202
+rumble: noise lp=170 n=1.1 v=0,1.4,1.1,.6,0 ; sin f=62,48 n=1 v=0,.5,.4,0 rnd=1 gain=18.407
 thunder: noise lp=900,200 n=2.6 v=0,1.2,.5,.9,.4,.2,0 ; noise lp=110 n=2.6 v=0,1.4,1,.6,0 ; noise hp=2000 d=.03 v=.4 rnd=1.5 rev=.5 duck=.2 gain=1.973
 zap: saw f=2400,180 s=.05 n=.17 d=.06 v=.4 lp=7000 ; noise hp=3000 d=.03 v=.3 am=.9/70 rnd=1 gain=0.700
 rocket: noise bp=800,3000 q=1.6 n=.7 v=0,.4,.26,0 ; sin f=500,1900 n=.7 v=0,.18,.12,0 vib=.3/14 rnd=2 gain=0.676
@@ -58,7 +59,7 @@ glitch: pul f=1400,300,2100,180 sh=12 n=.17 v=.3 ; noise sh=30 n=.1 v=.18 rnd=3 
 scrape: noise bp=1800,2600,1700 q=1.4 n=.24 v=0,.5,.36,0 am=.6/60 rnd=2 gain=1.047
 
 // things
-door: noise lp=700 d=.03 v=.6 ; sin f=150,112 d=.05 v=.7 ; noise bp=2400 q=2 at=.02 d=.01 v=.4 ; saw f=210,330,260 n=.17 at=.03 bp=900 q=3 v=0,.09,0 rnd=.6 gain=1.699
+door: noise lp=700 d=.03 v=.6 ; sin f=150,112 d=.05 v=.7 ; noise bp=2400 q=2 at=.02 d=.01 v=.4 ; saw f=210,330,260 n=.17 at=.03 bp=900 q=3 v=0,.09,0 rnd=.6 gain=1.759
 bell: @glock note=76 v=.8 ; @glock note=81 at=.09 v=.74 ; sin f=4200 d=.3 v=.05 rnd=.1 rev=.5 gain=0.562
 clink: sin f=2900 d=.09 v=.34 ; sin f=4630 d=.05 v=.17 ; sin f=7100 d=.02 v=.1 rnd=1.2 rev=.2 gain=0.474
 cloth: noise bp=1300,2100,1200 q=.6 n=.24 v=0,.34,.16,.26,0 rnd=1.5 gain=0.631
@@ -100,10 +101,10 @@ bip: sin f=1760 n=.05 a=.004 v=.3 rnd=5 gain=0.266
 // instruments that somebody plays, and the beat of the games
 piano: @piano note=60 n=.5 v=.9 rnd=0 rev=.35 gain=0.794
 pluck: @harp note=60 v=.9 n=.4 ; @glock note=60 v=.42 rnd=0 rev=.3 gain=0.661
-kick: sin f=180,54 s=.035 d=.13 n=.45 v=1 ; noise lp=2600 d=.007 v=.5 rnd=0 gain=2.138
+kick: sin f=180,54 s=.035 d=.13 n=.45 v=1 ; noise lp=2600 d=.007 v=.5 rnd=0 gain=2.398
 snare: noise hp=1300 lp=8500 d=.07 v=.5 ; tri f=240,180 s=.02 d=.055 v=.5 rnd=0 gain=1.072
 hat: noise hp=7600 d=.024 v=.4 rnd=0 gain=0.724
-drum: sin f=200,112 s=.03 d=.12 v=.95 ; noise lp=1800 d=.012 v=.5 rnd=.5 gain=1.380
+drum: sin f=200,112 s=.03 d=.12 v=.95 ; noise lp=1800 d=.012 v=.5 rnd=.5 gain=1.445
 
 // mouths
 munch: noise bp=1500 q=.8 d=.03 v=.8 x=2/.13/-1/.8 ; noise bp=3200 q=1 at=.02 d=.015 v=.44 x=2/.13 rnd=1.5 gain=0.891
@@ -124,15 +125,15 @@ cheer: saw f=230,340,310 n=.75 vow=ea v=0,.34,.4,.3,0 pan=-.4 ; saw f=300,430,38
 pet: noise lp=1600 n=.2 v=0,.24,0 ; sin f=620,820 n=.1 at=.05 v=0,.4,0 rnd=2 gain=0.631
 meow: saw f=520,760,690,470 n=.5 vow=iaou size=1.35 v=0,.8,.8,.55,0 vib=.2/7 rnd=1.5 gain=0.132
 cat: saw f=600,820,640 n=.25 vow=eau size=1.4 v=0,.7,.55,0 rnd=2 gain=0.193
-dog: saw f=330,420,240 n=.11 vow=aou v=1,.8,0 x=2/.21 ; noise bp=900 q=1 d=.02 v=.5 x=2/.21 rnd=1.5 gain=0.257
-cow: saw f=150,185,140 n=.95 vow=uoou size=.85 v=0,1,.85,0 rnd=1.5 gain=0.263
+dog: saw f=330,420,240 n=.11 vow=aou v=1,.8,0 x=2/.21 ; noise bp=900 q=1 d=.02 v=.5 x=2/.21 rnd=1.5 gain=0.260
+cow: saw f=150,185,140 n=.95 vow=uoou size=.85 v=0,1,.85,0 rnd=1.5 gain=0.266
 sheep: saw f=330,310 n=.55 vow=ea size=1.1 am=.6/13 v=0,.8,.8,0 rnd=2 gain=0.279
 pig: saw f=150,220,130 n=.12 vow=on am=.7/45 v=1,.8,0 x=2/.2 rnd=2 gain=0.616
 duck: saw f=300,250 n=.13 vow=ea size=1.2 v=1,.8,0 x=2/.19 rnd=2 gain=0.285
-chicken: saw f=620,900,560 n=.1 vow=oa size=1.5 v=0,.7,0 x=3/.16/0/.8 rnd=2 gain=0.211
+chicken: saw f=620,900,560 n=.1 vow=oa size=1.5 v=0,.7,0 x=3/.16/0/.8 rnd=2 gain=0.213
 chick: sin f=2900,3900,3100 n=.06 v=0,.4,0 x=2/.12 rnd=2 gain=0.631
 gull: saw f=1500,2100,1300 n=.28 vow=ae size=1.7 v=0,.7,.5,0 x=2/.34/-1/.7 rnd=1.5 rev=.4 gain=0.490
-whale: sin f=110,190,150,90 n=2.2 v=0,.8,.7,.5,0 vib=.4/4 fm=1/.8 rnd=2 rev=1 duck=.2 gain=0.393
+whale: sin f=110,190,150,90 n=2.2 v=0,.8,.7,.5,0 vib=.4/4 fm=1/.8 rnd=2 rev=1 duck=.2 gain=0.389
 bird1: sin f=3200,4300,3500 n=.09 v=0,.5,0 x=3/.14/1 rnd=2 rev=.5 gain=0.394
 bird2: sin f=4200,3000 n=.16 v=0,.4,0 ; sin f=3000,4600 at=.2 n=.1 v=0,.4,0 rnd=2 rev=.5 gain=0.398
 bird3: sin f=784 n=.18 v=0,.45,0 ; sin f=622 at=.3 n=.26 v=0,.4,0 rnd=.5 rev=1 gain=0.457
@@ -148,7 +149,7 @@ voice_hero: pul f=440 duty=.3 n=.06 vow=ao size=1.3 v=.8,.7,0 rnd=3 gain=0.172
 voice_moss: tri f=165 n=.11 vow=uo v=0,1.6,1.2,0 rnd=1.6 gain=0.944
 voice_pagu: pul f=240 duty=.2 n=.055 vow=ea v=.8,.7,0 rnd=3 gain=0.226
 voice_pip: sin f=1900,2600 n=.036 v=0,.4,0 rnd=5 gain=0.603
-voice_otto: saw f=205 n=.066 vow=oa v=.9,.8,0 rnd=2.6 gain=0.384
+voice_otto: saw f=205 n=.066 vow=oa v=.9,.8,0 rnd=2.6 gain=0.388
 voice_hoot: sin f=390,335 n=.09 v=0,.6,.5,0 ; noise bp=700 q=2 n=.08 v=0,.12,0 rnd=2.2 gain=0.442
 voice_bolt: pul f=300 duty=.5 sh=6 n=.045 v=.3 rnd=4 gain=0.624
 voice_fern: pul f=130 duty=.15 n=.075 vow=oa am=.8/38 v=1,.9,0 rnd=2 gain=0.376

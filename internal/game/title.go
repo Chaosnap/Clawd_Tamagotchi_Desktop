@@ -107,7 +107,7 @@ func (t *title) Run(g *Game, on bool) {
 	w.g.T++
 	w.g.Set.Simple, w.g.Set.Calm, w.g.Set.Shake = g.Set.Simple, g.Set.Calm, g.Set.Shake
 	w.tick()
-	w.air.Fog, w.airTo.Fog = min(w.air.Fog, 120), min(w.airTo.Fog, 120) // he has to be seen
+	w.air.Fog, w.airTo.Fog = min(w.air.Fog, 60), min(w.airTo.Fog, 60) // he has to be seen
 	w.g.toasts = nil
 	w.camTo[0] = t.eye + px.Sin(t.t/8)*12>>14 // the picture floats to and fro
 	w.camera()

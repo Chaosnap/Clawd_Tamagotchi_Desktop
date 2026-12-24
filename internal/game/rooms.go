@@ -192,6 +192,7 @@ func (w *World) buildHome() *Place {
 		for _, q := range w.Rooms[c.ID].Pieces {
 			p.stand(c, q)
 		}
+		c.hangLamp(p)
 	}
 	p.Spots["in"] = [2]int{62, 208 + 16}
 	p.Spots["guest"] = [2]int{140, 208 + 12}
@@ -221,6 +222,7 @@ func (w *World) buildHouse(r *roomPlan) *Place {
 			t.Use = ""
 		}
 	}
+	c.hangLamp(p)
 	p.Spots["in"] = [2]int{62, c.Floorline() + 16}
 	p.Spots["folk"] = [2]int{48 + r.W*3/5, c.Floorline() + 12}
 	for i := range 3 {

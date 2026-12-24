@@ -362,6 +362,9 @@ func (g *Game) screened(q *tilt, out []uint32, k int) {
 
 // into: k = 0: the picture game fills everything, 256: it is a small screen (glass) in the picture hall. crt: it looks like one.
 func into(hall, game, out []uint32, glass [4]int, k int, crt bool) {
+	if glass[2] < 16 { // nobody has painted it yet
+		glass = [4]int{W/2 - 32, H/2 - 18, 64, 36}
+	}
 	w0 := glass[2]
 	h0 := w0 * H / W
 	x0, y0 := glass[0], glass[1]+(glass[3]-h0)/2 // the game on the glass; bars above and below it

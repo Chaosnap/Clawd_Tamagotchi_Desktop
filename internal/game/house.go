@@ -304,6 +304,26 @@ func (v *View) house(p *Place, s *Scene) {
 	v.bloom = 170
 }
 
+// hangLamp finds a piece of ceiling for the lamp of a room: in the middle, unless something hangs on the wall behind it.
+func (c *Cell) hangLamp(p *Place) {
+	best := 1 << 30
+	for x := 16; x <= c.W-16; x += 2 {
+		k := abs(x - c.W/2)
+		for _, t := range p.Things {
+			f := t.S.F[0]
+			if l := t.X - f.AX; t.Y > c.Floorline()+8 || t.Y < c.Floorline() || t.Y-t.Lift-f.AY > c.Y+17 || c.X+x < l-8 || c.X+x > l+f.W+8 {
+				continue
+			}
+			if k += 60; t.Lift+f.AY > 56 { // garlands: they may pass behind it
+				k -= 50
+			}
+		}
+		if k < best {
+			best, c.LampX = k, x
+		}
+	}
+}
+
 // hangLamps draws the lamps at the ceilings; they are in front of everything.
 func (v *View) hangLamps(p *Place) {
 	for _, q := range p.House.Cells {

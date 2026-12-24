@@ -213,7 +213,9 @@ func (w *World) afterBreak(n, real int) {
 	}
 	if len(w.deeds) == 0 || w.g.Blind {
 		w.deeds = nil
-		l = append([]Tx{T(num(h)+" hours went by here.", "这里过去了 "+num(h)+" 个小时。")}, l...)
+		if h > 0 {
+			l = append([]Tx{T(num(h)+" hours went by here.", "这里过去了 "+num(h)+" 个小时。")}, l...)
+		}
 		for _, t := range l {
 			w.g.Toast("", t.String())
 		}

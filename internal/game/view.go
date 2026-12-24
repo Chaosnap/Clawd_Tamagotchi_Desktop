@@ -201,9 +201,10 @@ func (v *View) Shadow(p *px.Pic, x, y, lift, deep int, flip bool) {
 func (v *View) Blot(x, y, rx, ry, a int) { v.blots = append(v.blots, [5]int{x, y, rx, ry, a}) }
 
 var litGlass = map[int]*px.Map{}
-var dayGlass *px.Map               // lamps that are off
-var relief = map[*px.Sprite]bool{} // things that are round: light models them
-var leafy = map[*px.Sprite]bool{}  // and those that let some of it through
+var dayGlass *px.Map                 // lamps that are off
+var relief = map[*px.Sprite]bool{}   // things that are round: light models them
+var leafy = map[*px.Sprite]bool{}    // and those that let some of it through
+var blossoms = map[*px.Sprite]bool{} // flowers of the meadow
 
 func init() {
 	dayGlass = px.Swap(px.Glow[:5], []uint8{px.Wood[6], px.Wood[7], px.Gold[5], px.Gold[6], px.Wood[8]})
@@ -212,6 +213,7 @@ func init() {
 	}
 	for _, n := range px.Names("n_") {
 		q := px.Get(n)
+		blossoms[q] = strings.HasPrefix(n, "n_flower") || strings.HasPrefix(n, "n_clover") || n == "n_lotus" || n == "n_lily"
 		if len(q.Foot) == 4 || q.F[0].H > 9 {
 			relief[q] = true
 		}
@@ -472,6 +474,9 @@ func (v *View) thing(t *Thing, s *Scene) {
 	if s.Season == 3 {
 		if b := bareSprite[sp]; b != nil {
 			sp = b
+		}
+		if blossoms[sp] { // under the snow
+			return
 		}
 	}
 	pic := sp.At(v.T + t.Phase)

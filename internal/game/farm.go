@@ -180,7 +180,7 @@ func (w *World) plotTask(x, y int) string {
 			return "fill"
 		}
 		return ""
-	case held == "compost" && p.Rich == 0:
+	case held == "compost" && p.Rich == 0 && w.steered():
 		return "feed"
 	case p.Wet < 300:
 		return "water"
@@ -212,6 +212,54 @@ func (w *World) plotHint(x, y int) string {
 	return s
 }
 
+// reach: how many beds a stroke of the hoe digs and a turn of the can waters, and how much more a tree or a rock gives.
+func (w *World) reach(tool string) int { return [4]int{1, 2, 4, 6}[clamp(w.level(tool), 0, 3)] }
+
+// span lists the beds that he reaches from where he stands, the one before him first.
+func (w *World) span(task string, x, y int) [][2]int {
+	l := [][2]int{{x, y}}
+	switch task {
+	case "till": // two rows, away from him
+		n, dx, dy := w.reach("hoe"), 1, 1
+		if hx, hy := w.hero.Px(); w.here.House == nil {
+			bx, by := w.bedPx(w.here, x, y)
+			dx, dy = 1-2*b2i(bx < hx), 1-2*b2i(by-6 < hy)
+		}
+		for i := range 3 {
+			for j := range 2 {
+				if at := [2]int{x + i*dx, y + j*dy}; len(l) < n && i+j > 0 && w.inField(w.here.ID, at[0], at[1]) && w.plotHere(at[0], at[1]) == nil {
+					l = append(l, at)
+				}
+			}
+		}
+	case "water": // the nearest thirsty ones
+		for r := 1; r < 5; r++ {
+			for dy := -r; dy <= r; dy++ {
+				for _, dx := range [2]int{abs(dy) - r, r - abs(dy)} {
+					at := [2]int{x + dx, y + dy}
+					if p := w.plotHere(at[0], at[1]); len(l) < w.reach("can") && p != nil && p.Crop != "" && !p.Dead && p.Wet < 900 && !slices.Contains(l, at) {
+						l = append(l, at)
+					}
+				}
+			}
+		}
+	}
+	return l
+}
+
+// markBeds shows which beds that will be.
+func (w *World) markBeds(g *Game, at *[2]int) {
+	l := w.span(w.plotTask(at[0], at[1]), at[0], at[1])
+	x0, y0, x1, y1 := 1<<20, 1<<20, -1<<20, -1<<20
+	for _, q := range l {
+		x, y := w.bedPx(w.here, q[0], q[1])
+		x0, y0, x1, y1 = min(x0, x-8), min(y0, y-14), max(x1, x+8), max(y1, y+2)
+	}
+	v := g.view
+	x0, y0, x1, y1 = v.SX(x0)*2, v.SY(y0)*2, v.SX(x1)*2, v.SY(y1)*2
+	g.markBox([4]int{x0 + 4, y0 + 4, x1 - x0 - 8, y1 - y0 - 8})
+}
+
 // tend does what there is to do at a bed.
 func (w *World) tend(s *S, x, y int) {
 	task := w.plotTask(x, y)
@@ -225,12 +273,14 @@ func (w *World) tend(s *S, x, y int) {
 		}
 	}
 	p := w.plotHere(x, y)
-	quick := max(1, w.Tools["can"]) // better tools reach further
+	all := w.span(task, x, y)
 	switch task {
 	case "till":
 		s.Do("hoe")
-		w.dig(w.here.ID, x, y)
-		w.train(Farming, 1)
+		for _, q := range all {
+			w.dig(w.here.ID, q[0], q[1])
+			w.train(Farming, 1)
+		}
 		w.feel(0, -4, 0)
 	case "fill":
 		s.Do("hoe")
@@ -260,12 +310,12 @@ func (w *World) tend(s *S, x, y int) {
 		w.train(Farming, 1)
 	case "water":
 		s.Do("water")
-		for dx := -(quick - 1); dx <= quick-1; dx++ {
-			if q := w.plotHere(x+dx, y); q != nil {
-				q.Wet = 1500
+		for _, q := range all {
+			if p := w.plotHere(q[0], q[1]); p != nil {
+				p.Wet = 1500
+				w.train(Farming, 1)
 			}
 		}
-		w.train(Farming, 1)
 		w.feel(0, -2, 2)
 	case "feed":
 		if w.take("compost", 1) {

@@ -275,6 +275,9 @@ func (w *World) overlay(g *Game, busy bool) {
 	z := v.Zoom / 16
 	if n := w.near; n != nil && w.steered() && !busy && w.talk == nil && !w.hero.busy() {
 		x, y := at(n.x0, n.y0)
+		if n.plot != nil && g.Set.Hud != hudNone {
+			w.markBeds(g, n.plot)
+		}
 		if n.hint != "" && g.Set.Hints && g.Set.Hud != hudNone && w.hero.bubbleT == 0 {
 			g.prompt(x, y, g.keyName(KA), n.hint)
 		} else {

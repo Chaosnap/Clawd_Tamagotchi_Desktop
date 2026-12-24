@@ -27,7 +27,8 @@ def rows(name, *text, **kw):
 # ---- fences: 16 wide, they join
 def fence(name, light, mid, dark):
     new(name, 18, 18, foot=[-8, -3, 16, 4])(lambda c: c.rect(-8, -9, 16, 2, mid).rect(-8, -5, 16, 2, mid).rect(-8, -8, 16, 1, dark).rect(-8, -4, 16, 1, dark).rect(-2, -12, 4, 12, light).rect(1, -12, 1, 12, dark))
-    new(name + "_v", 18, 24, foot=[-2, -16, 4, 17])(lambda c: c.rect(-1, -21, 2, 21, mid).rect(0, -21, 1, 21, dark).rect(-2, -12, 4, 12, light).rect(1, -12, 1, 12, dark))
+    # it runs away from us: posts one behind the other, the rails between them seen from above
+    new(name + "_v", 18, 28, foot=[-2, -16, 4, 17])(lambda c: c.rect(-2, -26, 4, 24, mid).rect(-2, -26, 1, 24, light).rect(1, -26, 1, 24, dark).rect(-3, -12, 6, 12, light).rect(2, -12, 1, 12, dark).rect(-3, -13, 6, 1, mid).rect(-3, -1, 6, 1, mid))
     new(name + "_gate", 18, 18, foot=[-8, -3, 16, 4])(lambda c: c.rect(-8, -11, 16, 9, mid).rect(-8, -11, 16, 1, light).rect(-8, -2, 16, 1, dark).line(-7, -4, 6, -9, dark).rect(-8, -12, 2, 12, light).rect(6, -12, 2, 12, light))
 
 

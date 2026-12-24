@@ -26,7 +26,7 @@ FADES = {'box': -7, 'celesta': -7, 'glock': -13, 'kalimba': -7.5, 'marimba': -7.
 
 
 # effects, in dB as an ear hears them, in the loudest tenth of a second
-KINDS = {-31: 'tick', -29: 'tock seed reel', -27: 'step step_path step_grass step_sand step_wood step_stone step_snow hat scratch', -25: 'click paint bip', -23: 'tab page paper brush cloth stir',
+KINDS = {-31: 'tick', -29: 'tock seed reel', -28: 'key', -27: 'step step_path step_grass step_sand step_wood step_stone step_snow hat scratch', -25: 'click paint bip', -23: 'tab page paper brush cloth stir',
          -21: 'voice_hero voice_moss voice_pagu voice_pip voice_otto voice_hoot voice_bolt voice_fern voice_kernel voice_lumi voice_null voice_oracle voice pour sweep scrub saw rustle fizz sizzle drip '
               'bubble hop sip swish radio robot shake',
          -16: 'happy idea level star piano cheer bonk hammer axe pick splash snare kick drum train crack', -13: 'fanfare levelup bang burst thunder rumble', -18.5: ''}

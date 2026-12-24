@@ -579,7 +579,7 @@ h|Come. Stand here.|来，站这儿。
 go|glade|1262
 n|He put the camera on a stump, set the timer, ran, and fell over.|他把相机放在树桩上，按下定时，跑过去，摔了一跤。
 do|splat
-sign|flash
+fly|flash
 wait|50
 n|The picture shows a tree, a crab with one leg in the air, and beside him, quite clearly, a place that somebody is taking up.|照片上有一棵树，一只翘着一条腿的螃蟹，还有他旁边，很清楚地，有一块被谁占着的地方。
 f|That is me.|那是我。

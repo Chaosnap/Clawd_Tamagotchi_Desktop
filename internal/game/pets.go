@@ -275,7 +275,7 @@ func (w *World) care(s *S, p *Pet) {
 		w.feel(0, 0, 30)
 		w.stat("stroked")
 	}
-	if a.Kind == "dog" {
+	if a.Kind == "dog" && w.steered() {
 		p.follow = !p.follow
 		if p.follow {
 			w.g.Toast("", a.Name+pick(" comes along", "跟着你走"))

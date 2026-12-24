@@ -298,7 +298,7 @@ func newLand() *Place {
 	l.put("b2_stall_red", 158, 116).Use = "market"
 	l.put("b2_stall_blue", 151, 118).Use = "market"
 	l.put("b2_stall_green", 143, 118).Use = "market"
-	for _, p := range [][2]int{{139, 100}, {159, 99}, {164, 112}, {134, 106}, {150, 115}} {
+	for _, p := range [][2]int{{139, 100}, {159, 99}, {164, 112}, {134, 106}, {136, 119}} {
 		l.put("y_lamp", p[0], p[1])
 	}
 	l.put("y_bench", 143, 103).Use = "sit"
@@ -386,6 +386,9 @@ func newLand() *Place {
 	return l.Place
 }
 
+// rocks can be broken with the pick; what is in them besides stone.
+var rocks = map[string]string{"n_rock1": "", "n_rock2": "", "n_rock3": "clay", "n_boulder": "geode", "n_spire": "", "n_ore_copper": "copper", "n_ore_quartz": "quartz"}
+
 // close blocks everything that nobody can walk on: water, cliffs, edges between heights.
 func (l *lander) close() {
 	g := l.g
@@ -434,6 +437,9 @@ func (l *lander) scatter() {
 		}
 		t := l.Add(name, x*8+r.N(8), y*8+r.N(8))
 		t.Flip = r.P(50) && t.S.Same == 0
+		if what, ok := rocks[name]; ok {
+			t.Use, t.Arg = "rock", what
+		}
 		return t
 	}
 	for y := 3; y < landH-2; y++ {

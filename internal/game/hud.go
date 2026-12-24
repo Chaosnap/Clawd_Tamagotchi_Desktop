@@ -441,7 +441,11 @@ func (p *play) portrait(g *Game, w *World, y int) {
 			dy = 4
 		}
 		pic := g.faceDoll().Draw(&pose, &w.Wear, g.T)
-		c.Draw(pic, x+20, y+42+dy, px.Opt{W: pic.W * 2, H: pic.H * 2})
+		low := 42
+		if w.Wear.Hat == "" { // without a hat his face is in the middle
+			low = 38
+		}
+		c.Draw(pic, x+20, y+low+dy, px.Opt{W: pic.W * 2, H: pic.H * 2})
 	}
 	for _, q := range [2]int{y + 2, y + 24} { // its corners are round
 		c.Rect(x+2, q, 2, 2, edge)

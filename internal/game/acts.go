@@ -212,6 +212,7 @@ func setUses() {
 		"bed":       {T("Lie down", "躺下"), goToBed, nil},
 		"swing":     {T("Swing", "荡秋千"), swinging, nil},
 		"hive":      {T("Bee hive", "蜂箱"), beeHive, nil},
+		"rock":      {T("Break the rock", "敲石头"), breakRock, nil},
 		"well":      {T("Well", "水井"), wishWell, nil},
 		"bin":       {T("Shipping crate", "出货箱"), func(s *S, t *Thing) { s.open(newCrate(s.W.g)) }, nil},
 		"compost":   {T("Compost heap", "堆肥箱"), composting, nil},
@@ -1449,6 +1450,31 @@ func fillTrough(s *S, t *Thing) {
 	}
 }
 
+// breakRock: three strokes with the pick. Every rock gives something once a day.
+func breakRock(s *S, t *Thing) {
+	w := s.W
+	s.FaceTo(t.X, t.Y)
+	for range 3 {
+		s.Do("mine")
+		t.Shake = 10
+		w.feel(-2, -6, 0)
+		for range 5 {
+			w.spit(fDot, t.X+w.rnd.In(-6, 6), t.Y+1, w.rnd.In(4, 12), w.rnd.In(-90, 90), 0, w.rnd.In(60, 200), 8, 90, One(w.rnd, []uint8{px.Stone[4], px.Stone[5], px.Stone[3]}), 0)
+		}
+	}
+	day := w.Clock.Day()
+	if w.Trees[-t.key()] == day {
+		w.thinks(T("Nothing more in it today. It has to grow back. Slowly.", "今天没有了。它得长回来，慢慢地长。"))
+		return
+	}
+	w.Trees[-t.key()] = day
+	w.give("stone", w.rnd.In(1, 2)+w.reach("pick")/2, 0)
+	if w.rnd.P(map[string]int{"geode": 14, "clay": 40, "copper": 60, "quartz": 60}[t.Arg]) {
+		w.give(t.Arg, 1+w.rnd.N(1+w.reach("pick")/2), 0)
+	}
+	w.train(Crafting, 2)
+}
+
 func treeHint(w *World, t *Thing) string {
 	if w.held() == "axe" {
 		return pick("Cut some wood", "砍点木头")
@@ -1473,7 +1499,7 @@ func shakeTree(s *S, t *Thing) {
 			return
 		}
 		w.Trees[-t.key()] = day
-		w.give("wood", r.In(2, 3)+w.Tools["axe"], 0)
+		w.give("wood", r.In(1, 2)+w.reach("axe"), 0)
 		w.train(Crafting, 2)
 		return
 	}

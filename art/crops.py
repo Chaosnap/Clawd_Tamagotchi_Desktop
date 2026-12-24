@@ -52,15 +52,22 @@ def head(c, s, a, b, g, k):
 
 @kind
 def bush(c, s, a, b, g, k, n=6):
-    r = (0, 0, 4, 6, 7)[s]
-    from nature import puff
-    puff(c, -r // 2, -6, r - 1, g, k, r - 2).put(Canvas(1, 1), 0, 0)
-    puff(c, r // 2, -7, r - 1, g, k, r - 2)
+    """A low round bush: flat shades, leaves at its edge, fruit all over it."""
+    rows = {2: (4, 8, 10, 8), 3: (4, 8, 12, 12, 14, 14, 12, 10), 4: (6, 10, 14, 14, 16, 18, 18, 16, 16, 12)}[s]
+    h = len(rows)
+    for i, w in enumerate(rows):
+        y = i - h
+        c.rect(-w // 2, y, w, 1, g[k - 1] if i > h * .7 else g[k])
+        if i < h * .55:
+            c.rect(-w // 2, y, max(2, w * 5 // 9 - i), 1, g[k + 1])
+    for i, (x, y) in enumerate(((-5, -4), (2, -6), (-2, -2), (5, -4), (-1, -8), (3, -3), (-7, -5), (6, -7))):  # single leaves
+        if y > -h + 1 and abs(x) < rows[y] // 2 - 1:
+            c.rect(x, y, 2, 1, g[k + (1 if i % 2 else -1)])
     if s == 3:
-        for x, y in ((-4, -9), (1, -11), (4, -6)):
-            c.rect(x, y, 1, 1, grey[7])
+        for x, y in ((-4, -6), (1, -8), (4, -4)):
+            c.rect(x, y, 2, 1, grey[7])
     if s == 4:
-        for x, y in ((-6, -7), (-2, -11), (2, -6), (5, -9), (-3, -4), (1, -9))[:n]:
+        for x, y in ((-6, -5), (-2, -9), (1, -5), (5, -7), (-3, -3), (4, -3))[:n]:
             c.rect(x, y, 2, 2, a).set(x + 1, y + 1, b)
 
 

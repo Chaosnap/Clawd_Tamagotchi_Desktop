@@ -326,10 +326,10 @@ func setIdeas() {
 		// ---- what he needs
 		{"eat", "", 50, func(w *World, m *moment) int {
 			switch {
-			case w.Food < 150:
-				return 5000
-			case w.Food < 350:
-				return 700
+			case w.Food < 260:
+				return 6000
+			case w.Food < 420:
+				return 800
 			case w.Food < 780 && (m.h == 7 || m.h == 8 || m.h == 12 || m.h == 18):
 				return 220
 			case w.Food < 560 && m.h >= 19: // not to bed without supper
@@ -747,7 +747,8 @@ func setIdeas() {
 			w := s.W
 			if b := w.nearBit(170); b != nil {
 				s.Do("shock")
-				if s.WalkTo(&target{bit: b}) {
+				s.Walk(w.here.Near(b.x>>8-22, b.y>>8+2, 14)) // quietly, and not through the bushes
+				if b.t < b.life && s.WalkTo(&target{bit: b}) {
 					w.catch(s, b)
 				}
 			}

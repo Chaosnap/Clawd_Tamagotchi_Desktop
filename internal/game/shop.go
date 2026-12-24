@@ -275,7 +275,7 @@ var toolSteps = []struct {
 }{{45, nil}, {140, []Stack{{"bar_copper", 3, 0}}}, {380, []Stack{{"bar_iron", 3, 0}, {"bar_gold", 1, 0}}}}
 
 var toolDeals = map[string]Tx{
-	"hoe": T("Digs {o}@{} beds with one stroke.", "一锄头挖 {o}@{} 格地。"), "can": T("Waters {o}@{} beds at once.", "一次浇 {o}@{} 格地。"), "axe": T("Every tree gives more wood: {o}+@{}.", "砍树多得木头：{o}+@{}。"), "pick": T("Every rock gives more: {o}+@{}. The mine is easier, too.", "敲石头多得矿：{o}+@{}，下矿也省力。"),
+	"hoe": T("Digs {o}@{} beds with one stroke.", "一锄头挖 {o}@{} 格地。"), "can": T("Waters {o}@{} beds at once.", "一次浇 {o}@{} 格地。"), "axe": T("Every tree gives more wood: {o}+@{}.", "砍树多得木头：{o}+@{}。"), "pick": T("Rocks by the wayside give more, and in the mine three strokes become two.", "路边的石头敲出来的更多，矿里三下能敲完的只要两下。"),
 	"net": T("Reaches further. Insects hate it.", "够得更远，虫子很讨厌它。"), "rod": T("A stronger line: the big ones get away less often.", "线更结实，大鱼没那么容易跑。"), "wand": T("Turns him into something. It decides.", "把他变成别的东西，变什么由它定。"), "camera": T("Takes real photographs. They lie in a folder beside the saves.", "真的能拍照，照片存在存档旁边的文件夹里。"),
 	"guitar": T("Six strings, two claws, many neighbours.", "六根弦，两只爪，很多邻居。"), "skateboard": T("Faster than walking, louder than thinking.", "比走路快，比思考响。"), "bubblewand": T("Blows bubbles of every size. None of them is a risk.", "吹大大小小的泡泡，都没有风险。"), "kite": T("Wants wind. On a calm day it is a hat.", "要有风。没风的日子它是一顶帽子。"),
 	"lamp": T("Shines further and burns longer. For the mine.", "照得更远，烧得更久。下矿用的。"), "pack": T("Room for more stones. The back has not been asked.", "能装更多石头。背没有发表意见。"), "boots": T("He jumps higher in them and falls more softly.", "跳得更高，摔得更轻。"),

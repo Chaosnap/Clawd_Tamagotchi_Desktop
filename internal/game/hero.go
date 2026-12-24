@@ -455,9 +455,19 @@ func (w *World) carryMouse() {
 	h, in := w.hero, w.g.In
 	if in.MHeld&1 != 0 {
 		x, y := w.g.view.Point(in.MX, in.MY)
-		y += 22
-		h.X, h.Y = clamp(x, 8, w.here.W-8)<<8, clamp(y, 12, w.here.H-4)<<8
-		h.Z = 8
+		x, y = clamp(x, 8, w.here.W-8), y+22
+		top, end := 12, w.here.H-4
+		if c := w.here.CellAt(x, y-22); c != nil && !c.Shut {
+			top, end = c.Floorline()+5, c.front()-3
+			x = clamp(x, c.X+12, c.X+c.W-12)
+		} else if q := w.here.Spot; q != nil {
+			top, end = q.Line+3, q.Line+q.Deep-2
+		} else if w.here.House != nil { // between the rooms he stays where he was
+			_, row := h.Px()
+			top, end = row, row
+		}
+		at := clamp(y, top, end)
+		h.X, h.Y, h.Z = x<<8, at<<8, 8+max(0, at-y)
 		return
 	}
 	h.lifted, h.set = false, ""
@@ -629,7 +639,7 @@ func (w *World) findTarget() *target {
 		}
 	}
 	for _, t := range w.here.Things {
-		if t.Use == "" || t.Hidden {
+		if t.Use == "" || t.Hidden || t.Use == "rock" && held != "pick" {
 			continue
 		}
 		x, y, tw, th := t.area()
@@ -719,7 +729,7 @@ func (w *World) targetAt(x, y int) *target {
 		}
 	}
 	for _, t := range w.here.Things {
-		if t.Use == "" || t.Hidden || uses[t.Use] == nil {
+		if t.Use == "" || t.Hidden || uses[t.Use] == nil || t.Use == "rock" && w.held() != "pick" {
 			continue
 		}
 		p := t.S.F[0]
