@@ -156,6 +156,10 @@ mine: 14 r=high a=up tool=t_pick ta-60 eyes=squeeze | 5 r=stir1 a=front ta60 by2
 pickside*: 5 r=high a=up tool=t_pick ta-60 eyes=squeeze | 8 r=stir1 a=front ta60 by2 bx1
 pickdown*: 5 r=high a=up tool=t_pick ta-40 by-1 eyes=down | 8 r=low a=front ta110 by3 eyes=squeeze
 pickup*: 5 r=low a=front tool=t_pick ta20 by2 eyes=up | 8 r=high a=up ta-70 by-2 eyes=squeeze
+runduck*: 30 by4 h-5 w3 h=low eyes=squeeze
+rundash*: 30 tilt1 h=out eyes=fire mouth=grin
+runflip: 2 l=air2 h=belly | 20 > turn256 l=air2 h=belly eyes=happy | 1 turn0 l=air h=out eyes=happy
+stumble: 8 tilt2 h=up eyes=cross mouth=oh | 18 tilt1 h=out eyes=cross | 10 0 eyes=dizzy
 minejump*: 12 l=air h=out eyes=up
 minefall*: 7 l=air h=fly eyes=wide | 7 l=air2 h=flap eyes=wide
 dig: 12 h=hold tool=t_shovel by2 | 8 by3 ty2 ~dig | 12 by0 h=reach ty0 ta-40 !dirt | 8 0

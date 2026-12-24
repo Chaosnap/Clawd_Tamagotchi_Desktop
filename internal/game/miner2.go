@@ -163,7 +163,7 @@ func (m *mining) move(h mineHands) (clip string, moved int) {
 		for n := (m.y+step)>>8 - y; n != 0; n -= sgn(n) {
 			if j := m.y >> 8; h.dy < 0 && !m.fits(m.x>>8, j-1) || h.dy > 0 && m.carried(m.x>>8, j, true) {
 				if step = 0; h.dy > 0 {
-					m.onLadder, m.ground = false, true
+					m.onLadder, m.ground, m.push = false, true, -1<<20 // whoever goes on digging presses the key again
 				}
 				break
 			}
@@ -616,7 +616,7 @@ func (m *mining) hurt(n int, by string) {
 
 // lamp tells how far his light reaches.
 func (m *mining) lampFar() int {
-	r := [4]int{80, 96, 112, 132}[clamp(m.w.Tools["lamp"], 0, 3)]
+	r := [4]int{100, 120, 142, 168}[clamp(m.w.Tools["lamp"], 0, 3)]
 	if q := m.oilMost / 4; m.oil < q {
 		r = r * (90 + 166*m.oil/q) >> 8
 	}

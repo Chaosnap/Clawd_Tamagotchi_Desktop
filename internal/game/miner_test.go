@@ -82,9 +82,15 @@ func TestMinerDigs(t *testing.T) {
 			t.Errorf("day %d: he came to level %d and found %d", day, m.deepest, found)
 		}
 		b := m.load
-		m.liftTo(0)
+		m.moleTo(day == 2)
 		m.bot = false
-		g.wait(300)
+		g.wait(400)
+		if _, ok := g.Top().(*sheet); ok != (day == 2) {
+			t.Errorf("day %d: the mole has nothing to say, or too much: %T", day, g.Top())
+		} else if ok {
+			g.press(KA)
+			g.wait(3)
+		}
 		if m.level != 0 || m.load != 0 || len(m.brought) == 0 && b > 0 {
 			t.Errorf("day %d: level %d, still %d in the pack, %d kinds brought", day, m.level, m.load, len(m.brought))
 		}

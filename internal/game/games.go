@@ -97,7 +97,12 @@ func (g *Game) mouthOf(i *gameInfo) [4]int {
 func (g *Game) quitGame(i *gameInfo) {
 	d := &dive{n: 64, crt: !i.Mouth, back: true, old: make([]uint32, W*H), now: make([]uint32, W*H)}
 	copy(d.old, g.C.P)
-	g.Pop()
+	for len(g.stack) > 1 { // the game, and whatever lies on it
+		if _, ok := g.Top().(*play); ok {
+			break
+		}
+		g.Pop()
+	}
 	if g.W != nil && !g.Blind {
 		g.W.aim()
 		d.glass = g.mouthOf(i)

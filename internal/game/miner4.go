@@ -86,7 +86,7 @@ func (m *mining) Run(g *Game, on bool) {
 		}
 	default:
 		in := g.In
-		if in.Press(KB) || in.Press(KMenu) || in.any > 60*60 {
+		if in.Press(KB) || in.Press(KMenu) || in.any > 60*60 && !m.bot {
 			m.open("pause")
 		} else {
 			h := m.hands(in)
@@ -125,8 +125,7 @@ func (m *mining) open(page string) {
 				for i := range m.pack {
 					m.pack[i].N -= m.pack[i].N / 3
 				}
-				m.liftTo(0)
-				m.rode = true
+				m.moleTo(false)
 			}})
 		} else {
 			l = append(l, option{id: "out", icon: "tool:lamp", text: pick("Out into the daylight", "出去晒太阳"), do: m.goOut})
@@ -259,15 +258,88 @@ func (m *mining) carriedUp() {
 	for i := range m.pack {
 		m.pack[i].N = (m.pack[i].N + 1) / 2
 	}
-	m.over, m.rescued, m.rode = 0, true, true
-	m.x, m.y, m.vx, m.vy, m.dir = 200<<8, (mHall-1)*mT<<8, 0, 0, -1
-	m.ground, m.onLadder, m.peak, m.safe = true, false, m.y>>8, 120
-	m.guard, m.bombs = nil, nil
-	m.him.clip = nil
+	m.over, m.rescued = 0, true
 	m.w.feel(0, -120, 0)
-	m.where()
-	m.camera(true)
-	m.g.sheet("rescue", pick("The mole", "鼹鼠"), []string{pick("You were lying about. I took you up, and half of the stones. The other half was too heavy for you anyway.", "你躺在路中间。我把你背上来了，石头收一半。反正另一半你也背不动。")}, option{id: "ok", icon: "coin", text: pick("Thank you", "谢谢")})
+	m.moleTo(true)
+}
+
+// moleTo: the mole comes out of the floor, takes him on its head and digs home.
+func (m *mining) moleTo(hurt bool) {
+	for i := 0; i < 40 && !m.solidAt(m.x>>8, m.y>>8); i++ { // it needs a floor to come out of
+		m.y += 256
+	}
+	x, y := 200, (mHall-1)*mT
+	m.ride = &mineRide{n: clamp(170+abs(y-m.y>>8)/16, 200, 330), x0: m.x >> 8, y0: m.y >> 8, x1: x, y1: y, mole: true, hurt: hurt}
+	m.guard, m.bombs, m.rode = nil, nil, true
+	m.him.clip = nil
+	m.a.quake = 16
+	m.a.sound("rumble", m.x>>8)
+}
+
+const moleT = 54 // ticks for coming up, and for going down
+
+// rise gives how much of the mole is out of the floor; less than nothing while it digs.
+func (r *mineRide) rise() int {
+	t := min(r.t, r.n-r.t)
+	if t < 22 {
+		return t * 40 / 22
+	}
+	return min(40, 40-(t-30)*3)
+}
+
+func (m *mining) onMole() {
+	r, a := m.ride, m.a
+	k := smooth(clamp(r.t-moleT, 0, r.n-2*moleT) * 256 / (r.n - 2*moleT))
+	m.x, m.y = lerp(r.x0<<8, r.x1<<8, k), lerp(r.y0<<8, r.y1<<8, k)
+	q := &m.him
+	up := r.rise()
+	q.X, q.Dir = m.x, Front
+	if r.t < 22 || r.n-r.t < 22 { // it comes up under him, or goes down again
+		q.Y = m.y - max(up-4, 0)<<8
+	} else { // on its head, also when that is below the floor
+		q.Y = m.y - (up-4)<<8
+	}
+	clip := "sit"
+	if r.hurt && r.t < r.n-60 {
+		clip = "dizzy"
+	}
+	q.act(a, clip, 0)
+	dust := mineDust[mineLayer(max(1, levelAt(fdiv(m.y>>8, mT))))]
+	if r.t > moleT && r.t < r.n-moleT {
+		a.quake = max(a.quake, 2)
+		if r.t%3 == 0 {
+			a.burst(m.x>>8, m.y>>8-4, 5, 500, dust, 2, false)
+		}
+	} else if up > 0 && up < 38 {
+		a.burst(m.x>>8+a.r.In(-20, 20), m.y>>8-2, 2, 380, dust, 2, false)
+	}
+	if r.t%11 == 0 && (r.t > moleT-14 || up < 38) {
+		a.sound("dig", m.x>>8)
+	}
+}
+
+func (m *mining) paintMole() {
+	a, r := m.a, m.ride
+	if r.t > moleT && r.t < r.n-moleT {
+		a.lamp(m.x>>8, m.y>>8-6, 60, px.RGB(255, 214, 150), 170)
+		return
+	}
+	up, x, y := r.rise(), m.x>>8, m.y>>8
+	old := a.C.Y1
+	a.C.Y1 = clamp(y-a.Y, 0, ViewH)
+	if up > 0 {
+		a.frame("q_bigmole", m.t/16%2, x, y+40-up, px.Opt{})
+		a.lamp(x, y-up+6, 80, px.RGB(255, 226, 176), 220)
+	}
+	m.him.show(a, px.Opt{})
+	a.C.Y1 = old
+	if up < 36 {
+		for j := range 9 { // the earth it has thrown up
+			h := 4 - abs(j-4)*2/3
+			a.rect(x-22+j*5, y-h, 5, h+1, px.Earth[3])
+			a.rect(x-22+j*5, y-h, 5, 1, px.Earth[4])
+		}
+	}
 }
 
 // ---- the lift
@@ -275,9 +347,9 @@ func (m *mining) carriedUp() {
 // station is where one steps out of the lift.
 func (m *mining) station(l int) (x, y int) {
 	if l == 0 {
-		return 262, (mHall - 1) * mT
+		return mLiftX, (mHall - 1) * mT
 	}
-	return 7*mT + 8, (levelTop(l) + 8) * mT
+	return mLiftX, (levelTop(l) + 8) * mT
 }
 
 func (m *mining) liftTo(l int) {
@@ -293,13 +365,16 @@ func (m *mining) liftTo(l int) {
 
 func (m *mining) riding() {
 	r := m.ride
-	r.t++
-	k := smooth(r.t * 256 / r.n)
-	m.x, m.y = lerp(r.x0<<8, r.x1<<8, k), lerp(r.y0<<8, r.y1<<8, k)
-	m.him.X, m.him.Y, m.him.Dir = m.x, m.y, Front
-	m.him.act(m.a, "idle", 0)
-	if r.t%16 == 0 {
-		m.a.sound("tick", m.x>>8)
+	if r.t++; r.mole {
+		m.onMole()
+	} else {
+		k := smooth(r.t * 256 / r.n)
+		m.x, m.y = lerp(r.x0<<8, r.x1<<8, k), lerp(r.y0<<8, r.y1<<8, k)
+		m.him.X, m.him.Y, m.him.Dir = m.x, m.y, Front
+		m.him.act(m.a, "idle", 0)
+		if r.t%16 == 0 {
+			m.a.sound("tick", m.x>>8)
+		}
 	}
 	m.a.moveBits(nil)
 	if r.t < r.n {
@@ -307,8 +382,12 @@ func (m *mining) riding() {
 	}
 	m.ride = nil
 	m.vx, m.vy, m.ground, m.onLadder, m.peak, m.safe = 0, 0, true, false, m.y>>8, 60
-	m.a.sound("bell", m.x>>8)
 	m.where()
+	if !r.mole {
+		m.a.sound("bell", m.x>>8)
+	} else if r.hurt {
+		m.g.sheet("rescue", pick("The mole", "鼹鼠"), []string{pick("You were lying about. I took you up, and half of the stones. The other half was too heavy for you anyway.", "你躺在路中间。我把你背上来了，石头收一半。反正另一半你也背不动。")}, option{id: "ok", icon: "coin", text: pick("Thank you", "谢谢")})
+	}
 }
 
 // ---- the picture
@@ -335,7 +414,7 @@ func (m *mining) camera(now bool) {
 	m.a.X, m.a.Y = m.camX-ViewW/2, m.camY-ViewH/2
 }
 
-var mineAir = [6][3]int{{26, 22, 34}, {22, 24, 36}, {20, 32, 52}, {42, 22, 26}, {20, 30, 42}, {58, 50, 66}}
+var mineAir = [6][3]int{{50, 42, 60}, {44, 46, 66}, {38, 54, 86}, {66, 40, 42}, {40, 52, 72}, {74, 64, 84}}
 
 func (m *mining) paint() {
 	a := m.a
@@ -347,6 +426,11 @@ func (m *mining) paint() {
 	if m.guard != nil {
 		for i := range amb {
 			amb[i] += 26
+		}
+	}
+	if q := m.oilMost / 4; m.oil < q && lv > 0 { // the dark comes nearer
+		for i := range amb {
+			amb[i] = amb[i] * (90 + 166*m.oil/q) >> 8
 		}
 	}
 	a.open(amb)
@@ -380,9 +464,6 @@ func (m *mining) paint() {
 		}
 		m.paintThing(t)
 	}
-	if r := m.ride; r != nil {
-		a.frame("q_lift", 0, m.x>>8, m.y>>8+1, px.Opt{})
-	}
 	if m.guard != nil {
 		m.guard.paint(m)
 	}
@@ -400,12 +481,6 @@ func (m *mining) paint() {
 		a.frame("q_bomb", b.t/6, b.x>>8, b.y>>8, px.Opt{})
 		a.lamp(b.x>>8+2, b.y>>8-9, 36, px.RGB(255, 170, 70), 180+b.t%12*8)
 	}
-	if m.safe&4 == 0 || m.over > 0 || m.ride != nil {
-		m.him.show(a, px.Opt{})
-	}
-	if m.ride != nil { // the bars before him
-		a.frame("q_lift", 0, m.x>>8, m.y>>8+1, px.Opt{Dither: 6})
-	}
 	// the rock
 	for y := y0; y <= y1; y++ {
 		k := mineLayer(max(1, levelAt(y)))
@@ -413,22 +488,34 @@ func (m *mining) paint() {
 			m.paintCell(x, y, k)
 		}
 	}
+	if m.ride != nil && m.ride.mole {
+		m.paintMole()
+	} else if m.ride != nil {
+		m.paintRide(y0*mT, y1*mT+mT)
+	} else if m.safe&4 == 0 || m.over > 0 { // his helmet does not fit under every roof, so he comes after the rock
+		m.him.show(a, px.Opt{})
+	}
 	for y := y0; y <= y1; y++ {
 		for x := x0; x <= x1; x++ {
 			if q := m.at(x, y); q.wet > 0 {
 				m.paintWet(x, y, q)
 			}
-			if q := m.at(x, y); q.gas > 1 && (x+y)&1 == 0 {
-				gx, gy, n := x*mT+8+px.Sin(m.t+x*70)*5>>14, y*mT+8+px.Cos(m.t+y*50)*4>>14, int(q.gas)
-				a.after = append(a.after, func() { a.S.Puff((gx-a.X)*2, (gy-a.Y)*2, 26, px.RGB(110, 170, 70), 18*n, 9999, false) })
+			if q := m.at(x, y); q.gas > 1 { // slow clouds that belong to no cell
+				for j := range 2 {
+					h := hash(x*3+j, y, 41)
+					gx := x*mT + h%mT + px.Sin(m.t*(3+h>>4&3)/8+h)*9>>14
+					gy := y*mT + h>>4%mT + px.Cos(m.t*(2+h>>6&3)/8+h>>3)*6>>14
+					n, r := int(q.gas), 16+h>>8%18
+					a.after = append(a.after, func() { a.S.Puff((gx-a.X)*2, (gy-a.Y)*2, r, px.RGB(126, 170, 76), 9*n, 9999, false) })
+				}
 			}
 		}
 	}
 	// how the light goes: rock holds it back
 	for y := y0 - 1; y <= y1+1; y++ {
 		for x := x0 - 1; x <= x1+1; x++ {
-			if m.at(x, y).hard() {
-				a.Q.Block(x*mT-a.X, y*mT-a.Y, mT, mT, 158)
+			if m.at(x, y).hard() && !(m.ride != nil && !m.ride.mole && x > 5 && x < 9) {
+				a.Q.Block(x*mT-a.X, y*mT-a.Y, mT, mT, 206)
 			}
 		}
 	}
@@ -449,9 +536,9 @@ func (m *mining) shine() {
 		far = far * 2 / 3
 	}
 	warm := px.RGB(255, 226, 176)
-	a.lamp(x+m.dir*4, y-13, far, warm, 250+fl)
+	a.lamp(x+m.dir*4, y-13, far, warm, 280+fl)
 	if m.over == 0 && m.ride == nil { // it shines ahead
-		a.lamp(x+m.dir*26, y-10, far*3/4, warm, 120+fl)
+		a.lamp(x+m.dir*26, y-10, far*3/4, warm, 150+fl)
 	}
 	a.lamp(x, y-10, 24, px.RGB(255, 240, 220), 70)
 }
@@ -617,22 +704,27 @@ func (m *mining) paintWet(x, y int, c *lump) {
 	h := int(c.wet) * 2
 	X, Y := x*mT, y*mT+mT-h
 	top := m.at(x, y-1).wet == 0
-	if c.hot {
-		for i := range mT / 2 {
+	if c.hot { // slow and thick, with a darker skin that drifts on it; only its edge glows
+		for i := range mT / 4 {
 			d := 0
 			if top {
-				d = (px.Sin(m.t*2+(X+i*2)*5) + 16384) >> 15
+				d = (px.Sin(m.t+(X+i*4)*5) + 16384) >> 14
 			}
-			a.rect(X+i*2, Y-d, 2, h+d, px.Glow[1])
+			a.C.Box(X+i*4-a.X, Y-d-a.Y, 4, h+d, px.Pal[px.Red[4]]&0xFFFFFF|254<<24)
+			for j := 0; j < h; j += 4 {
+				if n := noise(X+i*4-m.t/9, Y+j, 13, 5); n > 150 {
+					a.C.Box(X+i*4-a.X, Y+j-a.Y, 4, 4, px.Pal[px.Red[3]]&0xFFFFFF|254<<24)
+				} else if n < 84 {
+					a.C.Box(X+i*4-a.X, Y+j-a.Y, 4, 4, px.Pal[px.Orange[3]]&0xFFFFFF|254<<24)
+				}
+			}
 			if top {
-				a.rect(X+i*2, Y-d, 2, 2, px.Glow[2])
-			}
-			if hash(x*8+i, y+m.t/50, 3)%7 == 0 {
-				a.rect(X+i*2, Y+4, 2, 3, px.Red[3])
+				a.rect(X+i*4, Y-d, 4, 1, px.Glow[2])
+				a.rect(X+i*4, Y-d+1, 4, 1, px.Glow[1])
 			}
 		}
 		if top && (x+y)&1 == 0 {
-			a.lamp(X+8, Y-3, 58, px.RGB(255, 110, 40), 150+a.flicker(x, 26))
+			a.lamp(X+8, Y-3, 62, px.RGB(255, 110, 40), 130+a.flicker(x, 26))
 			if m.t%40 == x*7%40 && a.r.P(50) {
 				a.spit(X+a.r.N(mT), Y, a.r.In(-30, 30), -a.r.In(150, 380), 9, 50, px.Glow[2], px.Glow[1], 1, true)
 			}
@@ -648,6 +740,32 @@ func (m *mining) paintWet(x, y int, c *lump) {
 		if top {
 			a.glaze(X+i*2, Y-d, 2, 1, px.Pal[px.Water[5]]&0xFFFFFF, 220)
 		}
+	}
+}
+
+// paintRide: the lift in its shaft; the rock goes by behind it.
+func (m *mining) paintRide(y0, y1 int) {
+	a, r, x, y := m.a, m.ride, m.x>>8, m.y>>8
+	top, end := min(r.y0, r.y1)-46, max(r.y0, r.y1)
+	y0, y1 = max(y0, top), min(y1, end)
+	a.rect(x-17, y0, 34, y1-y0, px.Ink[0])
+	for q := y0 - mod(y0, 12); q < y1; q += 12 { // sleepers
+		if q >= y0 {
+			a.rect(x-17, q, 34, 1, px.Ink[1])
+		}
+	}
+	for _, d := range [2]int{-15, 14} {
+		a.rect(x+d, y0, 1, y1-y0, px.Grey[3])
+	}
+	a.rect(x-1, y0, 1, y-44-y0, px.Grey[4])
+	a.frame("q_lift", 0, x, y+1, px.Opt{})
+	a.lights(px.Get("q_lift"), x, y+1, 256)
+	m.him.show(a, px.Opt{})
+	for d := -10; d <= 10; d += 5 { // the bars before him
+		a.rect(x+d, y-30, 1, 28, px.Grey[4])
+	}
+	if r.t%5 == 0 {
+		a.spit(x-15+30*a.r.N(2), y-a.r.N(40), a.r.In(-40, 40), a.r.In(-60, 60), 8, 22, px.Glow[2], px.Glow[1], 1, true)
 	}
 }
 
@@ -876,7 +994,20 @@ func (m *mining) instruments(on bool) {
 		px.Text12.Outlined(c, x+4, y, s, px.Grey[7], cEdge)
 	}
 	g.toastY = 40
-	if g.Set.Hud == hudNone && m.hearts > 1 && m.oil > m.oilMost/4 || m.ride != nil {
+	if m.ride != nil && m.ride.mole {
+		return
+	}
+	if m.ride != nil { // the floors go by
+		x, y := m.a.screen(m.x>>8+26, m.y>>8-30)
+		s := pick("The hall", "大厅")
+		if l := levelAt(fdiv(m.y>>8-8, mT)); l > 0 {
+			s = gameByID("miner").Unit(l)
+		}
+		px.Text12.Big(c, x+2, y+2, s, cEdge)
+		px.Text12.Big(c, x, y, s, px.Wood[8])
+		return
+	}
+	if g.Set.Hud == hudNone && m.hearts > 1 && m.oil > m.oilMost/4 {
 		return
 	}
 	// lamp, hearts, pack
@@ -911,16 +1042,18 @@ func (m *mining) instruments(on bool) {
 		x += 24 + px.Text12.Width("00/00")
 		px.Text12.Outlined(c, x, y, gameByID("miner").Unit(m.level), px.Wood[7], cEdge)
 	}
-	if q := m.guard; q != nil && q.st > 0 && q.done == 0 { // how many rounds are left
+	if q := m.guard; q != nil && q.st > 0 && q.done == 0 && q.wordsT == 0 { // over its head: how much patience it has left
+		x, y := m.a.screen(q.x>>8, min(q.y>>8, q.floor)-[4]int{46, 54, 36, 54}[q.kind])
 		for i := range 3 {
 			s := "j_heart"
 			if i < q.round {
 				s = "j_noheart"
 			}
-			g.sprite(s, W/2-26+i*26+2, 16, px.Opt{Map: guardMap})
+			g.sprite(s, x-14+i*14, y, px.Opt{Map: guardMap})
 		}
-		if q.round == 2 || q.hp < q.most {
-			g.pill(W/2-24, 24, 48, 4, q.hp*1000/q.most, px.Sea[4], px.Sea[3])
+		if q.tired > 0 || q.kind == 3 {
+			g.C.Rect(x-24, y+4, 48, 8, cEdge)
+			g.pill(x-22, y+6, 44, 4, q.hp*1000/q.most, px.Sea[4], px.Sea[3])
 		}
 	}
 	if m.signT > 0 {

@@ -271,6 +271,52 @@ def _(c):
     c.rect(0, 9, 34, 1, blue[5]).rrect(11, 3, 12, 12, grey[6], 1).rect(13, 5, 5, 5, gold[3]).rect(16, 0, 2, 3, grey[5]).rect(16, 0, 2, 1, red[4])
 
 
+@new("_trunk", 22, 36)
+def _(c):
+    c.rect(5, 4, 12, 32, wood[2]).rect(5, 4, 3, 32, wood[3]).rect(3, 31, 16, 5, wood[2]).rect(4, 0, 4, 8, wood[2]).rect(13, 2, 4, 6, wood[2]).rect(9, 5, 3, 3, wood[1])
+    c.rect(9, 15, 5, 8, wood[1]).rect(17, 11, 5, 3, wood[2]).rect(20, 8, 2, 5, wood[2]).rect(1, 9, 5, 4, green[4]).rect(0, 10, 3, 2, green[5]).rect(15, 26, 5, 3, gold[4]).rect(16, 25, 3, 1, gold[4])
+
+
+@new("_coil", 26, 15)
+def _(c):
+    c.rect(0, 11, 26, 4, ink[2]).rect(3, 9, 2, 4, grey[5]).rect(21, 9, 2, 4, grey[5])
+    for x in range(4, 22, 3):
+        c.rect(x, 1, 2, 11, orange[3]).rect(x, 1, 2, 2, gold[4]).rect(x + 2, 2, 1, 9, orange[1])
+
+
+@new("_spire", 22, 38, light=[[0, -14, 40, 7, 120]])
+def _(c):
+    c.poly([(3, 38), (1, 26), (5, 16), (9, 26), (9, 38)], purple[3]).poly([(12, 38), (13, 24), (18, 14), (21, 25), (20, 38)], purple[3])
+    c.poly([(6, 38), (6, 12), (11, 0), (16, 13), (15, 38)], purple[4]).rect(10, 6, 2, 28, purple[5]).rect(16, 22, 1, 12, purple[4])
+
+
+@new("_dish", 26, 17)
+def _(c):
+    c.rect(11, 8, 4, 9, grey[4]).rect(6, 14, 14, 3, grey[3]).poly([(1, 2), (22, 0), (19, 7), (12, 10), (5, 8)], grey[6]).poly([(4, 3), (20, 1), (17, 5), (7, 6)], grey[4]).rect(12, 0, 2, 5, red[4])
+
+
+# ---- between two landscapes he runs through something
+def passage(k, body, dark, light, hole, trim):
+    @new(f"{k}_gate", 64, 190, at=(32, 146))
+    def _(c):
+        r = random.Random(k)
+        lx, rx = 4, 60
+        for y in range(0, 190, 5):
+            c.rect(lx, y, rx - lx, 5, body)
+            lx, rx = clamp(lx + r.choice((-1, 0, 0, 1)), 2, 8), clamp(rx + r.choice((-1, 0, 0, 1)), 56, 62)
+        for _ in range(26):
+            x, y, w, h = r.randrange(8, 44), r.randrange(0, 184), r.randrange(6, 14), r.randrange(3, 6)
+            c.rect(x, y, w, h, r.choice((dark, dark, light)))
+        c.rect(0, 102, 64, 44, hole).rect(0, 98, 64, 4, trim).rect(0, 97, 64, 1, light)
+    return _
+
+
+passage(0, sand[2], sand[1], sand[3], earth[1], wood[4])
+passage(1, wood[2], wood[1], wood[3], wood[0], green[4])
+passage(2, ink[2], ink[1], indigo[1], ink[0], sea[4])
+passage(3, indigo[1], indigo[0], indigo[2], ink[0], gold[3])
+
+
 @new("_meteor", 18, 16, frames=2, tpf=5, light=[[0, -7, 34, 1, 170]])
 def _(c, i):
     c.disc(7, 9, 6, stone[2]).disc(6, 8, 4, stone[3]).rect(8, 10, 3, 2, stone[1])

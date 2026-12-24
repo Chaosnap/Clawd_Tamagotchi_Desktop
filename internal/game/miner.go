@@ -182,7 +182,11 @@ type mining struct {
 }
 
 // mineRide: in the lift, from one floor to another.
-type mineRide struct{ t, n, x0, y0, x1, y1 int }
+type mineRide struct {
+	t, n, x0, y0, x1, y1 int
+	mole                 bool // on the head of the mole, who digs his own way
+	hurt                 bool // it has found him lying about
+}
 
 // mineWord is a word that rises from a place: +2 copper.
 type mineWord struct {
@@ -191,6 +195,8 @@ type mineWord struct {
 	text    string
 	n       int
 }
+
+const mLiftX = 7*mT + 8 // all stations of the lift lie below each other
 
 var mineTools = []string{"ladder", "rope", "bomb", "lampoil", "food"}
 
@@ -342,12 +348,12 @@ func (m *mining) makeHall() {
 	}
 	floor := (mHall - 1) * mT
 	m.add("", "door", 26, floor)
-	m.add("q_board", "board", 88, floor)
-	m.add("q_moleshop", "shop", 164, floor)
-	m.add("q_lift", "lift", 262, floor)
-	for _, x := range []int{124, 214, 306} {
+	m.add("q_board", "board", 72, floor)
+	m.add("q_moleshop", "shop", 176, floor)
+	m.add("q_lift", "lift", mLiftX, floor)
+	for _, x := range []int{mLiftX, 230, 306} {
 		m.add("q_beam", "beam", x, floor).Data = 1
-		t := m.add("q_lantern", "lantern", x, 2*mT+20)
+		t := m.add("q_lantern", "lantern", x-28*b2i(x == mLiftX), 2*mT+20)
 		t.Hangs = true
 	}
 	c := m.add("q_cart", "cart", 420, floor)
@@ -659,7 +665,7 @@ func (m *mining) makeArena(r *Rand, l, top int) {
 			m.cells[(top+8)*mW+x+5] = lump{}
 		}
 	}
-	m.add("q_lift", "lift", 7*mT+8, (top+8)*mT).Data = l
+	m.add("q_lift", "lift", mLiftX, (top+8)*mT).Data = l
 	m.add("", "guard", 15*mT, (top+8)*mT).Data = l
 	for _, x := range []int{10, 20} {
 		m.add("q_lantern", "lantern", x*mT, (top+2)*mT+15).Hangs = true

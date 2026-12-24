@@ -51,7 +51,7 @@ func (g *Game) mineCards(shot func(name string)) (l []Postcard) {
 	m := g.Top().(*mining)
 	g.wait(20)
 	shot("722_mine_hall")
-	m.x = 164 << 8
+	m.x = 196 << 8
 	g.wait(40)
 	shot("723_mine_mole")
 	g.press(KA)
@@ -102,7 +102,7 @@ func (g *Game) mineCards(shot func(name string)) (l []Postcard) {
 	}
 	m.guard, m.over, m.hearts, m.bot = nil, 0, 3, false
 	w.Flags["mine:guard"] = 15
-	m.x, m.y = 262<<8, (mHall-1)*mT<<8
+	m.x, m.y = mLiftX<<8, (mHall-1)*mT<<8
 	m.pack = []Stack{{"copper", 6, 0}, {"amethyst", 2, 0}, {"iron", 4, 0}}
 	m.where()
 	m.camera(true)
@@ -113,8 +113,11 @@ func (g *Game) mineCards(shot func(name string)) (l []Postcard) {
 	g.Pop()
 	m.liftTo(10)
 	l = append(l, g.strip("771_mine_ride", 7))
-	m.liftTo(0)
-	g.wait(200)
+	g.wait(60)
+	m.guard = nil
+	m.moleTo(false)
+	l = append(l, g.strip("774_mine_mole_home", 15))
+	g.wait(100)
 	m.deepest = 12
 	w.Best["miner"] = 12
 	m.goOut()
