@@ -55,7 +55,11 @@ func TestWayOut(t *testing.T) {
 					g.wait(1)
 				}
 			}
-			if w.here != w.land {
+			want := w.land
+			if id == "die" { // behind the round door in the lab
+				want = w.places["home"]
+			}
+			if w.here != want {
 				x, y := w.hero.Px()
 				t.Errorf("%s: he cannot get out (%s), he stands at %d,%d", id, how, x, y)
 			}

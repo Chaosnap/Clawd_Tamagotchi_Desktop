@@ -193,6 +193,9 @@ func (d *decor) fits(w *World, q *Piece) string {
 			}
 		}
 	}
+	if c.ID == "lab" && (row == "back" || row == "wall") && x < c.X+doorX+20 && x+bw > c.X+doorX-20 {
+		return pick("The round door does not like that.", "圆门前面得空着。")
+	}
 	if row == "top" {
 		a := d.host(w, q.X, footOf(c, q))
 		if a == nil {

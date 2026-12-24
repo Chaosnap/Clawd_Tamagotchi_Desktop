@@ -24,6 +24,11 @@ func (w *World) chat(s *S, f *Folk) {
 		w.asleep(s, f)
 		return
 	}
+	if id == "oracle" && w.Flags["ending"] == 0 {
+		q.Met = true
+		w.ending(s, f)
+		return
+	}
 	f.talking, w.talkingTo, f.sign = true, f, ""
 	defer func() { f.talking, w.talkingTo = false, nil }()
 	s.FaceTo(f.Px())
@@ -400,9 +405,7 @@ func (w *World) riddles(s *S, f *Folk) string {
 	w.befriend(f, 6)
 	w.gain(15)
 	w.stat("riddles")
-	if w.Flags["frag:owl"] == 0 {
-		w.Flags["frag:owl"] = 1
-		w.give("fragment", 1, 1)
+	if w.fragment("owl") {
 		return pick("All three. Then this is yours. I sat on it for a hundred years, it is quite warm.", "全对。那这个归你了。我孵了它一百年，还热乎呢。")
 	}
 	w.give("feather", 1, 2)

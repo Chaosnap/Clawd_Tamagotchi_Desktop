@@ -1,6 +1,7 @@
 """Furniture (sheet "furniture", names u_...). Anchor: middle of the lower edge of the front.
 on: floor (default), wall (hangs; y counts from its lower edge), rug (lies under everything), table (small, may stand on a top).
 foot: ground that it takes; top: a surface for small things x, y, w, h; seat: where he sits or lies; light: x, y, radius, shade of glow, strength."""
+import math
 from px import *
 from pix import grid
 
@@ -860,3 +861,41 @@ rows("cushion", """
 RRRRRRRRRR
 RrRRRRRRRR
 .XXXXXXXX.""", on="table", seat=[0, -3])
+
+
+# ---- things of the story
+def hatch(c):
+    c.disc(0, -23, 23, stone[0]).disc(0, -24, 22, stone[2]).disc(-1, -25, 20, stone[3]).disc(0, -24, 18, stone[1])
+    for k in range(12):
+        x, y = round(20 * math.cos(k * math.pi / 6 + .26)), round(20 * math.sin(k * math.pi / 6 + .26)) - 24
+        c.rect(x - 1, y - 1, 2, 2, stone[5] if k % 3 else gold[4])
+
+
+@new("rounddoor", 52, 52, below=3)
+def _(c):
+    # a hatch without a handle; the four holes are filled by the game
+    hatch(c)
+    c.disc(0, -24, 16, sea[1]).disc(0, -24, 15, sea[0])
+    for x0, y0, w, h in ((-14, -24, 7, 1), (8, -24, 7, 1), (0, -38, 1, 7), (0, -17, 1, 7), (-10, -34, 1, 5), (10, -34, 1, 5), (-10, -19, 1, 5), (10, -19, 1, 5)):
+        c.rect(x0, y0, w, h, sea[2])
+    for j, r in enumerate(("..########..", "..#.####.#..", "############", "############", "..########..", "..#.#..#.#..")):
+        for k, q in enumerate(r):
+            if q == "#":
+                c.set(k - 6, j - 27, sea[2])
+    for x, y in ((-10, -32), (9, -32), (-10, -17), (9, -17)):
+        c.rect(x - 2, y - 2, 5, 5, stone[4]).rect(x - 1, y - 1, 3, 3, ink[0])
+
+
+@new("roundopen", 52, 52, frames=8, tpf=6, below=3)
+def _(c, i):
+    # the same, open: rings of light come out of the depth
+    hatch(c)
+    c.disc(0, -24, 16, green[0])
+    for r in range(16, 0, -1):
+        k = (r * 2 - i * 2) % 16
+        q = G_GREEN if k == 0 else G_CYAN if k == 1 and r < 11 else green[2] if k in (2, 3) else green[1] if k < 8 else green[0]
+        c.disc(0, -24, r, q)
+    c.disc(0, -24, 2, G_BRIGHT)
+
+
+new("gauge", 14, 40, foot=(8, 6))(lambda c: c.rect(-4, -4, 8, 4, stone[1]).rect(-5, -2, 10, 2, stone[2]).rect(-3, -32, 6, 28, ink[2]).rect(-2, -31, 4, 26, ink[0]).rect(-4, -34, 8, 2, gold[3]).rect(-1, -36, 2, 2, gold[4]))

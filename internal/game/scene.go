@@ -30,6 +30,7 @@ func (w *World) scene() *Scene {
 			s.Actors = append(s.Actors, p)
 		}
 	}
+	s.Actors = append(append(s.Actors, w.passing()...), w.cast...)
 	for _, f := range w.fires {
 		s.Fires = append(s.Fires, f.Glow)
 	}
@@ -71,12 +72,19 @@ func (w *World) paint(c *px.Canvas) {
 	v := w.g.view
 	v.Draw(w.scene())
 	v.Finish(c)
+	w.toned(c.P)
 }
 
 // aim points the view at what the camera looks at, without painting.
 func (w *World) aim() {
 	v := w.g.view
-	v.Zoom, v.day, v.hung = Wide, w.Clock.Day(), w.hung
+	v.Zoom, v.day, v.hung, v.place = Wide, w.Clock.Day(), w.hung, w.here
+	v.found = 0
+	for i, f := range fragPieces {
+		v.found |= b2i(w.Flags["frag:"+f.ID] != 0) << i
+	}
+	n := w.measure()
+	v.gauge = [4]int{n[0] * 20, n[1] * 2, n[2] * 20, n[3] * 1000 / 1440}
 	if w.here.Side() != nil {
 		v.Zoom = Near
 	}

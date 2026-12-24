@@ -141,11 +141,14 @@ func (w *World) fly(a *Actor, name string) {
 // tickDust moves everything that flies.
 func (w *World) tickDust() {
 	n := 0
-	inside := w.here.Inside()
+	inside, moon := w.here.Inside(), w.moon()
+	w.tickRockets()
 	for _, s := range w.dust {
 		s.t++
 		m := &matters[s.kind]
-		s.vz -= s.g
+		if !moon || s.t&3 == 0 {
+			s.vz -= s.g
+		}
 		wind := 0
 		if !inside && m.wind > 0 {
 			wind = w.air.gust(s.x>>8, s.y>>8, w.T) * m.wind >> 8
@@ -153,7 +156,9 @@ func (w *World) tickDust() {
 		if s.z > 0 || s.g == 0 {
 			s.vx = wind + (s.vx-wind)*m.drag>>8
 			s.vy = s.vy * m.drag >> 8
-			if s.g == 0 {
+			if s.kind == fFlare {
+				s.vz = s.vz*m.drag>>8 - 1
+			} else if s.g == 0 {
 				s.vz = s.vz * (m.drag + 512) / 768
 			}
 			if m.turn > 0 {

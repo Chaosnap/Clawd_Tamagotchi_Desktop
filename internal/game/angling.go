@@ -1,6 +1,10 @@
 package game
 
-import "github.com/Chaosnap/Clawd_Tamagotchi_Desktop/internal/px"
+import (
+	"strings"
+
+	"github.com/Chaosnap/Clawd_Tamagotchi_Desktop/internal/px"
+)
 
 // Fishing. He stands at the edge, the camera looks into the water below him. The line is cast, the bait sinks to the depth at which the
 // player holds it, a fish sees it, comes, pushes it and bites; then it is a matter of holding on and letting go.
@@ -969,6 +973,9 @@ func (w *World) landed(f *Fish, size, q int) bool {
 	w.day("fish")
 	w.stat("fish")
 	w.train(Fishing, f.Rare)
+	if size >= 700 && !strings.Contains(f.Where, "s") && w.fragment("fish") {
+		w.thinks(T("There is something in its belly. It hums.", "它肚子里有东西，会嗡嗡响。"))
+	}
 	return fresh
 }
 

@@ -268,8 +268,15 @@ func setUses() {
 		"clock":  {T("What time is it?", "看看时间"), readClock, nil},
 		"paint":  {T("Paint a picture", "画画"), paintPicture, nil},
 		"feast":  {T("Join in", "参加活动"), func(s *S, t *Thing) { s.W.joinFeast(s) }, func(w *World, t *Thing) string { return w.feastHint() }},
-		"round":  {T("The round door", "圆门"), roundDoor, nil},
-		"view":   {T("Enjoy the view", "看风景"), enjoyView, nil},
+		"gauge":  {T("Read it", "看看读数"), readGauge, nil},
+		"laws": {T("Sit down", "坐下"), lawBench, func(w *World, t *Thing) string {
+			if w.Flags["ending"] == 0 {
+				return pick("Sit down", "坐下")
+			}
+			return pick("Laws of nature", "自然定律")
+		}},
+		"round": {T("The round door", "圆门"), roundDoor, nil},
+		"view":  {T("Enjoy the view", "看风景"), enjoyView, nil},
 	}
 }
 

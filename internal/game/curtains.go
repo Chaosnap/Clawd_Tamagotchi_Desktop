@@ -20,14 +20,15 @@ const (
 	turnPlan          // a drawing, and what is built from it
 	turnZip           // a zip is opened
 	turnTea           // rings on a cup of tea
+	turnTunnel        // the round door
 )
 
 // turns: the houses with a way of their own.
 var turns = map[string]int{"home": turnTilt, "greenhouse": turnTilt, "barn": turnTilt, "moss": turnTilt, "library": turnPage, "lighthouse": turnLift, "arcade": turnScreen, "workshop": turnPlan, "tailor": turnZip, "teahouse": turnTea}
 
 // how long each of them takes, and how it sounds.
-var passTicks = [...]int{30, 46, 46, 46, 56, 64, 60, 54}
-var passSounds = [...]string{"door", "swish", "page", "step", "coin", "tick", "zip", "drip"}
+var passTicks = [...]int{30, 46, 46, 46, 56, 64, 60, 54, 92}
+var passSounds = [...]string{"door", "swish", "page", "step", "coin", "tick", "zip", "drip", "tunnel"}
 
 // tilt leads from one picture to another.
 type tilt struct {
@@ -102,6 +103,8 @@ func (g *Game) drawTilt() {
 		g.zipped(q, out, t)
 	case turnTea:
 		g.rippled(q, out, e)
+	case turnTunnel:
+		g.tunnelled(q, out, t)
 	}
 }
 
@@ -124,6 +127,13 @@ func (g *Game) himself() [2]int {
 
 // doorway is the middle of the threshold of a house, while the land is in the picture.
 func (g *Game) doorway(house string) [2]int {
+	if house == "round" {
+		for _, t := range g.W.here.Things {
+			if t.Tag == "round" {
+				return [2]int{g.view.SX(t.X) * 2, g.view.SY(t.Y-24) * 2}
+			}
+		}
+	}
 	for _, t := range g.W.land.Things {
 		if t.Use == "door" && t.Arg == house && len(t.S.Door) == 2 {
 			return [2]int{g.view.SX(t.X+t.S.Door[0]) * 2, g.view.SY(t.Y+t.S.Door[1]) * 2}
@@ -169,16 +179,12 @@ func (g *Game) dived(q *tilt, out []uint32, k int) {
 	for y := range H {
 		row := out[y*W : (y+1)*W]
 		ly := clamp((door[1]-19)<<16+(y-ty)*step, 0, H<<16-1) >> 16 * W
-		ry := (him[1]<<16 + (y-ay)*stepR) >> 16
+		ry := clamp(him[1]<<16+(y-ay)*stepR, 0, H<<16-1) >> 16 * W
 		lx, rx := door[0]<<16+(0-tx)*step, him[0]<<16+(0-ax)*stepR
 		for x := range row {
 			switch {
 			case x >= x0 && x < x1 && y >= y0 && y < y1:
-				if u := rx >> 16; u >= 0 && u < W && ry >= 0 && ry < H {
-					row[x] = px.Mix(room[ry*W+u], night, dim)
-				} else {
-					row[x] = night
-				}
+				row[x] = px.Mix(room[ry+clamp(rx>>16, 0, W-1)], night, dim)
 			case x >= x0-rim && x < x1+rim && y >= y0-rim && y < y1:
 				row[x] = frame
 			default:
@@ -644,6 +650,84 @@ func (g *Game) drawShape(k int) {
 			if q == '.' || (i == 3 || i == 8) && j == 1 && s < 46 { // and his eyes
 				c.Rect(x0+i*s, y, s, s, px.Ink[0])
 			}
+		}
+	}
+}
+
+// ---- through the round door
+
+// polar gives for every square of two pixels of a picture four times as large its distance from the middle and its direction.
+var polar []uint16
+
+func polars() []uint16 {
+	if polar == nil {
+		polar = make([]uint16, W*H)
+		for y := range H {
+			for x := range W {
+				dx, dy := float64(x-W/2)+.5, float64(y-H/2)+.5
+				d := min(int(math.Hypot(dx, dy)*2), 1023)
+				a := int(math.Atan2(dy, dx)*32/math.Pi) + 32
+				polar[y*W+x] = uint16(d&1023 | a&63<<10)
+			}
+		}
+	}
+	return polar
+}
+
+// tunnelled: the round door becomes larger until one falls in, past rings of copper and running lights; at the end the other side is a
+// small bright disc that opens. t: 0..256.
+func (g *Game) tunnelled(q *tilt, out []uint32, t int) {
+	in, come := smooth(t*256/104), smooth((t-128)*2)
+	s := spread(in, 9)
+	him := g.himself()
+	tx, ty := lerp(q.door[0], W/2, in), lerp(q.door[1], H/2, in)
+	hole := int(64 * s * float64(min(t, 26)) / 26) // in the old picture
+	disc := 0                                      // in which one sees the new one
+	sn := 1.0
+	if come > 0 {
+		sn = spread(256-come, 0.12)
+		disc = int(380 * sn * float64(min(come, 60)) / 60)
+	}
+	ax, ay := lerp(W/2, him[0], come), lerp(H/2, him[1]-20, come)
+	step, stepN := int(65536/s), int(65536/sn)
+	l := polars()
+	traces := [4]uint32{px.Pal[px.Glow[4]] & 0xFFFFFF, px.Pal[px.Glow[5]] & 0xFFFFFF, px.Pal[px.Glow[7]] & 0xFFFFFF, px.Pal[px.Glow[1]] & 0xFFFFFF}
+	deep, wall, copper := px.RGB(8, 14, 24), px.RGB(20, 58, 52), px.RGB(196, 146, 66)
+	for y := 0; y < H; y += 2 {
+		ly := clamp(q.door[1]<<16+(y-ty)*step, 0, H<<16-1) >> 16 &^ 1 * W
+		ny := clamp((him[1]-20)<<16+(y-ay)*stepN, 0, H<<16-1) >> 16 &^ 1 * W
+		for x := 0; x < W; x += 2 {
+			u, v := (x-tx)/2+W/2, (y-ty)/2+H/2
+			d, a := 1023, 0
+			if u >= 0 && u < W && v >= 0 && v < H {
+				k := l[v*W+u]
+				d, a = int(k&1023), int(k>>10)
+			}
+			var c uint32
+			switch {
+			case d < disc:
+				c = q.now[ny+clamp(him[0]<<16+(x-ax)*stepN, 0, W<<16-1)>>16&^1]
+			case d < disc+6 && disc > 0:
+				c = px.RGB(236, 255, 240)
+			case d >= hole:
+				c = q.old[ly+clamp(q.door[0]<<16+(x-tx)*step, 0, W<<16-1)>>16&^1]
+			case d >= hole-6:
+				c = copper
+			default:
+				z := 9000/(d+14) + t*t/170 // how far away the wall is there
+				near := clamp(d*2, 0, 256)
+				c = px.Mix(deep, wall, near*(160+z>>4&1*96)>>8)
+				lane := a &^ 1
+				if z&31 < 3 {
+					c = px.Mix(c, copper, near*3>>2)
+				} else if a&1 == 0 && hash(lane, 3, 12)%3 == 0 {
+					c = px.Mix(c, traces[lane>>1&3], near>>2)
+					if hash(lane, z>>3+t*(1+lane&3)/40, 5)%5 == 0 {
+						c = px.Mix(c, traces[lane>>1&3], near)
+					}
+				}
+			}
+			out[y*W+x], out[y*W+x+1], out[y*W+W+x], out[y*W+W+x+1] = c, c, c, c
 		}
 	}
 }

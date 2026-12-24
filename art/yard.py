@@ -486,3 +486,23 @@ YyYyY
 GYGYG
 YYYYY
 .GGG.""")
+
+
+# ---- things of the night, and of feasts
+@new("vending", 34, 48, foot=(24, 9), light=[[0, -22, 44, 6, 190], [0, 2, 34, 3, 120]])
+def _(c):
+    c.rect(-12, -41, 24, 41, blue[2]).rect(-12, -41, 24, 2, blue[4]).rect(10, -39, 2, 37, blue[1]).rect(-12, -2, 24, 2, ink[1])
+    c.rect(-10, -38, 19, 5, G_WHITE).rect(-7, -37, 13, 1, crab[3]).rect(-5, -36, 9, 2, crab[3])
+    c.rect(-10, -31, 19, 15, grey[7]).rect(-10, -31, 19, 1, G_WHITE)
+    for j in range(2):
+        for i, q in enumerate((G_RED, G_CYAN, G_YELLOW, G_GREEN, G_PINK)):
+            c.rect(-9 + i * 4, -29 + j * 7, 2, 4, q).set(-9 + i * 4, -30 + j * 7, grey[5]).set(-9 + i * 4, -25 + j * 7, blue[5] if j else G_ORANGE)
+    c.rect(-10, -13, 8, 3, ink[2]).rect(2, -14, 6, 5, blue[3]).set(4, -12, gold[4]).set(6, -12, G_GREEN)
+    c.rect(-9, -8, 16, 5, ink[1]).rect(-9, -8, 16, 1, blue[1])
+
+
+new("pole", 7, 52)(lambda c: c.rect(-1, -46, 2, 46, wood[3]).rect(0, -46, 1, 46, wood[2]).rect(-2, -48, 4, 2, gold[4]).rect(-2, -2, 4, 2, wood[1]))
+new("crackers", 11, 36)(lambda c: c.rect(0, -32, 1, 30, wood[3]) and [c.rect(-3 + (k & 1) * 4, -31 + k * 3, 3, 3, red[3] if k % 3 else red[4]).set(-3 + (k & 1) * 4, -31 + k * 3, gold[4]) for k in range(9)])
+new("table", 60, 24, foot=(50, 9), top=[-25, -15, 50, 8])(lambda c: c.rect(-25, -15, 50, 9, red[3]).rect(-25, -15, 50, 2, red[4]).rect(-25, -7, 50, 3, red[2]).rect(-25, -8, 50, 1, gold[4]).rect(-22, -4, 3, 4, wood[2]).rect(19, -4, 3, 4, wood[2]))
+new("table_white", 60, 24, foot=(50, 9), top=[-25, -15, 50, 8])(lambda c: c.rect(-25, -15, 50, 9, grey[7]).rect(-25, -7, 50, 3, grey[5]).rect(-25, -8, 50, 1, pink[3]).rect(-22, -4, 3, 4, wood[2]).rect(19, -4, 3, 4, wood[2]))
+new("scale", 26, 24, foot=(18, 8))(lambda c: c.rect(-9, -5, 18, 5, stone[2]).rect(-9, -5, 18, 1, stone[4]).rect(-1, -14, 2, 9, stone[3]).rect(-11, -16, 22, 3, gold[4]).rect(-11, -14, 22, 1, gold[2]).disc(0, -9, 3, grey[7]).set(0, -10, red[3]))

@@ -23,10 +23,10 @@ type roomPlan struct {
 var homePlan = []*roomPlan{
 	{"living", T("Living room", "客厅"), 184, "green", "boards", 2, "mat 10 r; lamp 18; sofa_red 52; window 52 h27; poster_crab 84 h30; table_small 86; ^radio 0; fireplace 122; ^candles -14; ^snowglobe 8; rug_round 62 r; clock 152 h40", 0},
 	{"kitchen", T("Kitchen", "厨房"), 136, "blue", "tiles", 4, "fridge 16; counter 46; ^jars -8; ^ricecooker 8; stove 78; sink 110; pots 46 h42; window_plain 80 h32; shelf_wall 114 h42; table_round 66 f; ^fruitbowl 0; stool 42 f", 0},
-	{"lab", T("Lab", "实验室"), 152, "steel", "steel", 6, "rack 18; desk_pc 64; workbench 120; neon 64 h40; board 120 h31; robot 20 f", 260},
+	{"lab", T("Lab", "实验室"), 208, "steel", "steel", 6, "rack 18; desk_pc 64; workbench 120; neon 64 h40; board 120 h31; robot 20 f", 260},
 	{"bedroom", T("Bedroom", "卧室"), 184, "night", "dark", 3, "bed_patch 32; window 34 h27; rug_star 78 r; dresser 78; ^lamp_moon -4; poster_night 78 h36; wardrobe 118; mirror 143 h28; bookshelf_low 118 f", 0},
 	{"studio", T("Studio", "画室"), 136, "cream", "boards", 2, "easel 24; window_shop 34 h29; piano 78; plant_big 114; painting 82 h36; rug_round 40 r", 180},
-	{"attic", T("Attic", "阁楼"), 152, "wood", "dark", 1, "tank 24; shelf_things 62; telescope 100; window_round 100 h30; chest 132; map 134 h30; lamp 144 f", 340},
+	{"attic", T("Attic", "阁楼"), 208, "wood", "dark", 1, "tank 24; shelf_things 62; telescope 100; window_round 100 h30; chest 132; map 134 h30; lamp 144 f", 340},
 }
 
 // The houses of the others.
@@ -181,10 +181,13 @@ func (w *World) buildHome() *Place {
 	h.Gaps = append(h.Gaps, [4]int{40, 208 - 32, 8, 32 + floorDeep})
 	h.Ladders = [][3]int{{220, 120, 208}}
 	h.Exit = 36
-	p := newHouse("home", T("Home", "家"), 584, 248, h)
+	p := newHouse("home", T("Home", "家"), 640, 248, h)
 	for _, c := range h.Cells {
 		if c.Shut {
 			continue
+		}
+		if c.ID == "lab" {
+			w.addDoor(p, c)
 		}
 		for _, q := range w.Rooms[c.ID].Pieces {
 			p.stand(c, q)
@@ -192,7 +195,7 @@ func (w *World) buildHome() *Place {
 	}
 	p.Spots["in"] = [2]int{62, 208 + 16}
 	p.Spots["guest"] = [2]int{140, 208 + 12}
-	for i, d := range [][3]int{{14, 0, 0}, {24, 3, 1}, {560, 1, 1}, {548, 4, 0}} { // outside
+	for i, d := range [][3]int{{14, 0, 0}, {24, 3, 1}, {616, 1, 1}, {604, 4, 0}} { // outside
 		t := p.Add([]string{"y_mailbox", "n_grass1", "n_bush", "n_flowers_red"}[i], d[0], 214+d[1])
 		t.block = []int{0, 0, 0, 0}
 	}
@@ -249,7 +252,7 @@ var spotPlans = []*spotPlan{
 	{"glade", T("Wishing tree", "许愿树"), "glade", 260, 136, 88, 20, "n_fern 20 8; y_wishtree 130 7; n_mushroom2 84 12; n_mushroom3 176 10; n_fern 214 6; n_flowers_white 60 15; n_flowers_violet 196 17; n_rock3 236 9", 24, "glade"},
 	{"spring", T("Hot spring", "温泉"), "spring", 240, 132, 78, 26, "n_rock1 30 4; n_rock3 48 7; n_boulder 206 5; n_rock2 226 9; n_fern 18 16; y_lamp_red 58 3; y_lamp_red 202 3", 20, "spring"},
 	{"campfire", T("Campfire", "营地"), "camp", 240, 134, 84, 20, "y_tent 58 6; n_log 100 9; y_campfire 128 12; n_log 158 9; n_stump 184 7; n_fern 214 5; n_bush 24 5", 24, "camp"},
-	{"die", T("The die", "晶片"), "die", 260, 126, 76, 18, "u_rack 30 4; u_rack 210 4", 24, "glade"},
+	{"die", T("The die", "晶片"), "die", 316, 126, 76, 18, "u_roundopen 24 2; u_rack 66 3; u_gauge 98 4; u_gauge 112 4; y_bench 146 6; u_gauge 232 4; u_gauge 246 4; u_rack 278 3", 38, "glade"},
 }
 
 func (w *World) buildSpot(r *spotPlan) *Place {
@@ -279,11 +282,21 @@ func (w *World) buildSpot(r *spotPlan) *Place {
 			t.Use = "fire"
 		case "y_tent":
 			t.Use = "camp"
+		case "u_roundopen":
+			t.Use, t.Tag = "round", "round"
+		case "u_gauge":
+			t.Use, t.Pane, t.Data = "gauge", drawGauge, len(p.Things)
+		}
+		if r.Kind == "die" && f[0] == "y_bench" {
+			t.Use = "laws"
 		}
 		p.Things = append(p.Things, t)
 	}
 	p.Spots["in"] = [2]int{r.In, r.Line + r.Deep*2/3}
 	p.Spots["back"] = w.land.Spots[r.Back]
+	if r.Kind == "die" {
+		p.Spots["folk"] = [2]int{190, r.Line + 9}
+	}
 	p.Sort()
 	return p
 }

@@ -95,6 +95,9 @@ func (h *Hero) tick(w *World) {
 		h.gear = "umbrella"
 	}
 	p := h.animate(w)
+	if w.moon() && p.Y < 0 { // everything goes higher there
+		p.Y = p.Y * 5 / 2
+	}
 	if h.mug[0] != "" {
 		p.Eyes = h.mug[0]
 	}

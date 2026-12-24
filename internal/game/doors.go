@@ -9,6 +9,10 @@ func (w *World) change(place string, x, y, dir int) {
 	if p == nil || w.g.wipe != nil || w.g.tilt != nil {
 		return
 	}
+	if place == "die" {
+		w.passRound()
+		return
+	}
 	do := func() { w.goTo(place, x, y, dir) }
 	from, to := w.here.Side() != nil, p.Side() != nil
 	if from != to && (w.here.Spot != nil || p.Spot != nil) {
@@ -56,6 +60,8 @@ func (s *S) Out() {
 
 func (w *World) goOut() {
 	switch {
+	case w.here.ID == "die":
+		w.passRound()
 	case w.here.Spot != nil:
 		q := w.here.Spots["back"]
 		x, y := w.land.Near(q[0], q[1], 14)

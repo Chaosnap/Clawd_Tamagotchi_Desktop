@@ -17,4 +17,5 @@ func init() {
 	setIdeas()
 	setLines()
 	setTales()
+	setStory()
 }

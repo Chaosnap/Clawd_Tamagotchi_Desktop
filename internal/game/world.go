@@ -64,8 +64,12 @@ type live struct {
 	camAt      *Place
 	talkingTo  *Folk
 	light      *staged // of a scene that does not happen now
-	hideHud    int     // ticks without instruments
-	hotT       int     // ticks that the name of the thing in his claw is shown
+	props      []*prop // what has come by
+	guests     []*guest
+	rockets    []rocket
+	cast       []Drawable // walks through the credits
+	hideHud    int        // ticks without instruments
+	hotT       int        // ticks that the name of the thing in his claw is shown
 	moving     bool
 	gustT      int
 	deeds      []deed         // what he did while the player was away
@@ -275,6 +279,7 @@ func (w *World) tick() {
 	if w.hero.set == "bed" && w.Clock.Own {
 		speed = 20
 	}
+	speed *= w.hurry()
 	was := w.Clock.Civ
 	if n := w.Clock.tick(g.In.Now, speed); n > 0 {
 		w.pass(n, int(w.Clock.Civ-was))
@@ -292,6 +297,9 @@ func (w *World) tick() {
 	}
 	for _, p := range w.pets {
 		p.tick(w)
+	}
+	for _, q := range w.guests {
+		q.tick(w)
 	}
 	for i := 0; i < len(w.shows); i++ {
 		if s := w.shows[i]; s.Done() {
@@ -481,7 +489,7 @@ func (w *World) goTo(place string, x, y, dir int) {
 	if p.Side() != nil {
 		w.camY = y - 28
 	}
-	w.bits, w.dust, w.fires, w.prints = nil, nil, nil, nil
+	w.bits, w.dust, w.fires, w.prints, w.rockets = nil, nil, nil, nil, nil
 	w.near = nil
 	w.seedBits()
 }
