@@ -15,4 +15,6 @@ func init() {
 	setEdges()
 	setLens()
 	setIdeas()
+	setLines()
+	setTales()
 }

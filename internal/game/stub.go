@@ -2,15 +2,12 @@ package game
 
 // For the time being: what the rest of the program needs to be built.
 
-func (w *World) folkDawn() {}
-
 func (w *World) decorate()         {}
 func (w *World) dawnFeast()        {}
 func (w *World) feastHint() string { return pick("Join in", "参加活动") }
 func (w *World) joinFeast(s *S)    {}
 
 func (w *World) music()                        {}
-func (w *World) chat(s *S, f *Folk)            { s.Do("wave") }
 func (w *World) rocket(x, y int, shape string) {}
 func (w *World) skyLantern(x, y int)           {}
 

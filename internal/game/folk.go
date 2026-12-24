@@ -117,6 +117,15 @@ func (f *Folk) now(w *World) stay {
 			return stay{0, "land", "stage", (i%5-2)*30 + 6, 40 + i/5*20, "feast"}
 		}
 	}
+	if g := w.Daily["guest:"+f.def.ID]; g > 0 && w.Clock.Min()+1 >= g && w.Clock.Min() < g+100 { // he was asked
+		k := 0
+		for i, d := range folkDefs {
+			if d == f.def {
+				k = i
+			}
+		}
+		return stay{0, "home", "guest", k%4*26 - 30, k % 3 * 2, "stroll"}
+	}
 	h := w.Clock.Min() / 60
 	st := f.def.Day[0]
 	for _, q := range f.def.Day {

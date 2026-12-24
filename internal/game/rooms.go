@@ -191,6 +191,7 @@ func (w *World) buildHome() *Place {
 		}
 	}
 	p.Spots["in"] = [2]int{62, 208 + 16}
+	p.Spots["guest"] = [2]int{140, 208 + 12}
 	for i, d := range [][3]int{{14, 0, 0}, {24, 3, 1}, {560, 1, 1}, {548, 4, 0}} { // outside
 		t := p.Add([]string{"y_mailbox", "n_grass1", "n_bush", "n_flowers_red"}[i], d[0], 214+d[1])
 		t.block = []int{0, 0, 0, 0}

@@ -64,6 +64,9 @@ func (s *S) talk(who, text string, opts []choice) int {
 		s.Wait(n + 10)
 		return 0
 	}
+	for i := range opts {
+		opts[i].text = strings.ReplaceAll(opts[i].text, "@", w.Name)
+	}
 	t := &Talk{who: who, opts: opts}
 	t.set(text)
 	if o := w.talk; o != nil {
@@ -141,13 +144,12 @@ func (w *World) runTalk(g *Game, on bool) {
 		}
 	}
 	if full && len(t.opts) > 0 {
-		wide := 120
+		wide, pics := 120, false
 		for _, o := range t.opts {
-			n := px.Text12.Width(o.text) + 34
-			if o.icon != "" {
-				n += 26
-			}
-			wide = max(wide, n)
+			pics = pics || o.icon != ""
+		}
+		for _, o := range t.opts {
+			wide = max(wide, px.Text12.Width(o.text)+34+26*b2i(pics))
 		}
 		oh := len(t.opts)*22 + 12
 		ox, oy := W-x-wide, y-oh-8
@@ -160,8 +162,8 @@ func (w *World) runTalk(g *Game, on bool) {
 		g.Panel(ox, oy, wide, oh)
 		for i, o := range t.opts {
 			label := o.text
-			if o.icon != "" {
-				label = "       " + label
+			if pics {
+				label = "    " + label
 			}
 			_, hit := u.Row(num(i), ox+6, oy+6+i*22, wide-12, 22, label, "", false)
 			if o.icon != "" {

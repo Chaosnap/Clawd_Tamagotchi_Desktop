@@ -63,6 +63,7 @@ type live struct {
 	camWas     [2]int
 	camAt      *Place
 	talkingTo  *Folk
+	light      *staged // of a scene that does not happen now
 	hideHud    int // ticks without instruments
 	hotT       int // ticks that the name of the thing in his claw is shown
 	moving     bool

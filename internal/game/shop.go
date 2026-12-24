@@ -482,6 +482,9 @@ func (w *World) stock(shop string) (l []good) {
 	off := 100
 	if f := w.Friends[t.Who]; f != nil && f.P >= 40 {
 		off = 90
+		if t.Who == "pagu" && w.Flags["cheap"] > 0 {
+			off = 80
+		}
 	}
 	if w.feast != nil && w.feast.ID == "sale" {
 		off = off * 67 / 100

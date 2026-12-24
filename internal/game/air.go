@@ -240,6 +240,10 @@ func (w *World) setAir() {
 
 // air is the weather now; it changes softly.
 func (w *World) nowAir() *Air {
+	if w.light != nil {
+		w.air = w.light.air
+		return &w.air
+	}
 	if w.airMin != w.Clock.Civ {
 		first := w.air.Way == 0
 		w.setAir()

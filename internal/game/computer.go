@@ -127,6 +127,10 @@ func (p *computer) Run(g *Game, on bool) {
 		}
 		u.begin("pc", false)
 		p.keys(g, w, dy, now)
+		if on && p.off == 0 && p.t > 1 && (in.Press(KMenu) || in.Press(KB) || in.Press(KBag) && p.page == "bag") { // changed his mind
+			p.shut(g)
+			p.off = 9 - k + b2i(k == 9)
+		}
 		return
 	}
 	c.Rect(pcX, pcY, pcW, pcH, cPaper)
