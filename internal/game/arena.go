@@ -35,7 +35,7 @@ func (g *Game) newArena() *arena {
 // open begins a picture: everything is dark but for amb.
 func (a *arena) open(amb [3]int) {
 	s := a.S
-	s.Zoom, s.Flat, s.Before, s.Plain, s.Only = 16, 16, 16, !a.g.view.Fancy, false
+	s.Zoom, s.Flat, s.Before, s.Plain, s.Only, s.Hues = 16, 16, 16, !a.g.view.Fancy, false, false
 	s.Side, s.High, s.Night, s.Heat, s.Breeze = 0, 128, 0, 0, 0
 	if a.quake > 0 && a.g.Set.Shake {
 		k := min(a.quake, 12)/3 + 1

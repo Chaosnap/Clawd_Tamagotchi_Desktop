@@ -55,8 +55,8 @@ type drawerTab struct {
 	Groups string
 }
 
-var drawerTabs = []drawerTab{{T("Beds and seats", "坐卧"), "bed seat"}, {T("Tables", "桌柜"), "table shelf"}, {T("Kitchen and bath", "厨卫"), "kitchen wet"}, {T("Light and green", "灯和花草"), "light plant"}, {T("On the wall", "墙上"), "wall"}, {T("Work and play", "工作和玩"), "work fun"}, {T("Rugs and feasts", "地毯和节日"), "rug feast"},
-	{T("Wallpaper", "墙纸"), "-wall"}, {T("Floor", "地板"), "-floor"}}
+var drawerTabs = []drawerTab{{T("Comfort", "坐卧"), "bed seat"}, {T("Tables", "桌柜"), "table shelf"}, {T("Kitchen", "厨卫"), "kitchen wet"}, {T("Lamps, plants", "灯和花草"), "light plant"}, {T("Wall", "墙上"), "wall"}, {T("Work, play", "工作和玩"), "work fun"}, {T("Rugs, feasts", "地毯和节日"), "rug feast"},
+	{T("Paper", "墙纸"), "-wall"}, {T("Floor", "地板"), "-floor"}}
 
 // newDecor begins in a room; "" is the one where he is.
 func newDecor(g *Game, room string) Screen {

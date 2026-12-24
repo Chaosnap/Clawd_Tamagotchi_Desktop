@@ -5,7 +5,7 @@ import "time"
 // feastWorld is a world on the day of a feast, a quarter of an hour after it has begun.
 func feastWorld(g *Game, id string) *World {
 	f := feastByID(id)
-	w := newWorld("小克", [2]int{5, 4}, false, 42)
+	w := newWorld(pick("Clawd", "小克"), [2]int{5, 4}, false, 42)
 	w.Stay = true
 	for _, r := range homePlan {
 		w.fillFlag("room:" + r.ID)

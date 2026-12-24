@@ -2,6 +2,8 @@
 // clocks or files: the time, the input and the place for saves are handed to it.
 package game
 
+import "github.com/Chaosnap/Clawd_Tamagotchi_Desktop/internal/px"
+
 // Tx is a text in both languages.
 type Tx struct{ En, Zh string }
 
@@ -14,7 +16,7 @@ var english bool // language of the moment; Chinese is the first language of the
 var Abroad bool
 
 // SetEnglish chooses the language.
-func SetEnglish(on bool) { english = on }
+func SetEnglish(on bool) { english, px.Latin = on, on }
 
 func (t Tx) String() string {
 	if english {

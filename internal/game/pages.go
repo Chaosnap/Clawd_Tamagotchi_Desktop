@@ -54,13 +54,19 @@ func (g *Game) meadowBox(x, y, w, h int) {
 
 type todo struct{ icon, text, page string }
 
+const todoW = 162 // so much room has the text
+
 // todos is what waits for him today.
 func (w *World) todos() (l []todo) {
 	add := func(icon, page string, t Tx) { l = append(l, todo{icon, t.String(), page}) }
 	d, day := w.Clock.Today(), w.Clock.Day()
 	if f := w.feast; f != nil {
 		h := clockText(f.From) + "–" + clockText(f.To)
-		add("firework", "calendar", T(f.Name.En+", "+h, f.Name.Zh+"，"+h))
+		t := T(f.Name.En+", "+h, f.Name.Zh+"，"+h)
+		if px.Text12.Width(t.En) > todoW {
+			t.En = f.Name.En + ", " + clockText(f.From)
+		}
+		add("firework", "calendar", t)
 	}
 	if d.isBirthday(w.Birth) {
 		add("cake_birthday", "calendar", T("It is your birthday!", "今天是你的生日！"))
@@ -186,7 +192,7 @@ func (p *computer) today(g *Game, w *World, x, y, wd, ht int) {
 			}
 		}
 		g.fit(t.icon, mx+6, ty+3, 18, 18, 1, px.Opt{})
-		g.text(mx+30, ty+5, fitted(px.Text12, t.text, 162))
+		g.text(mx+30, ty+5, fitted(px.Text12, t.text, todoW))
 		if hit {
 			p.open(g, t.page)
 		}

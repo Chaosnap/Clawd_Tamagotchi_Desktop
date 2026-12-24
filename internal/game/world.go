@@ -61,6 +61,7 @@ type live struct {
 	feastDay   int
 	since      int // ticks since the last autosave
 	near       *target
+	hintUp     int // so far the hint for it has gone up, away from his face
 	photoFrame int
 	T          int
 	gone       int    // minutes since the player was here

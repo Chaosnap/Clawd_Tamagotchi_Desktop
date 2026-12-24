@@ -299,8 +299,9 @@ func (a *awayCard) Run(g *Game, on bool) {
 		}
 		dx := max(0, 8-at) * 4
 		t := w.Clock.dateOf(d.Day)
-		px.Text10.Text(c, x+20+dx, ry+4, t.String(), cDim, -1)
-		px.Text10.Text(c, x+20+dx, ry+17, weekdays[t.Wd].String(), cDim, -1)
+		close := b2i(row < 34) // a long page: everything stands a little closer
+		px.Text10.Text(c, x+20+dx, ry+4-2*close, t.String(), cDim, -1)
+		px.Text10.Text(c, x+20+dx, ry+17-3*close, weekdays[t.Wd].String(), cDim, -1)
 		weatherIcon(c, x+72+dx, ry+7, d.W, 720, g.T)
 		g.icon(d.Icon, x+98+dx, ry+1, px.Opt{})
 		right := x + wd - 18
@@ -314,7 +315,7 @@ func (a *awayCard) Run(g *Game, on bool) {
 		l := px.Text12.Wrap(d.Text.String(), right-x-140)
 		for j, s := range l {
 			if j < 2 {
-				px.Text12.Text(c, x+132+dx, ry+9-min(len(l)-1, 1)*8+j*16, s, cInk, -1)
+				px.Text12.Text(c, x+132+dx, ry+9-2*close-min(len(l)-1, 1)*(8+close)+j*(16-2*close), s, cInk, -1)
 			}
 		}
 		ry += row

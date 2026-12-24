@@ -123,7 +123,7 @@ func MenuCards() (l []Postcard) {
 		name, look string
 		s          Season
 		min        int
-	}{{"小克", "farmer", 0, 500}, {"方方", "wizard", 2, 1110}, {"Pixel", "frog", 1, 1330}} {
+	}{{pick("Clawd", "小克"), "farmer", 0, 500}, {pick("Square", "方方"), "wizard", 2, 1110}, {"Pixel", "frog", 1, 1330}} {
 		w := richWorld(g, q.name, q.s, 3+i, q.min)
 		w.Wear = LookOf(q.look).Outfit
 		w.save(g, i+1)
@@ -145,7 +145,7 @@ func MenuCards() (l []Postcard) {
 		g.wait(n)
 		l = append(l, g.snap(name))
 	}
-	t.form = form{name: "小克", month: 3, day: 14}
+	t.form = form{name: pick("Clawd", "小克"), month: 3, day: 14}
 	sub("86_title_register", "new", 40)
 	t.form.stamp = 1
 	g.wait(30)
@@ -155,7 +155,7 @@ func MenuCards() (l []Postcard) {
 	sub("89_title_settings", "settings", 20)
 	sub("90_title_language", "lang", 20)
 
-	w := richWorld(g, "小克", 0, 12, 640)
+	w := richWorld(g, pick("Clawd", "小克"), 0, 12, 640)
 	_ = w
 	page := func(name, id string, keys ...Btn) {
 		g.pc = nil
@@ -189,7 +189,7 @@ func MenuCards() (l []Postcard) {
 	g.wait(20)
 	l = append(l, g.snap("938_map"))
 	for i, n := range []int{4, 40} { // he tells about the days alone
-		w := newWorld("小克", [2]int{}, false, 11+i)
+		w := newWorld(pick("Clawd", "小克"), [2]int{}, false, 11+i)
 		h := New(memStore{}, noSpeaker{}, at(4, 12, 18, 0))
 		h.enter(w, 1)
 		for k, c := range []string{"radish", "siliconbud", "strawberry"} {

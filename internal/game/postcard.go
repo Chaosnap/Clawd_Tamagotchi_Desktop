@@ -31,7 +31,7 @@ func Blank(now time.Time) *Game { return New(noStore{}, noSpeaker{}, now) }
 
 // stageWorld makes a world for a picture: his own time, a day of a season, a time and a weather.
 func stageWorld(g *Game, season Season, day, min int, q Weather) *World {
-	w := newWorld("小克", [2]int{}, true, 42)
+	w := newWorld(pick("Clawd", "小克"), [2]int{}, true, 42)
 	w.Stay = true
 	for _, r := range homePlan {
 		w.fillFlag("room:" + r.ID)

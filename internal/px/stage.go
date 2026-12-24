@@ -758,7 +758,8 @@ func (s *Stage) hues() {
 	m := (a[0] + a[1]) / 2
 	s.leaf.amb = [3]int{m * (256 - d*115>>8) >> 8, max(m, a[1]), a[2] * (256 + d*79>>8) >> 8}
 	m = (u[0] + u[1]) / 2
-	s.leaf.sun = [3]int{u[0] + (min(m, u[0])-u[0])*230>>8, u[1] + (max(m, u[1])-u[1])*230>>8, u[2]}
+	k := min(max((250-u[0]-u[1]-u[2])*256/90, 128), 243) // leaves in the sun of the afternoon may be yellow
+	s.leaf.sun = [3]int{u[0] + (min(m, u[0])-u[0])*k>>8, u[1] + (max(m, u[1])-u[1])*k>>8, u[2]}
 	for _, q := range []*[3]int{&s.wood.amb, &s.wood.sun} {
 		if q[0] > q[1] {
 			q[1] += (q[0] - q[1]) * 90 >> 8

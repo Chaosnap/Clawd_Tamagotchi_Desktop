@@ -5,7 +5,7 @@ import "time"
 // ShopCards takes pictures of the shops and of the houses in which they are.
 func ShopCards() (l []Postcard) {
 	g := New(memStore{}, noSpeaker{}, time.Date(2026, 4, 12, 10, 20, 0, 0, time.UTC))
-	w := richWorld(g, "小克", 1, 12, 620)
+	w := richWorld(g, pick("Clawd", "小克"), 1, 12, 620)
 	w.Coins = 860
 	w.add("ticket", 64, 0)
 	w.Tools["can"], w.Tools["hoe"] = 1, 2

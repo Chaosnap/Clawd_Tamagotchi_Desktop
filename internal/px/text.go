@@ -37,7 +37,26 @@ func font(name string) *Font {
 	return f
 }
 
+// Latin sets the quotes narrow and the three dots on the line, as English wants it. In Chinese they are as wide as a character.
+var Latin bool
+
 func (f *Font) glyph(r rune) glyph {
+	if Latin {
+		switch r {
+		case '“', '”':
+			r = '"'
+		case '‘', '’':
+			r = '\''
+		case '…':
+			g := f.find(r)
+			g.top = g.h
+			return g
+		}
+	}
+	return f.find(r)
+}
+
+func (f *Font) find(r rune) glyph {
 	if g, ok := f.g[r]; ok {
 		return g
 	}

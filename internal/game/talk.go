@@ -280,10 +280,13 @@ func (w *World) overlay(g *Game, busy bool) {
 			w.markBeds(g, n.plot)
 		}
 		if n.hint != "" && g.Set.Hints && g.Set.Hud != hudNone && w.hero.bubbleT == 0 {
-			g.prompt(x, y, g.keyName(KA), n.hint)
+			key := g.keyName(KA)
+			g.prompt(x, w.aside(g, x, y, capWidth(key)+px.Text12.Width(n.hint)+14), key, n.hint)
 		} else {
 			g.mark(x, (y+px.Sin(w.T*5)*3>>14)&^1)
 		}
+	} else {
+		w.hintUp = 0
 	}
 	if g.Set.Names && w.steered() && w.talk == nil {
 		w.names(g)
@@ -362,6 +365,23 @@ func (w *World) names(g *Game) {
 		faces = append(faces, b)
 		px.Text10.Outlined(g.C, x-wd/2, y+4, s, px.Grey[7], px.Ink[1])
 	}
+}
+
+// aside gives the height for a hint that is wd wide and belongs at (x, y). If it would lie on his face, it goes up over his head.
+func (w *World) aside(g *Game, x, y, wd int) int {
+	v, h, top, up := g.view, w.hero, 20, 0
+	if h.pic != nil {
+		top = max(top, h.top)
+	}
+	hx, hy := h.Px()
+	z := v.Zoom / 16
+	hx, hy = v.SX(hx)*2, v.SY(hy-h.Z)*2
+	head, bx := hy-top*2*z, clamp(x-wd/2, 4, W-wd-4)
+	if bx < hx+20*z && bx+wd > hx-20*z && y-4 > head && y-26 < hy-10*z {
+		up = y - head + 2
+	}
+	w.hintUp += clamp(up-w.hintUp, -8, 8)
+	return y - w.hintUp
 }
 
 // prompt says what a key does with the thing below it.

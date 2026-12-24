@@ -7,7 +7,7 @@ import "time"
 // WorkCards takes them.
 func WorkCards() (l []Postcard) {
 	g := New(memStore{}, noSpeaker{}, time.Date(2026, 4, 12, 18, 20, 0, 0, time.UTC))
-	w := richWorld(g, "小克", 1, 12, 1110)
+	w := richWorld(g, pick("Clawd", "小克"), 1, 12, 1110)
 	for _, i := range itemOrder {
 		if edible(i) && i.Kind != "dish" && i.Kind != "drink" && w.count(i.ID) < 6 {
 			w.add(i.ID, 6, 2)

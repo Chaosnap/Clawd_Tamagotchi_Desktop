@@ -375,7 +375,7 @@ func (u *UI) Key(k Btn, x, y int) bool {
 	return u.on && u.field == "" && (g.In.Press(k) || over && g.In.MHit&1 != 0)
 }
 
-// ---- widgets// ---- widgets
+// ---- widgets
 
 // Button draws a button. It goes down while it is pressed.
 func (u *UI) Button(id string, x, y, w, h int, label string) bool {
@@ -586,9 +586,15 @@ func (u *UI) Arrow(id string, x, y, dir int) bool {
 func (u *UI) Tabs(x, y, wd int, v *int, names ...string) bool {
 	c, in, old := u.c, u.g.In, *v
 	c.Rect(x, y+20, wd, 2, cEdge)
-	to := old
+	to, room, all := old, 20, 0
+	for _, n := range names {
+		all += px.Text12.Width(n) + 2
+	}
+	if keys := 44 * b2i(u.g.Set.Hints && len(names) > 1); all+len(names)*room+keys > wd { // a long row stands closer
+		room = max(8, (wd-keys-all)/len(names)&^1)
+	}
 	for i, n := range names {
-		w := px.Text12.Width(n) + 20
+		w := px.Text12.Width(n) + room
 		hot, hit := u.Area("tab"+num(i), x, y, w, 20)
 		q := u.own()
 		q.row, q.sel = 1, i == old

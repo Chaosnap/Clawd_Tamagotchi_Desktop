@@ -338,7 +338,7 @@ func (g *Game) tag(x, y int, s string, dot, fill, ink uint8) {
 		c.Rect(x+4, y+5, 5, 5, dot)
 		x += 7
 	}
-	px.Text10.Text(c, x+5, y+2, s, ink, -1)
+	px.Text10.Text(c, x+5, y, s, ink, -1)
 }
 
 // cell draws one place on the shelves and what stands in it.
