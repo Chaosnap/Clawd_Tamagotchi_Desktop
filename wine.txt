@@ -1,0 +1,44 @@
+Fusion-Pixel-Font.txt
+Go.txt
+github.com_ebitengine_hideconsole.txt
+github.com_ebitengine_oto_v3.txt
+github.com_ebitengine_purego.txt
+github.com_hajimehoshi_ebiten_v2.txt
+github.com_jfreymuth_pulse.txt
+golang.org_x_sync.txt
+golang.org_x_sys.txt
+Server Name: pulseaudio
+Default Sink: auto_null
+wine-9.0 (Ubuntu 9.0~repack-4build3)
+language     1280x720, picture 2.00 times as large at 0,0, 48 ticks and 32 pictures a second
+title        1280x720, picture 2.00 times as large at 0,0, 59 ticks and 39 pictures a second
+form         1280x720, picture 2.00 times as large at 0,0, 60 ticks and 37 pictures a second
+found        小克, 120 coins, level 1, seaside 30,80
+sea          1280x720, picture 2.00 times as large at 0,0, 59 ticks and 43 pictures a second
+full         1600x1000, picture 2.50 times as large at 0,50, 60 ticks and 18 pictures a second
+back         1280x720, picture 2.00 times as large at 0,0, 60 ticks and 48 pictures a second
+mini         640x360, picture 1.00 times as large at 0,0, 60 ticks and 188 pictures a second
+window       1280x720, picture 2.00 times as large at 0,0, 60 ticks and 49 pictures a second
+world        1280x720, picture 2.00 times as large at 0,0, 60 ticks and 50 pictures a second
+left         小克, 120 coins, level 1, land 1244,622
+sound: 30.6 s taken by the loudspeaker, loudest 0.82, in 30.6 s
+folder       C:\users\runner\AppData\Roaming\ClawdTamagotchi
+             photos/clawd_2026-12-24_155251.png, 107221 bytes
+             settings.json, 289 bytes
+             world1.json, 6499 bytes
+X connection to :99 broken (explicit kill or server shutdown).   (2 times)
+again-title  1280x720, picture 2.00 times as large at 0,0, 59 ticks and 40 pictures a second
+found        小克, 120 coins, level 1, land 1244,622
+again-world  1280x720, picture 2.00 times as large at 0,0, 60 ticks and 49 pictures a second
+left         小克, 120 coins, level 1, land 1213,620
+sound: 8.3 s taken by the loudspeaker, loudest 0.65, in 8.2 s
+folder       C:\users\runner\AppData\Roaming\ClawdTamagotchi
+             photos/clawd_2026-12-24_155251.png, 107221 bytes
+             settings.json, 289 bytes
+             world1.json, 6514 bytes
+X connection to :99 broken (explicit kill or server shutdown).
+sound: 37.4 s arrived at the system, loudest 0.82
+total 16340
+drwxr-xr-x  2 runner runner     4096 Dec 24 15:52 .
+drwxr-xr-x 13 runner runner     4096 Dec 24 15:51 ..
+-rwxr-xr-x  1 runner runner 16720896 Dec 24 15:52 clawd.exe
