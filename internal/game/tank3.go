@@ -464,7 +464,7 @@ fill brine 74,132 92,8
 kit oil 420 fire 80
 want have salt 20 74,104 92,36
 hold 5
-best 400 460
+best 420 490
 do oil 80,112 160,112 1 36
 do wait 40
 do fire 82,-1 90,-1 1 6

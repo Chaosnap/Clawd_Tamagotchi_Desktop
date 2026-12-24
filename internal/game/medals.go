@@ -89,5 +89,8 @@ var medals = []medal{
 	{"digger", T("Deep down", "地底深处"), T("Reach level 20 in the mine", "矿洞到第 20 层"), "geode", 20, func(w *World) int { return w.Best["miner"] }},
 	{"hunter", T("It was a feature", "那是特性"), T("Pin down all twelve kinds of bugs", "集齐十二种虫子标本"), "net", 12, func(w *World) int { return w.pinned() }},
 	{"circuit", T("It works", "通了"), T("Solve thirty circuits", "接通三十块电路"), "wire", 30, func(w *World) int { return w.Best["circuit"] }},
+	{"tank", T("Peer reviewed", "已发表"), T("Work out or find forty things in the tank", "在沙盒里做成、发现四十件事"), "glass", 40, func(w *World) int { return w.Best["tank"] }},
+	{"darts", T("Ten out of ten", "十个对手"), T("Beat all ten at darts", "飞镖赢过全部十位对手"), "dart", 10, func(w *World) int { return w.dartWon() }},
+	{"plush", T("Both arms full", "抱了个满怀"), T("Win twelve different soft toys", "抓到十二种不同的玩偶"), "u:plush_bear", 12, func(w *World) int { return w.hugged() }},
 	{"end", T("Understood", "明白了"), T("Answer the question in the wafer", "回答晶圆里的问题"), "fragment", 1, func(w *World) int { return w.Flags["ending"] }},
 }

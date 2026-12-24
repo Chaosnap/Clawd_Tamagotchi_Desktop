@@ -269,6 +269,8 @@ func picOf(id string) (*px.Pic, *px.Map) {
 			v.p = px.Get("z_" + id).F[0]
 		} else if px.Has("j_" + id) {
 			v.p = px.Get("j_" + id).F[0]
+		} else if px.Has("t_" + id) {
+			v.p = px.Get("t_" + id).F[0]
 		}
 	case kind == "seed":
 		p := *px.Get("i_seeds").F[0]

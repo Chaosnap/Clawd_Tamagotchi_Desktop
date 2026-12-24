@@ -618,6 +618,14 @@ func hugDoll(s *S, t *Thing) {
 	s.Loop("hug", 140)
 	s.W.feel(0, 2, 24)
 	s.W.fly(s.A, "heart")
+	if t.Piece == nil {
+		return
+	}
+	for i := range plushies {
+		if p := &plushies[i]; t.Piece.ID == "plush_"+p.ID && s.W.day("hug:"+p.ID) == 1 {
+			s.W.thinks(p.Note)
+		}
+	}
 }
 
 func readClock(s *S, t *Thing) {
@@ -1270,6 +1278,7 @@ func atArcade(s *S, t *Thing) {
 func clawMachine(s *S, t *Thing) {
 	w := s.W
 	if !w.steered() {
+		s.tries()
 		return
 	}
 	if w.Coins < 5 {
@@ -1278,6 +1287,39 @@ func clawMachine(s *S, t *Thing) {
 	}
 	w.playGame("claw")
 	s.Wait(2)
+}
+
+// tries: alone he plays as well, but not for long.
+func (s *S) tries() {
+	w := s.W
+	if w.Coins < 60 || w.day("claw:alone") > 2 {
+		s.Do("peek")
+		return
+	}
+	w.Coins -= 5
+	w.g.Sound("coin")
+	s.Loop("type", 170)
+	s.Do("lookup")
+	if !w.rnd.P(30) {
+		s.Do(One(w.rnd, []string{"shock", "sulk", "shrug"}))
+		w.thinks(One(w.rnd, []Tx{T("It waved. Then it fell.", "它挥了挥手，然后掉回去了。"), T("The claw and I are getting to know each other.", "我和爪子还在互相了解。"), T("Next time I aim at the belly.", "下次我对准肚子。")}))
+		w.feel(0, 0, 8)
+		return
+	}
+	var l []int
+	for i := range plushies {
+		if plushies[i].Rare < 2 {
+			l = append(l, i)
+		}
+	}
+	p := &plushies[One(w.rnd, l)]
+	w.Flags["plush:"+p.ID]++
+	w.Best["claw"] = max(w.Best["claw"], w.hugged())
+	w.give("u:plush_"+p.ID, 1, 0)
+	w.fly(s.A, "heart")
+	s.Do("cheer")
+	w.thinks(p.Note)
+	w.feel(0, 0, 30)
 }
 
 // ---- outside

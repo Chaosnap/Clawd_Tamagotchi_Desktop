@@ -71,6 +71,14 @@ func setGames() {
 				T("The outer ring counts twice, the inner one three times, the middle 50.", "外圈算双倍，里面那圈算三倍，正中间 50 分。"),
 				T("Everybody throws in a way of their own. So does he.", "每个对手都有自己的扔法。他也一样。")},
 			New: newDarting},
+		{ID: "claw", Name: T("Claw Machine", "抓娃娃机"), Unit: func(n int) string { return num(n) + pick(" kinds", " 种") }, Medals: [3]int{5, 12, 20}, At: "claw", Glass: clawGlass,
+			Rivals: []rival{{"pip", 19}, {"null", 14}, {"moss", 6}, {"bolt", 3}},
+			Help: []Tx{T("Five coins a try. {o}Left{} and {o}right{} or the pointer move the claw, {o}E{} or a click lets it down.", "五枚钱币抓一次。{o}←{}、{o}→{} 或鼠标挪爪子，{o}E{} 或点一下放下去。"),
+				T("It hangs on a rope and swings. Whoever waits until it is calm aims better.", "爪子挂在绳子上，会晃。等它不晃了再放，准得多。"),
+				T("{o}E{} again closes it on the way down.", "下降的时候再按一次 {o}E{}，它会提前合上。"),
+				T("The nearer to the middle, the better it holds. Heavy ones slip more easily.", "抓得越靠中间越牢。重的更容易滑。"),
+				T("What he wins he may put anywhere at home. And hug it.", "抓到的玩偶可以摆在家里，也可以抱。")},
+			New: newClawing},
 	}
 }
 

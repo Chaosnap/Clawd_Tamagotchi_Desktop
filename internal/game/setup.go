@@ -8,6 +8,7 @@ func init() {
 	setDishes()
 	setCrops()
 	setFurniture()
+	setPlush()
 	setUses()
 	setApps()
 	setShops()

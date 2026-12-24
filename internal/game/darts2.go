@@ -276,6 +276,8 @@ func (m *darting) paint() {
 	} else {
 		a.sprite("o_lampbar", dartX, -2, px.Opt{})
 		a.lamp(dartX, 56, 150, px.RGB(255, 208, 150), 120)
+		a.lamp(44, 150, 78, px.RGB(255, 222, 190), 150)
+		a.lamp(276, 150, 78, px.RGB(255, 222, 190), 150)
 	}
 	if m.mode == dartParty {
 		a.frame("o_doors", 0, dartX, 7, px.Opt{})

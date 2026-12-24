@@ -315,7 +315,7 @@ func ideaOf(key string) *idea {
 }
 
 // homely: what he likes to do with the things in his house, and how much. Whatever the player puts there gives him something to do.
-var homely = map[string]int{"read": 12, "tv": 12, "piano": 10, "paint": 9, "music": 9, "mirror": 3, "toy": 8, "tank": 8, "tea": 8, "coffee": 6, "clock": 1, "hug": 5, "arcade": 8, "chess": 7, "darts": 6,
+var homely = map[string]int{"read": 12, "tv": 12, "piano": 10, "paint": 9, "music": 9, "mirror": 3, "toy": 8, "tank": 8, "tea": 8, "coffee": 6, "clock": 1, "hug": 5, "arcade": 8, "chess": 7, "darts": 6, "claw": 4,
 	"drums": 7, "sit": 8, "seat": 8, "code": 13, "rack": 3, "wash": 4, "washer": 3, "cake": 3, "toilet": 2, "bath": 3}
 
 func dry(m *moment) int { return b2i(!m.wet && !m.night) }
