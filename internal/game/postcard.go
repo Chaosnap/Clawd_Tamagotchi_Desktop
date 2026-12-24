@@ -58,8 +58,13 @@ func (w *World) fillFlag(k string) {
 // Postcards takes pictures of places at all times of the day.
 func Postcards() (l []Postcard) {
 	g := Blank(time.Date(2026, 12, 24, 12, 0, 0, 0, time.UTC))
-	shot := func(name, place, spot string, dx, dy int, s Season, min int, q Weather) {
-		w := stageWorld(g, s, 3, min, q)
+	var w *World
+	set := func(place, spot string, dx, dy int, s Season, min int, q Weather, change func(a *Air)) {
+		w = stageWorld(g, s, 3, min, q)
+		if change != nil {
+			change(&w.airTo)
+			w.air = w.airTo
+		}
 		p := w.places[place]
 		at := p.Spots[spot]
 		if spot == "" {
@@ -72,14 +77,47 @@ func Postcards() (l []Postcard) {
 		if p.Side() != nil {
 			w.camY = y - 28
 		}
-		for range 40 {
+	}
+	run := func(n int) {
+		for range n {
 			w.T++
 			w.hero.tick(w)
+			w.sky()
+			w.tickAir()
 			w.tickDust()
 		}
+	}
+	shot := func(name, place, spot string, dx, dy int, s Season, min int, q Weather) {
+		set(place, spot, dx, dy, s, min, q, nil)
+		run(160)
+		w.bolt = 999
 		w.paint(g.C)
 		c := px.NewCanvas(W, H)
 		copy(c.P, g.C.P)
+		l = append(l, Postcard{name, c})
+	}
+	air := func(name, place, spot string, dx, dy int, s Season, min, bolt int, change func(a *Air)) {
+		set(place, spot, dx, dy, s, min, Sunny, change)
+		run(160)
+		w.bolt, w.boltAt = bolt, 90
+		w.paint(g.C)
+		c := px.NewCanvas(W, H)
+		copy(c.P, g.C.P)
+		l = append(l, Postcard{name, c})
+	}
+	// film shows one part of the picture in eight steps, to see how things move
+	film := func(name, place, spot string, dx, dy int, s Season, min, step int, change func(a *Air)) {
+		set(place, spot, dx, dy, s, min, Sunny, change)
+		run(120)
+		w.bolt = 999
+		c := px.NewCanvas(4*240, 2*200)
+		for i := range 8 {
+			run(step)
+			w.paint(g.C)
+			for y := range 198 {
+				copy(c.P[(i/4*200+y)*c.W+i%4*240:][:238], g.C.P[(y+90)*W+200:])
+			}
+		}
 		l = append(l, Postcard{name, c})
 	}
 	shot("01_home_morning", "land", "home", 0, 0, 0, 440, Sunny)
@@ -115,6 +153,41 @@ func Postcards() (l []Postcard) {
 	shot("31_spring_snow", "spring", "in", 90, 0, 3, 1130, Snow)
 	shot("32_campfire", "campfire", "in", 90, 0, 1, 1290, Sunny)
 	shot("33_die", "die", "in", 100, 0, 0, 0, Sunny)
+
+	air("40_drizzle", "land", "home", 0, 0, 0, 660, 999, func(a *Air) { *a = Air{Cloud: 200, Rain: 80, Wind: 50, Way: 1, Wet: 150, Puddle: 20, Temp: 12} })
+	air("41_downpour_dusk", "land", "plaza", 0, 0, 1, 1120, 999, func(a *Air) { *a = Air{Cloud: 250, Rain: 240, Wind: 130, Way: -1, Wet: 256, Puddle: 220, Temp: 18} })
+	air("42_thunder", "land", "home", 0, 0, 1, 1260, 2, func(a *Air) {
+		*a = Air{Cloud: 256, Rain: 230, Storm: 240, Wind: 190, Way: 1, Wet: 256, Puddle: 200, Temp: 18}
+	})
+	air("43_sun_shower", "land", "plaza", -20, 20, 0, 900, 999, func(a *Air) {
+		*a = Air{Cloud: 100, Rain: 110, Wind: 40, Way: 1, Wet: 230, Puddle: 160, Temp: 16, Bow: 200}
+	})
+	air("44_light_snow", "land", "plaza", 0, 0, 3, 640, 999, func(a *Air) { *a = Air{Cloud: 190, Snow: 90, Wind: 30, Way: 1, White: 140, Temp: -2} })
+	air("45_blizzard_night", "land", "home", 0, 0, 3, 1230, 999, func(a *Air) { *a = Air{Cloud: 250, Snow: 250, Wind: 220, Way: -1, White: 240, Temp: -6} })
+	air("46_morning_fog", "land", "farm", 20, 0, 0, 400, 999, func(a *Air) { *a = Air{Cloud: 120, Fog: 230, Wind: 12, Way: 1, Wet: 60, Temp: 7} })
+	air("47_fog_night", "land", "plaza", 0, 0, 2, 1290, 999, func(a *Air) { *a = Air{Cloud: 150, Fog: 200, Wind: 12, Way: 1, Wet: 60, Temp: 9} })
+	air("48_autumn_wind", "land", "owl", 0, 0, 2, 960, 999, func(a *Air) { *a = Air{Cloud: 90, Wind: 230, Way: 1, Temp: 14} })
+	air("49_noon_heat", "land", "beach", 0, 0, 1, 780, 999, func(a *Air) { *a = Air{Cloud: 20, Wind: 30, Way: 1, Temp: 34, Heat: 220} })
+	air("50_frost", "land", "farm", 0, 0, 3, 440, 999, func(a *Air) { *a = Air{Cloud: 20, Wind: 20, Way: 1, White: 70, Temp: -3, Frost: 230} })
+	air("51_aurora", "peak", "in", 100, 0, 3, 1400, 999, func(a *Air) { *a = Air{Cloud: 20, Wind: 40, Way: 1, White: 180, Temp: -6, Aurora: 230} })
+	air("52_meteors", "lake", "in", 120, 0, 1, 1380, 999, func(a *Air) { *a = Air{Cloud: 10, Wind: 20, Way: 1, Temp: 19, Meteor: 256} })
+	air("53_fireflies", "land", "spring", 0, 0, 1, 1310, 999, func(a *Air) { *a = Air{Cloud: 20, Wind: 20, Way: 1, Temp: 21} })
+	air("54_lake_rain", "lake", "in", 120, 0, 0, 700, 999, func(a *Air) { *a = Air{Cloud: 220, Rain: 170, Wind: 60, Way: 1, Wet: 250, Puddle: 100, Temp: 12} })
+	air("55_sea_storm", "seaside", "in", 120, 0, 1, 1000, 2, func(a *Air) {
+		*a = Air{Cloud: 256, Rain: 230, Storm: 240, Wind: 200, Way: -1, Wet: 256, Puddle: 200, Temp: 18}
+	})
+	air("56_lake_fog", "lake", "in", 100, 0, 2, 420, 999, func(a *Air) { *a = Air{Cloud: 120, Fog: 210, Wind: 12, Way: 1, Wet: 60, Temp: 7} })
+	air("57_lake_noon", "lake", "in", 100, 0, 1, 760, 999, func(a *Air) { *a = Air{Cloud: 90, Wind: 60, Way: 1, Temp: 24} })
+	air("58_window_rain", "home", "in", 60, 0, 2, 1040, 999, func(a *Air) { *a = Air{Cloud: 230, Rain: 200, Wind: 60, Way: 1, Wet: 250, Puddle: 100, Temp: 12} })
+	air("59_window_evening", "home", "in", 130, -88, 1, 1050, 999, func(a *Air) { *a = Air{Cloud: 30, Wind: 60, Way: 1, Temp: 24} })
+	air("60_window_moon", "home", "in", 60, -88, 3, 1420, 999, func(a *Air) { *a = Air{Cloud: 10, Wind: 20, Way: 1, White: 180, Temp: -4} })
+	air("61_petals", "land", "wish", 0, 10, 0, 700, 999, func(a *Air) { *a = Air{Cloud: 60, Wind: 120, Way: 1, Temp: 17} })
+
+	film("70_film_rain", "land", "home", 0, 0, 1, 1140, 3, func(a *Air) { *a = Air{Cloud: 250, Rain: 200, Wind: 120, Way: 1, Wet: 256, Puddle: 220, Temp: 18} })
+	film("71_film_snow", "land", "home", 0, 0, 3, 1140, 5, func(a *Air) { *a = Air{Cloud: 250, Snow: 160, Wind: 60, Way: 1, White: 200, Temp: -3} })
+	film("72_film_wind", "land", "owl", 0, 10, 2, 900, 8, func(a *Air) { *a = Air{Cloud: 90, Wind: 230, Way: 1, Temp: 14} })
+	film("73_film_fire", "campfire", "in", 90, 0, 1, 1290, 6, nil)
+	film("74_film_lake", "lake", "in", 120, 0, 1, 1090, 8, nil)
 	return
 }
 
