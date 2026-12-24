@@ -33,9 +33,9 @@ func (g *Game) figure(o *Outfit, x, y, n int, box [4]int, clip string) {
 	}
 	pose := k.At(t, nil)
 	pic := g.faceDoll().Draw(&pose, o, g.T)
-	c.X0, c.Y0, c.X1, c.Y1 = box[0], box[1], box[0]+box[2], box[1]+box[3]
+	off := c.Clip(box[0], box[1], box[2], box[3])
 	c.Draw(pic, x+pose.X*n, y+pose.Y*n, px.Opt{W: pic.W * n, H: pic.H * n})
-	c.X0, c.Y0, c.X1, c.Y1 = 0, 0, W, H
+	off()
 }
 
 // meadowBox is a frame with the sky of the hour and some grass.
@@ -949,13 +949,13 @@ func (p *computer) wardrobe(g *Game, w *World, x, y, wd, ht int) {
 		if hot {
 			dy = -(g.T / 10 & 1) * 2
 		}
-		c.X0, c.Y0, c.X1, c.Y1 = sx+2, sy+2, sx+54, sy+62
+		off := c.Clip(sx+2, sy+2, 52, 60)
 		fy := sy + 58
 		if n == 1 {
 			fy = sy + 48
 		}
 		c.Draw(pic, sx+28, fy+dy, px.Opt{W: pic.W * n, H: pic.H * n})
-		c.X0, c.Y0, c.X1, c.Y1 = 0, 0, W, H
+		off()
 		return
 	})
 	if at >= 0 {

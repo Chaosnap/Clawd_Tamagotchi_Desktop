@@ -247,9 +247,9 @@ func (g *Game) slotCard(id string, x, y, slot int, now bool) (hot, hit bool) {
 		}
 	}
 	pic := g.faceDoll().Draw(&pose, &h.Wear, g.T)
-	c.X0, c.Y0, c.X1, c.Y1 = x+2, y+2, x+cardW-2, y+60
+	off := c.Clip(x+2, y+2, cardW-4, 58)
 	c.Draw(pic, x+38+pose.X*2, y+58+pose.Y*2, px.Opt{W: pic.W * 2, H: pic.H * 2})
-	c.X0, c.Y0, c.X1, c.Y1 = 0, 0, W, H
+	off()
 	px.Text12.Outlined(c, x+cardW-8-px.Text12.Width(clockText(h.Clock.Min())), y+6, clockText(h.Clock.Min()), px.Grey[7], px.Ink[1])
 	px.Text10.Outlined(c, x+cardW-8-px.Text10.Width(num(slot)), y+44, num(slot), px.Grey[7], px.Ink[1])
 	g.text(x+8, y+63, fitted(px.Text12, h.Name, 90))

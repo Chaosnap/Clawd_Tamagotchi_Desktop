@@ -64,9 +64,9 @@ func (p *computer) friends(g *Game, w *World, x, y, wd, ht int) {
 		case p.sel["folk"] == d.ID:
 			g.block(sx, sy, 186, 22, px.Wood[7], 1)
 		}
-		c.X0, c.Y0, c.X1, c.Y1 = sx, sy, sx+186, sy+22
+		off := c.Clip(sx, sy, 186, 22)
 		g.face(d, sx+16, sy+21, 1, f.Met)
-		c.X0, c.Y0, c.X1, c.Y1 = 0, 0, W, H
+		off()
 		if !f.Met {
 			g.dim(sx+36, sy+4, "？？？")
 			return
@@ -95,9 +95,9 @@ func (p *computer) friends(g *Game, w *World, x, y, wd, ht int) {
 	if d.Hover > 0 {
 		z = 10 + px.Sin(g.T*2)*4>>14
 	}
-	c.X0, c.Y0, c.X1, c.Y1 = dx+2, y+2, dx+122, y+114
+	off := c.Clip(dx+2, y+2, 120, 112)
 	g.face(d, dx+62, y+104-z, n, f.Met)
-	c.X0, c.Y0, c.X1, c.Y1 = 0, 0, W, H
+	off()
 	tx := dx + 136
 	if !f.Met {
 		g.text(tx, y+4, "？？？")
@@ -235,9 +235,9 @@ func (p *computer) calendar(g *Game, w *World, x, y, wd, ht int) {
 		}
 		for _, q := range folkDefs {
 			if d.isBirthday(q.Bd) && w.Friends[q.ID].Met {
-				c.X0, c.Y0, c.X1, c.Y1 = cx+2, cy+2, cx+48, cy+rowH-4
+				off := c.Clip(cx+2, cy+2, 46, rowH-6)
 				g.face(q, cx+14, cy+rowH-3, 1, true)
-				c.X0, c.Y0, c.X1, c.Y1 = 0, 0, W, H
+				off()
 			}
 		}
 		if a := from + i - day; a >= 0 && a <= 4 {
@@ -371,9 +371,9 @@ func (p *computer) diary(g *Game, w *World, x, y, wd, ht int) {
 				g.block(sx, sy, 248, 24, px.Wood[7], 1)
 			}
 			if d := folkByID(q.From); d != nil {
-				c.X0, c.Y0, c.X1, c.Y1 = sx, sy, sx+36, sy+24
+				off := c.Clip(sx, sy, 36, 24)
 				g.face(d, sx+18, sy+23, 1, true)
-				c.X0, c.Y0, c.X1, c.Y1 = 0, 0, W, H
+				off()
 			}
 			px.Text12.Text(c, sx+38, sy+4, fitted(px.Text12, q.Text.String(), 204), cInk, -1)
 			return
@@ -384,9 +384,9 @@ func (p *computer) diary(g *Game, w *World, x, y, wd, ht int) {
 			if d := folkByID(q.From); d != nil {
 				from = d.Name.String()
 				c.Rect(dx+dw-44, y+10, 32, 32, px.Darker[d.Col()])
-				c.X0, c.Y0, c.X1, c.Y1 = dx+dw-44, y+10, dx+dw-12, y+42
+				off := c.Clip(dx+dw-44, y+10, 32, 32)
 				g.face(d, dx+dw-28, y+40, 1, true)
-				c.X0, c.Y0, c.X1, c.Y1 = 0, 0, W, H
+				off()
 			}
 			g.dim(dx+14, y+12, w.Clock.dateOf(q.Day).String())
 			yy := g.para(dx+14, y+48, dw-28, q.Text.String(), px.Blue[1])

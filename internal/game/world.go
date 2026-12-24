@@ -47,7 +47,7 @@ type live struct {
 	near       *target
 	photoFrame int
 	T          int
-	awayMin    int
+	gone       int    // minutes since the player was here
 	dark       bool   // the light is off (surprise party)
 	song       string // record that he put on
 	songT      int
@@ -61,6 +61,8 @@ type live struct {
 	hotT       int // ticks that the name of the thing in his claw is shown
 	moving     bool
 	gustT      int
+	deeds      []deed         // what he did while the player was away
+	did        map[string]int // and when he did such a thing last
 }
 
 // newWorld begins a life.
@@ -171,9 +173,10 @@ func (g *Game) enter(w *World, slot int) {
 			w.Clock.Civ = now
 			w.LastDay = w.Clock.Day()
 			w.dawn(true)
-		} else if d := now - w.Clock.Civ; d > 45 {
-			w.awayMin = int(min(d, 1<<30))
 		}
+	}
+	if w.Seen > 0 {
+		w.gone = int(clampL(civil(g.In.Now)-w.Seen, 0, 1<<30))
 	}
 	w.makeFolk()
 	w.makePets()
@@ -250,8 +253,12 @@ func (w *World) tick() {
 	if w.hero.set == "bed" && w.Clock.Own {
 		speed = 20
 	}
+	was := w.Clock.Civ
 	if n := w.Clock.tick(g.In.Now, speed); n > 0 {
-		w.pass(n)
+		w.pass(n, int(w.Clock.Civ-was))
+	}
+	if w.T == 90 && w.Clock.Own && w.gone > 1200 { // his own time waited for the player
+		w.thinks(T("You were away for "+num((w.gone+720)/1440)+" days. Here it was one long yawn.", "你走了 "+num((w.gone+720)/1440)+" 天。在我这儿，只是打了个长长的哈欠。"))
 	}
 	w.Seconds += b2i(w.T%60 == 0)
 	w.colours()
@@ -311,9 +318,12 @@ func b2i(b bool) int {
 	return 0
 }
 
-// pass lets minutes go by, also many at once after a break.
-func (w *World) pass(n int) {
-	long := n > 45
+// pass lets n minutes go by, also many at once after a break; real is how long the break was.
+func (w *World) pass(n, real int) {
+	long, away := n > 45, n >= 1200
+	if away {
+		w.deeds, w.did = nil, map[string]int{}
+	}
 	end := w.Clock.Civ
 	start := end - int64(n)
 	for at := start; at < end; {
@@ -321,6 +331,9 @@ func (w *World) pass(n int) {
 		at += k
 		w.Clock.Civ = at
 		if d := w.Clock.Day(); d != w.LastDay {
+			if away && at-start > 360 {
+				w.alone(w.LastDay)
+			}
 			w.LastDay = d
 			w.setDay()
 			w.dawn(false)
@@ -330,7 +343,7 @@ func (w *World) pass(n int) {
 	w.Clock.Civ = end
 	if long {
 		w.setDay()
-		w.afterBreak(n)
+		w.afterBreak(n, real)
 	}
 }
 
@@ -411,39 +424,6 @@ func (w *World) dawn(first bool) {
 	w.dawnFeast()
 }
 
-// afterBreak tells what happened while the player was away.
-func (w *World) afterBreak(n int) {
-	h := n / 60
-	days := n / 1440
-	name := w.Name
-	var l []Tx
-	ripe, dry := 0, 0
-	for _, p := range w.Plots {
-		if p.ripe() {
-			ripe++
-		} else if p.Crop != "" && p.Wet <= 0 {
-			dry++
-		}
-	}
-	if days > 0 {
-		l = append(l, T(num(days)+" days went by. "+name+" watered, cooked and looked at the sea.", "过去了 "+num(days)+" 天。"+name+"浇了水，做了饭，看了会儿海。"))
-	} else {
-		l = append(l, T(num(h)+" hours went by here.", "这里过去了 "+num(h)+" 个小时。"))
-	}
-	if ripe > 0 {
-		l = append(l, T(num(ripe)+" beds are ripe.", num(ripe)+" 块地熟了。"))
-	}
-	if dry > 0 {
-		l = append(l, T(num(dry)+" beds are thirsty.", num(dry)+" 块地渴了。"))
-	}
-	for _, t := range l {
-		w.g.Toast("", t.String())
-	}
-	if days > 0 {
-		w.note(One(w.rnd, awayNotes), "")
-	}
-}
-
 var awayNotes = []Tx{T("Quiet days. Counted the waves, lost count, began again.", "安静的日子。数海浪，数丢了，重新数。"), T("Somebody left a cup on the table. It was me.", "有人把杯子落在桌上了。是我。"), T("Practised the wave for when they come back.", "练习了一下挥手，等他们回来用。"), T("The light was on when I came home. Good light.", "回家时灯亮着。好灯。"), T("Fixed a bug. It thanked me and left.", "修了一只虫。它道了谢就走了。")}
 
 // note writes a line into the diary.
@@ -479,5 +459,7 @@ func (w *World) goTo(place string, x, y, dir int) {
 	w.near = nil
 	w.seedBits()
 }
+
+func clampL(v, a, b int64) int64 { return max(a, min(b, v)) }
 
 func mod(a, b int) int { return (a%b + b) % b }

@@ -97,7 +97,8 @@ type World struct {
 	Birth   [2]int // month and day of the player's birthday, 0: not told
 	Seed    int
 	Clock   Clock
-	Seconds int // played
+	Seconds int   // played
+	Seen    int64 // minute of the calendar when it was saved
 
 	Food, Rest, Fun  int // 0..1000
 	Coins, XP, Level int
@@ -147,6 +148,7 @@ func (w *World) save(g *Game, slot int) {
 		return
 	}
 	w.stow()
+	w.Seen = civil(g.In.Now)
 	b, err := json.Marshal(w)
 	if err == nil {
 		err = g.Files.Write(slotName(slot), b)

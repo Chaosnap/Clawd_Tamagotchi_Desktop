@@ -216,8 +216,7 @@ func (g *Game) portrait(w *World, t *Talk, d *folkDef, x, y int) {
 			c.Rect(x+2+i, y+2+j, 2, 2, k)
 		}
 	}
-	c.X0, c.Y0, c.X1, c.Y1 = x+2, y+2, x+82, y+78
-	defer func() { c.X0, c.Y0, c.X1, c.Y1 = 0, 0, W, H }()
+	defer c.Clip(x+2, y+2, 80, 76)()
 	talking := t.shown < t.total
 	bob := 0
 	if talking && t.t/6&1 == 0 {

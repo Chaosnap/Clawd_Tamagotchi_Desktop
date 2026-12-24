@@ -32,7 +32,7 @@ func (g *Game) wait(n int) {
 
 // press touches a key for one tick.
 func (g *Game) press(k Btn) {
-	g.Tick(&Input{Now: g.In.Now, MX: -1, MY: -1, Held: 1 << k})
+	g.Tick(&Input{Now: g.In.Now, MX: -1, MY: -1, Held: 1 << k, Hit: 1 << k})
 	g.Tick(&Input{Now: g.In.Now, MX: -1, MY: -1})
 }
 
@@ -158,6 +158,22 @@ func MenuCards() (l []Postcard) {
 	g.Push(newAtlas(g))
 	g.wait(20)
 	l = append(l, g.snap("938_map"))
+	for i, n := range []int{4, 40} { // he tells about the days alone
+		w := newWorld("小克", [2]int{}, false, 11+i)
+		h := New(memStore{}, noSpeaker{}, at(4, 12, 18, 0))
+		h.enter(w, 1)
+		for k, c := range []string{"radish", "siliconbud", "strawberry"} {
+			p := w.dig("land", fieldSizes[0][0]+k, fieldSizes[0][1])
+			p.Crop, p.Wet = c, 1500
+		}
+		w.newAnimal("chicken", 2)
+		w.Friends["moss"].Met, w.Friends["hoot"].Met = true, true
+		h.Swap(&play{})
+		h.wait(2)
+		h.In.Now = h.In.Now.Add(time.Duration(n) * 24 * time.Hour)
+		h.wait(200)
+		l = append(l, h.snap("939_away_"+num(n)))
+	}
 	SetEnglish(true)
 	g.Set.English = true
 	page("940_english_bag", "bag", KRight, KRight)

@@ -216,7 +216,7 @@ func (p *play) instruments(g *Game, w *World, on bool) {
 	for j := 0; j < 52; j += 2 { // the sky of the hour behind him
 		c.Box(10, y+2+j, 52, 2, px.Mix(px.Mix(h.top, h.mid, j*5), 0xFFFFFF, 40))
 	}
-	c.X0, c.Y0, c.X1, c.Y1 = 10, max(0, y+2), 62, max(0, y+54)
+	open := c.Clip(10, y+2, 52, 52)
 	if w.hero.morph != nil {
 		s := px.Get(morphs[w.hero.morph.ID].Sprite).At(g.T)
 		q := *s
@@ -239,7 +239,7 @@ func (p *play) instruments(g *Game, w *World, on bool) {
 		pic := g.faceDoll().Draw(&pose, &w.Wear, g.T)
 		c.Draw(pic, 36, y+58+bob, px.Opt{W: pic.W * 2, H: pic.H * 2})
 	}
-	c.X0, c.Y0, c.X1, c.Y1 = 0, 0, W, H
+	open()
 	// level
 	lv := num(w.Level)
 	n := px.Text10.Width(lv) + 8
@@ -497,9 +497,9 @@ func (g *Game) toolIcon(id string, x, y int) {
 	if bw > 14 || bh > 14 {
 		n = 1
 	}
-	g.C.X0, g.C.Y0, g.C.X1, g.C.Y1 = x, y, x+28, y+28
+	off := g.C.Clip(x, y, 28, 28)
 	g.C.Draw(&q, x+14-bw*n/2, y+14-bh*n/2, px.Opt{W: bw * n, H: bh * n})
-	g.C.X0, g.C.Y0, g.C.X1, g.C.Y1 = 0, 0, W, H
+	off()
 }
 
 // ---- turning the camera
