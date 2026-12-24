@@ -2,10 +2,11 @@
 # Waits until a workflow has finished with a commit (default: HEAD) and brings its report here (not part of the repository):
 #   tools/ci.sh [commit]         the workflow "check", to .ci/
 #   tools/ci.sh build [commit]   the workflow "build", to .build/
+#   tools/ci.sh sound [commit]   the workflow "sound", to .sound/ (it runs only when the way to the loudspeaker has changed)
 # Uses git only: no login, no API.
 cd "$(dirname "$0")/.." || exit 1
 branch=ci-report to=.ci
-[ "$1" = build ] && { branch=build-report to=.build; shift; }
+case $1 in build | sound) branch=$1-report to=.$1; shift ;; esac
 want=$(git rev-parse "${1:-HEAD}") s=
 for _ in $(seq 1 150); do
   git fetch -q origin "+$branch:refs/remotes/origin/$branch" 2>/dev/null

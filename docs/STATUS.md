@@ -4,7 +4,7 @@
 
 ## 做到哪
 
-**1.0.0 已经发布**（[Release](https://github.com/Chaosnap/Clawd_Tamagotchi_Desktop/releases/latest)），三个平台都能打包、打开、出声音。世界、196 套形象、269 个动作、176 件家具、30 种庄稼、82 道菜、51 种鱼、11 位邻居、28 个节日、九个小游戏和画画、相机、主线剧情和片尾、59 首曲子和约 160 个音效都在。具体有什么见 [`DESIGN.md`](DESIGN.md)。
+**1.0.0 已经发布**（[Release](https://github.com/Chaosnap/Clawd_Tamagotchi_Desktop/releases/latest)），三个平台都能打包、打开、玩、存档，全屏和迷你窗口都正常；声音在 macOS 和 Linux 上量过，确实送到了系统（云端的 Windows 没有声卡，见“已知问题”）。世界、196 套形象、269 个动作、176 件家具、30 种庄稼、82 道菜、51 种鱼、11 位邻居、28 个节日、九个小游戏和画画、相机、主线剧情和片尾、59 首曲子和约 160 个音效都在。具体有什么见 [`DESIGN.md`](DESIGN.md)。
 
 * `check`（编译、测试、16 本截图册、机器人过几天、录全部曲子）全绿。
 * `build` 五个安装包，每次推送更新预发布版 `nightly`；`VERSION` 换成新的号，就自动多一个正式的 Release。
@@ -26,6 +26,7 @@
 
 * 没有付费签名：macOS 和 Windows 第一次打开会拦一下，压缩包里的“先看我”写了怎么放行。
 * Linux 需要 X11（或 XWayland）、OpenGL 和 ALSA。
+* 声音在真的 Windows 上还没有人听过：云端那台没有声卡，`build` 只能证明没有声卡时也能安静地玩。
 * 正在放的曲子换得比较从容：走出门后要过一小会儿才换，这是故意的。
 
 ## 怎么看 CI 结果

@@ -1,0 +1,36 @@
+# The Windows of the cloud has no sound card. So the program for Windows goes on its tour once more under Wine, whose sound ends in a
+# sound server that keeps what arrives. Only when something on the way to the loudspeaker has changed.
+name: sound
+
+on:
+  push:
+    branches: [main]
+    paths: [".github/workflows/sound.yml", "cmd/clawd/sound.go", "go.mod"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  wine:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version: "1.27.x"
+          cache-dependency-path: go.mod
+      - name: Wine and a sound server
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq wine wine64 libgl1-mesa-dri xvfb pulseaudio pulseaudio-utils openbox
+      - name: Listen
+        run: bash tools/package.sh wine
+      - name: Report
+        if: always()
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          cp log/wine.sum log/summary.txt
+          bash tools/publish_report.sh sound-report log

@@ -23,6 +23,7 @@ type tour struct {
 	at    int    // ticks at the present stop
 	want  string // the next picture that is drawn is kept under this name
 	kept  bool   // it has been
+	found bool   // there is a world
 	x, y  int    // where the mouse is
 	over  bool   // the mouse is in use
 	down  bool   // its button is
@@ -133,6 +134,10 @@ func problem(s string, args ...any) { fmt.Printf("PROBLEM "+s+"\n", args...) }
 // step makes the input of this tick.
 func (t *tour) step(w *window, in *game.Input) {
 	*in = game.Input{Now: in.Now, MX: t.x, MY: t.y, MIn: t.over}
+	if !t.found && w.g.W != nil {
+		t.found = true
+		t.state(w, "found")
+	}
 	if len(t.stops) == 0 {
 		return
 	}
@@ -196,6 +201,12 @@ func writePicture(name string, m image.Image) error {
 	return f.Close()
 }
 
+// state: what was left the first time must be found the second time.
+func (t *tour) state(w *window, word string) {
+	at, x, y, _ := w.g.Where()
+	fmt.Printf("%-12s %s, %d coins, level %d, %s %d,%d\n", word, w.g.W.Name, w.g.W.Coins, w.g.W.Level, at, x, y)
+}
+
 // end says what was heard, where he is, and what lies in the folder.
 func (t *tour) end(w *window) {
 	if n := len(t.stops); n > 0 {
@@ -204,8 +215,7 @@ func (t *tour) end(w *window) {
 	if w.g.W == nil {
 		problem("there is no world")
 	} else {
-		at, x, y, _ := w.g.Where()
-		fmt.Printf("%-12s %s, %d coins, level %d, %s %d,%d\n", "left", w.g.W.Name, w.g.W.Coins, w.g.W.Level, at, x, y)
+		t.state(w, "left")
 	}
 	fmt.Printf("%v, in %.1f s\n", w.snd.ear, time.Since(t.begun).Seconds())
 	fmt.Printf("%-12s %s\n", "folder", w.files.dir)
