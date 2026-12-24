@@ -1,4 +1,4 @@
-package main
+package desk
 
 import (
 	"image"
@@ -15,13 +15,14 @@ type folder struct {
 	busy sync.WaitGroup // photographs that are still being written
 }
 
-func openFolder(dir string) *folder {
+// openFolder: dir is asked for by whoever started the program, otherwise the folder of the user has one with this name.
+func openFolder(dir, name string) *folder {
 	if dir == "" {
 		base, err := os.UserConfigDir()
 		if err != nil {
 			base = "."
 		}
-		dir = filepath.Join(base, "ClawdTamagotchi")
+		dir = filepath.Join(base, name)
 	}
 	return &folder{dir: dir}
 }

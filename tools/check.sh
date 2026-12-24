@@ -30,7 +30,7 @@ also mod mod
 wait
 mkdir -p report/assets && cp -r assets/gfx assets/font assets/icon report/assets/
 if then_ build go build -gcflags='github.com/Chaosnap/...=-e' -o /tmp/studio ./cmd/studio; then
-  also window env GOOS=windows CGO_ENABLED=0 go vet ./cmd/clawd
+  also window env GOOS=windows CGO_ENABLED=0 go vet ./cmd/clawd ./desk
   also vet go vet ./internal/... ./assets ./cmd/studio
   also test tests
   also sheets /tmp/studio sheets report/sheets

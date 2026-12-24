@@ -13,7 +13,7 @@ home() {
   case $what in windows-*) APPDATA=$(cygpath -w "$HOME"); export APPDATA ;; esac
 }
 
-# tour: the program goes through itself (cmd/clawd/tour.go), the first time like somebody who has just got it, later to find its world again
+# tour: the program goes through itself (desk/tour.go), the first time like somebody who has just got it, later to find its world again
 left=
 same() { # he may already be a few steps further: when nobody steers he goes on with his life at once
   awk -v a="$1" -v b="$2" 'BEGIN { n = split(a, p, /[ ,]+/); m = split(b, q, /[ ,]+/); for (i = 1; i < n - 1; i++) if (p[i] != q[i]) exit 1

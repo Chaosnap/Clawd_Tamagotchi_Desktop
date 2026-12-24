@@ -1,4 +1,4 @@
-package main
+package desk
 
 import (
 	"fmt"
@@ -15,8 +15,8 @@ import (
 )
 
 // tour is the check of a package (tools/package.sh): in a real window, with a real folder and a real loudspeaker it does what somebody
-// does who opens the program for the first time. The second time it finds the world of the first and goes on with it. Whatever is not
-// as it should be is written in a line that begins with PROBLEM.
+// does who opens the program for the first time. The second time it finds the world of the first and goes on with it. The show it only
+// begins, and watches for a while. Whatever is not as it should be is written in a line that begins with PROBLEM.
 type tour struct {
 	to    string // pictures are called to-name.png
 	stops []stop
@@ -39,7 +39,7 @@ type stop struct {
 	do   func(w *window, in *game.Input) bool
 }
 
-func newTour(to string, f *folder) *tour {
+func newTour(to string, w *window) *tour {
 	t := &tour{to: to, begun: time.Now()}
 	press := func(k game.Btn) func(*window, *game.Input) bool {
 		return func(_ *window, in *game.Input) bool {
@@ -47,7 +47,12 @@ func newTour(to string, f *folder) *tour {
 			return true
 		}
 	}
-	if f.Read("settings.json") != nil { // the second time, with keys only
+	if w.Show {
+		look := func(*window, *game.Input) bool { return true }
+		t.stops = []stop{{170, "title", press(game.KA)}, {420, "begins", look}, {900, "goes-on", look}, {900, "later", t.leave}}
+		return t
+	}
+	if w.files.Read("settings.json") != nil { // the second time, with keys only
 		t.stops = []stop{
 			{170, "again-title", press(game.KA)}, // the first line of the menu: go on
 			{300, "again-world", t.leave},
@@ -238,7 +243,7 @@ func (t *tour) end(w *window) {
 		}
 		return nil
 	})
-	if worlds != 1 || photos != 1 {
+	if !w.Show && (worlds != 1 || photos != 1) {
 		problem("%d worlds and %d photographs in the folder", worlds, photos)
 	}
 }
