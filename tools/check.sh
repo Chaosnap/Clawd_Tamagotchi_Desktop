@@ -17,6 +17,7 @@ if [ -d cmd/studio ]; then
     step vet go vet ./internal/... ./assets ./cmd/studio
     step test go test ./internal/...
     step bench go test -run XXX -bench . -benchtime 60x ./internal/game && grep -E '^Benchmark' report/bench.log | awk '{printf "     %-22s %6.2f ms\n", $1, $3/1e6}' >> report/summary.txt
+    go test -run XXX -bench 'Living|Plaza|Lake' -benchtime 100x -cpuprofile /tmp/cpu.prof -o /tmp/game.test ./internal/game > /dev/null 2>&1 && go tool pprof -top -nodecount=40 /tmp/game.test /tmp/cpu.prof > report/profile.txt 2>&1
     step sheets /tmp/studio sheets report/sheets
     step shots /tmp/studio shots report/shots
     step play /tmp/studio play

@@ -191,6 +191,10 @@ prism|Prism|棱镜||160|0|gem luck|White goes in, everybody comes out.|白光进
 geode|Geode|晶洞||24|0|stone|Closed source, until Bolt opens it.|闭源，直到螺丝把它敲开。
 fossil|Fossil|化石||55|0|old|Legacy code.|遗留代码。
 amber|Amber|琥珀||48|0|old gem|A bug, kept for reference.|留作参考的一只虫。
+thunderglass|Thunder glass|闪电玻璃||80|0|gem old|Sand that has met lightning.|和闪电打过照面的沙子。
+icecrystal|Ice crystal|冰晶||22|0|stone|Do not put it into a pocket. He did.|别放进口袋。他放了。
+starstone|Star stone|陨石||130|0|gem old|Came a very long way and landed on its side.|跑了很远很远，最后侧着落地。
+rainbow|Piece of a rainbow|彩虹碎片||95|0|gem|It was at the end, as documented.|真的在尽头，文档没有骗人。
 `)
 	loadItems("special", `
 seeds|Seeds|种子||5|0||Small promises.|很小的承诺。

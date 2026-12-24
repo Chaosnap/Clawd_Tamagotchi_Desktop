@@ -122,7 +122,7 @@ func (f *Folk) now(w *World) stay {
 			st = q
 		}
 	}
-	if st.Place == "land" && w.wetNow() && !f.def.Flies && f.def.ID != "moss" && f.def.ID != "fern" && f.def.ID != "otto" || st.Place == "land" && w.weather() == Storm { // at home when it rains
+	if st.Place == "land" && w.airTo.Rain > 130 && !f.def.Flies && f.def.ID != "moss" && f.def.ID != "fern" && f.def.ID != "otto" || st.Place == "land" && w.weather() == Storm { // at home when it rains
 		st = f.def.Day[0]
 		if h >= 7 && h < 22 {
 			st.Do = "stroll"
@@ -425,6 +425,10 @@ func (f *Folk) Draw(v *View) {
 	if f.Ghostly == 0 {
 		v.Shadow(p, x, y, z, 6, flip)
 	}
+	if v.air.Rain > 22 && f.Place.House == nil && !f.rest && !d.Flies && d.ID != "moss" && d.ID != "fern" && d.ID != "otto" { // they do not mind a little rain
+		m := umbrellas[hash(len(d.ID), int(d.ID[0]), 5)%len(umbrellas)]
+		v.Put(px.Get("t_umbrella").F[0], x+3, y-z-p.AY+5, px.Opt{Map: m, Lit: 112})
+	}
 	if d.ID == "lumi" && !f.rest {
 		v.Light(Glow{X: x, Y: y + 4, R: 46, Col: px.RGB(255, 224, 150), A: 90, H: z + 5}, false, nil)
 	}
@@ -432,6 +436,8 @@ func (f *Folk) Draw(v *View) {
 		v.Sign(f.sign, x, y-z-p.AY-1, f.signT)
 	}
 }
+
+var umbrellas = []*px.Map{px.Swap(px.Red, px.Blue), px.Swap(px.Red, px.Green), px.Swap(px.Red, px.Gold), px.Swap(px.Red, px.Purple)}
 
 // Sign draws a small sign over a head.
 func (v *View) Sign(name string, x, y, left int) {

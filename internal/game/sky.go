@@ -57,7 +57,7 @@ func init() {
 		for y := range h {
 			for x := range w {
 				o, at := c.n[(y*w+x)*2:], (y+1)*(w+2)+x+1
-				if z[at] == 0 || y >= h-1 && (x/3+i)%2 == 0 {
+				if z[at] == 0 || y >= h-1 && hash(x/5, i, 403)%3 == 0 {
 					o[0] = -128
 					continue
 				}
@@ -324,6 +324,9 @@ func (v *View) clouds(c *px.Canvas, h *hour, s *Scene, off, base, end, sx int, d
 		tones[i] = px.Mix(shade, light, i*256/(len(tones)-1))
 	}
 	n := 5 + min(q.Cloud, 180)/16
+	if q.Aurora > 40 {
+		n = 2
+	}
 	side, high := (sx-ViewW/2)*2, 150
 	if !day {
 		high = 90

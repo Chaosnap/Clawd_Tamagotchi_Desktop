@@ -531,9 +531,13 @@ func (s *Stage) throw(q *Lamp, k *Caster, x0, y0, x1, y1 int) {
 			}
 		}
 	}
+	type cut struct{ xa, xb, y, d, v int }
+	var last cut // the slice below, so that nothing is left out between them
+	has := false
 	for h := 0; h < len(sp); h += 2 {
 		a, b := int(sp[h].a), int(sp[h].b)
 		if a > b {
+			has = false
 			continue
 		}
 		if k.Flip {
@@ -545,13 +549,28 @@ func (s *Stage) throw(q *Lamp, k *Caster, x0, y0, x1, y1 int) {
 		if hh < q.H*9/10 {
 			t := q.H * 256 / (q.H - hh) // 256: at its foot
 			if t < 5*256 {
-				v := min(255, (5*256-t)*255/900)
-				xa, xb := q.X+(k.X+a-q.X)*t>>8, q.X+(k.X+b-q.X)*t>>8
-				yc, dd := q.Y+(cy-q.Y)*t>>8, max(1, deep*t>>9)
-				for j := -dd; j <= dd; j++ {
-					in := (xb - xa) * j * j / (dd*dd*3 + 1) / 2
-					fill(s.mask, &s.mbox, yc+j, xa+in, xb-in, v)
+				now := cut{q.X + (k.X+a-q.X)*t>>8, q.X + (k.X+b-q.X)*t>>8, q.Y + (cy-q.Y)*t>>8, max(1, deep*t>>9), min(255, (5*256-t)*255/900)}
+				if !has {
+					last = now
 				}
+				up := 1
+				if now.y < last.y {
+					up = -1
+				}
+				n := max(abs(now.y-last.y), 1)
+				for i := 0; i <= n; i++ {
+					mix := func(a, b int) int { return a + (b-a)*i/n }
+					xa, xb, d, v := mix(last.xa, now.xa), mix(last.xb, now.xb), mix(last.d, now.d), mix(last.v, now.v)
+					from := 0 // the rest of its thickness was painted by the row before
+					if i == 0 || i == n {
+						from = -d
+					}
+					for j := from; j <= d; j++ {
+						in := (xb - xa) * j * j / (d*d*3 + 1) / 2
+						fill(s.mask, &s.mbox, last.y+(i+j)*up, xa+in, xb-in, v)
+					}
+				}
+				last, has = now, true
 			}
 		}
 		// on the wall
@@ -1106,6 +1125,8 @@ func (s *Stage) Fog(dens func(x, y int) int, col uint32, top int) {
 					continue
 				}
 				r, g, b := s.LightAt(x, y)
+				m := (r + g + b) / 3 // it takes the brightness of the light, but only half of its colour
+				r, g, b = (r+m)>>1, (g+m)>>1, (b+m)>>1
 				q := uint32(min(250, 16+cr*r*5>>10)) | uint32(min(250, 16+cg*g*5>>10))<<8 | uint32(min(250, 18+cb*b*5>>10))<<16
 				for k := range 2 {
 					o := s.F.P[(2*y+k)*W+2*x : (2*y+k)*W+2*x+2]

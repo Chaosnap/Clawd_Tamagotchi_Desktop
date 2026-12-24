@@ -436,10 +436,18 @@ func (w *World) farmMinutes(n int) {
 	if !w.Clock.Own {
 		grow = n * 3 // his real days are long enough
 	}
-	wet := w.wetNow()
+	wet, air := w.wetNow(), w.airTo
 	for _, p := range w.Plots {
-		if wet && p.In == "land" {
-			p.Wet = max(p.Wet, 1500)
+		n, grow := n, grow
+		if p.In == "land" {
+			if wet {
+				p.Wet = max(p.Wet, 1500)
+			} else if air.Temp > 29 { // the heat drinks from the beds, too
+				n = n * 3 / 2
+			}
+			if c := Crops[p.Crop]; c != nil && air.Temp < 3 && !strings.Contains(c.Seasons, "3") {
+				grow /= 2
+			}
 		}
 		if p.Crop == "" || p.Dead {
 			p.Wet = max(0, p.Wet-n)

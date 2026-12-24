@@ -370,6 +370,32 @@ func (w *World) minutes(n int, long bool) {
 	}
 	w.farmMinutes(n)
 	w.petMinutes(n)
+	w.skyMinutes(long)
+}
+
+// skyMinutes: what happens when there is something to be seen in the sky.
+func (w *World) skyMinutes(long bool) {
+	a := &w.airTo
+	once := func(k string, on bool, icon string, t Tx, diary Tx) bool {
+		if !on || w.Daily[k] > 0 {
+			return false
+		}
+		w.Daily[k] = 1
+		w.stat(k)
+		if !long {
+			w.g.Toast(icon, t.String())
+			w.feel(0, 0, 50)
+		}
+		if w.Count[k] == 1 {
+			w.note(diary, "")
+		}
+		return true
+	}
+	if once("bow", a.Bow > 150, "rainbow", T("A rainbow! Its end must be somewhere out there.", "有彩虹！尽头应该就在外面某个地方。"), T("There was a rainbow. I looked for the end. It is a real place.", "出了彩虹。我去找了尽头，是个真的地方。")) {
+		w.strew(w.rnd, func(k uint8) bool { return k == grass || k == meadow }, 70, 50, 260, 138, 1, []string{"rainbow"})
+	}
+	once("aurora", a.Aurora > 110, "", T("Northern lights are out. Look up from the peak.", "极光出来了，去山顶看吧。"), T("The sky was green and moved like water. Nobody complained.", "天是绿的，像水一样在动。没有人投诉。"))
+	once("meteor", a.Meteor > 160, "", T("Shooting stars tonight. Wishes are free.", "今晚有流星。许愿不收费。"), T("Stars fell. I made a wish and wrote a test for it.", "星星掉下来了。我许了愿，还给它写了个测试。"))
 }
 
 // dawn begins a day.

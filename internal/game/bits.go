@@ -121,7 +121,7 @@ func (w *World) bringBit(seen bool) {
 	}
 	sum := 0
 	fit := func(b *Bug) bool {
-		return strings.IndexByte(b.Where, hab) >= 0 && awake(b.Seasons, b.From, b.To, s, min) && (!w.wetNow() || b.Fly == 'c')
+		return strings.IndexByte(b.Where, hab) >= 0 && awake(b.Seasons, b.From, b.To, s, min) && (!w.wetNow() && w.air.Wind < 190 || b.Fly == 'c')
 	}
 	odds := func(b *Bug) int {
 		n := rareOdds[b.Rare]
@@ -447,25 +447,50 @@ func (w *World) sprinkleDrops() {
 	s := int(w.season())
 	forestThings := [4][]string{{"mushroom_brown", "bamboo", "herb", "clover", "bamboo", "herb"}, {"mushroom", "herb", "berry", "berry", "mushroom_brown", "feather"}, {"mushroom", "mushroom_brown", "acorn", "chestnut", "chestnut", "mapleleaf"}, {"pinecone", "pinecone", "acorn", "feather", "mushroom_brown", "herb"}}[s]
 	beachThings := []string{"shell_fan", "shell_fan", "shell_spiral", "shell_moon", "seaweed", "clam", "clam", "conch", "coral", "wood"}
-	g := w.land.G
 	put := func(want func(k uint8) bool, x0, y0, x1, y1, n int, l []string) {
-		for tries := 0; n > 0 && tries < 400; tries++ {
-			x, y := r.In(x0, x1), r.In(y0, y1)
-			if !want(g.At(x, y)) || !w.land.Free(x*T8+4, y*T8+4, 14) {
-				continue
-			}
-			w.Drops = append(w.Drops, Drop{ID: One(r, l), Place: "land", X: x*T8 + r.N(8), Y: y*T8 + r.N(8)})
-			n--
-		}
+		w.strew(r, want, x0, y0, x1, y1, n, l)
 	}
-	put(func(k uint8) bool { return k == forest }, 8, 42, 102, 106, 9, forestThings)
-	put(func(k uint8) bool { return k == forest }, 8, 42, 102, 106, 1, []string{"mushroom_glow", "clover", "feather", "sapling"})
-	put(func(k uint8) bool { return k == sand }, 20, 142, 260, 166, 9, beachThings)
+	woods := func(k uint8) bool { return k == forest }
+	shore := func(k uint8) bool { return k == sand }
+	fields := func(k uint8) bool { return k == grass || k == meadow }
+	put(woods, 8, 42, 102, 106, 9, forestThings)
+	put(woods, 8, 42, 102, 106, 1, []string{"mushroom_glow", "clover", "feather", "sapling"})
+	put(shore, 20, 142, 260, 166, 9, beachThings)
 	if r.P(35) {
-		put(func(k uint8) bool { return k == sand }, 60, 146, 220, 166, 1, []string{"bottle", "pearl", "bottle"})
+		put(shore, 60, 146, 220, 166, 1, []string{"bottle", "pearl", "bottle"})
 	}
 	put(func(k uint8) bool { return k == rocky }, 100, 3, 200, 24, 4, []string{"stone", "stone", "quartz", "coal", "copper", "geode"})
-	put(func(k uint8) bool { return k == grass || k == meadow }, 60, 50, 270, 140, 3, [][]string{{"herb", "clover", "feather"}, {"herb", "feather", "berry"}, {"mapleleaf", "acorn", "feather"}, {"feather", "pinecone", "wood"}}[s])
+	put(fields, 60, 50, 270, 140, 3, [][]string{{"herb", "clover", "feather"}, {"herb", "feather", "berry"}, {"mapleleaf", "acorn", "feather"}, {"feather", "pinecone", "wood"}}[s])
+	// and what the weather of yesterday has left behind
+	d := w.Clock.Day() - 1
+	was := planOf(w.Seed, d, w.seasonOf(d))
+	switch was.W {
+	case Storm:
+		put(shore, 20, 142, 260, 166, 6, []string{"wood", "seaweed", "bottle", "conch", "amber", "shell_moon"})
+		put(shore, 40, 142, 240, 162, 1, []string{"thunderglass"})
+		put(woods, 8, 42, 102, 106, 4, []string{"wood", "wood", "feather"})
+	case Rain:
+		put(woods, 8, 42, 102, 106, 6, []string{"mushroom", "mushroom_brown", "mushroom_brown", "herb"})
+	case Windy:
+		put(fields, 40, 50, 270, 140, 6, []string{"feather", "wood", []string{"cherry", "peach", "apple", "pinecone"}[s], "feather"})
+	case Snow:
+		put(fields, 60, 50, 270, 140, 4, []string{"icecrystal"})
+	}
+	if was.Stars > 0 && was.W != Rain && was.W != Storm && was.W != Snow {
+		put(fields, 60, 50, 270, 140, 1, []string{"starstone"})
+	}
+}
+
+// strew lays n things on the ground of the land, between two tiles, where want likes it.
+func (w *World) strew(r *Rand, want func(k uint8) bool, x0, y0, x1, y1, n int, l []string) {
+	for tries := 0; n > 0 && tries < 400; tries++ {
+		x, y := r.In(x0, x1), r.In(y0, y1)
+		if !want(w.land.G.At(x, y)) || !w.land.Free(x*T8+4, y*T8+4, 14) {
+			continue
+		}
+		w.Drops = append(w.Drops, Drop{ID: One(r, l), Place: "land", X: x*T8 + r.N(8), Y: y*T8 + r.N(8)})
+		n--
+	}
 }
 
 // pickUp takes something from the ground.
