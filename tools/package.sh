@@ -1,5 +1,5 @@
 #!/bin/bash
-# Builds one package into dist/ and opens the program once in a real window. Meant for GitHub Actions:
+# Builds one package into dist/ and goes through the program in a real window. Meant for GitHub Actions:
 #   tools/package.sh mac|windows|linux-x64|linux-arm64
 cd "$(dirname "$0")/.." || exit 1
 what=$1 version=$(cat VERSION) name="Clawd Tamagotchi"
@@ -7,15 +7,26 @@ mkdir -p dist log build
 [ -f go.sum ] || go mod tidy
 flags="-s -w -X github.com/Chaosnap/Clawd_Tamagotchi_Desktop/internal/game.Version=$version"
 
-# look: open the window, wait a little, keep a picture
-look() {
-  local out="$PWD/log/$what-$1.png"; shift # whole paths: a program inside an .app starts somewhere else
-  "$@" -shot "$out" -ticks 300 -dir "$PWD/build/home" > log/look.txt 2>&1 &
-  local pid=$!
-  for _ in $(seq 1 60); do kill -0 $pid 2>/dev/null || break; sleep 1; done
-  kill $pid 2>/dev/null && echo "the window did not close by itself"
-  sort log/look.txt | sed 's/^[-0-9: .]* clawd\[[0-9:]*\] //' | uniq -c | sort -rn | head -20; rm -f log/look.txt
-  [ -s "$out" ] && echo "window seen" || echo "no picture of the window"
+# home: from now on the programs find an empty home, with a space and Chinese letters in its name as many have
+home() {
+  export HOME="$PWD/build/小克 home"; mkdir -p "$HOME"; unset XDG_CONFIG_HOME
+  [ "$what" = windows ] && APPDATA=$(cygpath -w "$HOME") && export APPDATA
+}
+
+# tour: the program goes through itself like somebody who has just got it, and once more to find the world again (cmd/clawd/tour.go)
+tour() {
+  local n pid
+  for n in 1 2; do
+    "$@" -tour "$PWD/log/$what" > log/tour.txt 2>&1 & # whole paths: a program inside an .app starts somewhere else
+    pid=$!
+    for _ in $(seq 1 120); do kill -0 $pid 2>/dev/null || break; sleep 1; done
+    kill $pid 2>/dev/null && echo "PROBLEM the window did not close by itself"
+    sed -E 's/^[-0-9: .]+ clawd\[[0-9:]*\] //' log/tour.txt | awk '{ if (!n[$0]++) l[++k] = $0 } END { for (i = 1; i <= k; i++) print l[i] (n[l[i]] > 1 ? "   (" n[l[i]] " times)" : "") }' | head -40
+    grep -q '^sound:' log/tour.txt || echo "PROBLEM tour $n did not come to its end"
+    grep '^left ' log/tour.txt >> build/worlds.txt
+  done
+  [ "$(sort -u build/worlds.txt | wc -l)" -eq 1 ] || echo "PROBLEM another world came back"
+  rm -f log/tour.txt
 }
 
 # listen (Linux): a sound server without a loudspeaker, and what arrives there
@@ -23,10 +34,12 @@ listen() {
   pulseaudio --start --exit-idle-time=-1 || return
   for _ in 1 2 3 4 5 6 7 8; do pactl info > /dev/null 2>&1 && break; sleep .5; done
   pactl info | grep -E "Server Name|Default Sink"
-  timeout 60 parec --raw --format=s16le --rate=48000 --channels=2 --latency-msec=50 -d @DEFAULT_MONITOR@ > build/heard.raw 2> /dev/null &
+  parec --raw --format=s16le --rate=48000 --channels=2 --latency-msec=50 -d @DEFAULT_MONITOR@ > build/heard.raw 2> /dev/null &
+  listener=$!
 }
 
 heard() {
+  kill "$listener"
   python3 -c "
 import array
 b = open('build/heard.raw', 'rb').read(); a = array.array('h', b[:len(b) // 4 * 4])
@@ -62,7 +75,7 @@ pack() {
     mv "$app" "build/mac/$name/" && cp tools/pack/README-mac.txt "build/mac/$name/先看我 READ ME.txt"
     ditto -c -k --keepParent "build/mac/$name" dist/Clawd_Tamagotchi_mac.zip
     set +e; system_profiler SPAudioDataType | grep -v '^$' | head -20
-    look window "build/mac/$name/$name.app/Contents/MacOS/clawd"
+    home; tour "build/mac/$name/$name.app/Contents/MacOS/clawd"
     ;;
   windows)
     (cd cmd/clawd && go run github.com/tc-hib/go-winres@v0.3.3 simply --arch amd64,arm64 --icon ../../assets/icon/icon.ico --manifest gui --file-version "$version.0" --product-version "$version.0" --product-name "$name" --file-description "$name" --original-filename "$name.exe" --copyright "Unofficial fan work. Clawd belongs to Anthropic. Art and sound (c) 2026 Chaosnap")
@@ -73,7 +86,7 @@ pack() {
       (cd build/$a && 7z a -bso0 -tzip "../../dist/Clawd_Tamagotchi_windows_$([ $a = amd64 ] && echo x64 || echo arm64).zip" "$name")
     done
     set +e; powershell -NoProfile -Command "Get-Service Audiosrv | Format-List Name,Status; Get-CimInstance Win32_SoundDevice | Format-List Name,Status" | grep -v '^\s*$'
-    look window "build/amd64/$name/$name.exe"
+    home; tour "build/amd64/$name/$name.exe"
     ;;
   linux-*)
     d=build/clawd-tamagotchi; mkdir -p $d
@@ -81,7 +94,9 @@ pack() {
     cp -r build/licenses NOTICE.md LICENSE-ASSETS.md tools/pack/clawd-tamagotchi.desktop tools/pack/install.sh $d/
     cp assets/icon/icon256.png $d/clawd-tamagotchi.png && cp tools/pack/README-linux.txt $d/README.txt
     tar -C build -czf "dist/Clawd_Tamagotchi_${what/-/_}.tar.gz" clawd-tamagotchi
-    set +e; listen; look window xvfb-run -a -s "-screen 0 1600x1000x24" $d/clawd; heard
+    set +e; home; listen
+    tour xvfb-run -a -s "-screen 0 1600x1000x24" bash -c 'openbox > /dev/null 2>&1 & sleep 1; "$0" "$@"' $d/clawd
+    heard
     ;;
   esac
   ls -la dist
@@ -91,6 +106,7 @@ t0=$(date +%s)
 (pack) > "log/$what.txt" 2>&1 # not inside an "if": there "set -e" would do nothing
 [ $? = 0 ] && r="ok  " || r=FAIL
 ls dist/* > /dev/null 2>&1 || r=FAIL
-printf '%s %-12s %4d s  %s\n' "$r" "$what" $(($(date +%s) - t0)) "$(grep -E 'window seen|no picture|did not close|ticks and|sound:' "log/$what.txt" | tr '\n' ' ')" > "log/$what.sum"
+grep -q '^PROBLEM' "log/$what.txt" && r=FAIL
+printf '%s %-12s %4d s  %s\n' "$r" "$what" $(($(date +%s) - t0)) "$(grep -E '^PROBLEM|sound:' "log/$what.txt" | tr '\n' ' ')" > "log/$what.sum"
 cat "log/$what.txt" "log/$what.sum"
 [ "$r" != FAIL ]

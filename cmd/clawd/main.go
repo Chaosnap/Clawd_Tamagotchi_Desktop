@@ -45,22 +45,22 @@ type window struct {
 	grace int           // ticks in which the system may still be changing to full screen
 	drawn int           // the tick whose picture is on the graphics card
 
-	shot  string // for tests: write a picture of the window to this file after so many ticks, and stop
-	ticks int
-	done  bool
+	tour *tour // the check of a package, otherwise nil
 }
 
 func main() {
 	f := flag.NewFlagSet("clawd", flag.ContinueOnError) // some systems start programs with words of their own
 	f.SetOutput(io.Discard)
-	shot := f.String("shot", "", "write a picture of the window to this file and stop")
-	ticks := f.Int("ticks", 240, "with -shot: after so many ticks")
 	dir := f.String("dir", "", "folder for worlds and settings")
+	to := f.String("tour", "", "check the program: go through it alone and write pictures of the window to files that begin with this")
 	_ = f.Parse(os.Args[1:])
 
 	files := openFolder(*dir)
-	snd := newSpeaker(*shot != "")
-	w := &window{files: files, snd: snd, fresh: true, shot: *shot, ticks: *ticks, bytes: make([]byte, picW*picH*4)}
+	snd := newSpeaker(*to != "")
+	w := &window{files: files, snd: snd, fresh: true, bytes: make([]byte, picW*picH*4)}
+	if *to != "" {
+		w.tour = newTour(*to, files)
+	}
 	w.g = game.New(files, snd, now())
 
 	ebiten.SetWindowTitle(title)
@@ -74,6 +74,9 @@ func main() {
 	w.dress()
 	err := ebiten.RunGameWithOptions(w, &ebiten.RunGameOptions{X11ClassName: "clawd-tamagotchi", X11InstanceName: "clawd-tamagotchi"})
 	files.busy.Wait()
+	if w.tour != nil {
+		w.tour.end(w)
+	}
 	if err != nil && !errors.Is(err, ebiten.Termination) {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
@@ -100,20 +103,21 @@ func (w *window) Update() (err error) {
 			err = fmt.Errorf("%v", r)
 		}
 	}()
-	if w.done {
-		return ebiten.Termination
-	}
 	w.shortcuts()
 	w.g.Rest = 0
 	switch {
-	case w.shot != "":
+	case w.tour != nil:
 	case ebiten.IsWindowMinimized():
 		w.g.Rest = 60
 	case !ebiten.IsFocused():
 		w.g.Rest = 3
 	}
-	w.snd.Hush(w.g.Set.Hush && !ebiten.IsFocused() && w.shot == "")
-	w.g.Tick(w.input())
+	w.snd.Hush(w.g.Set.Hush && !ebiten.IsFocused() && w.tour == nil)
+	in := w.input()
+	if w.tour != nil {
+		w.tour.step(w, in)
+	}
+	w.g.Tick(in)
 	if ebiten.IsWindowBeingClosed() {
 		w.g.Leave()
 	}
@@ -187,29 +191,8 @@ func (w *window) Draw(screen *ebiten.Image) {
 	}
 	o.GeoM.Translate(w.x, w.y)
 	screen.DrawImage(src, o)
-	if w.shot != "" && w.g.T >= w.ticks && !w.done {
-		w.picture(screen)
-		w.done = true
-	}
-}
-
-// picture writes down what the window shows.
-func (w *window) picture(screen *ebiten.Image) {
-	b := screen.Bounds()
-	m := image.NewRGBA(b)
-	screen.ReadPixels(m.Pix)
-	f, err := os.Create(w.shot)
-	if err != nil {
-		fmt.Fprintln(os.Stderr, err)
-		return
-	}
-	defer f.Close()
-	if err := png.Encode(f, m); err != nil {
-		fmt.Fprintln(os.Stderr, err)
-	}
-	fmt.Printf("window %dx%d, picture %.2f times as large at %.0f,%.0f, %.1f ticks and %.1f pictures a second\n", b.Dx(), b.Dy(), w.k, w.x, w.y, ebiten.ActualTPS(), ebiten.ActualFPS())
-	if w.snd.ear != nil {
-		fmt.Println(w.snd.ear)
+	if w.tour != nil {
+		w.tour.drawn(w, screen)
 	}
 }
 

@@ -20,7 +20,7 @@ if [ "$files" -eq 5 ]; then
     else
       gh release create nightly got/dist/* --prerelease --verify-tag --title "预览版 Preview $version (${GITHUB_SHA:0:7})" --notes-file "$notes"
     fi && echo "release nightly renewed" || echo "FAIL: release nightly"
-    case $version in 0.*) ;; *)
+    grep -q FAIL build-report/summary.txt || case $version in 0.*) ;; *) # a real release only if nothing is wrong with any package
       gh release view "v$version" > /dev/null 2>&1 || { gh release create "v$version" got/dist/* --latest --target "$GITHUB_SHA" --title "Clawd Tamagotchi $version" --notes-file "$final" && echo "release v$version made" || echo "FAIL: release v$version"; } ;;
     esac
   } > build-report/release.txt 2>&1

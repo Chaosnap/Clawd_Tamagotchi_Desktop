@@ -355,6 +355,17 @@ func (g *Game) toTitle() {
 // Leave is called when the window is closed: everything is saved.
 func (g *Game) Leave() { g.leaveGame() }
 
+// Where tells where he stands and whether he can be steered, for the check of a package (cmd/clawd/tour.go).
+func (g *Game) Where() (place string, x, y int, free bool) {
+	w := g.W
+	if w == nil {
+		return
+	}
+	_, ok := g.Top().(*play)
+	x, y = w.hero.Px()
+	return w.here.ID, x, y, ok && g.wipe == nil && g.dive == nil && w.talk == nil && !w.hero.busy()
+}
+
 // Typing tells whether the keys write a text at the moment.
 func (g *Game) Typing() bool { return g.ui.field != "" }
 

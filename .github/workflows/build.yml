@@ -1,4 +1,4 @@
-# Builds the game for macOS, Windows and Linux, opens each once in a real window, and puts the packages into a release:
+# Builds the game for macOS, Windows and Linux, goes through each in a real window, and puts the packages into a release:
 # every push renews the preview "nightly"; when the file VERSION holds 1.0.0 or more and that release does not exist yet, it is made, too.
 name: build
 
@@ -37,7 +37,7 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq libasound2-dev libgl1-mesa-dev libxcursor-dev libxi-dev libxinerama-dev libxrandr-dev libxxf86vm-dev libgl1-mesa-dri xvfb pulseaudio pulseaudio-utils libasound2-plugins
+          sudo apt-get install -y -qq libasound2-dev libgl1-mesa-dev libxcursor-dev libxi-dev libxinerama-dev libxrandr-dev libxxf86vm-dev libgl1-mesa-dri xvfb pulseaudio pulseaudio-utils libasound2-plugins openbox
       - name: Build, look, pack
         shell: bash
         run: bash tools/package.sh ${{ matrix.name }}
