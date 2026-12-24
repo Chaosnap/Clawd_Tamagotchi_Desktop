@@ -34,6 +34,4 @@ func (w *World) playGame(id string) {}
 
 func drawPainting(v *View, t *Thing) {}
 
-func (p *computer) arrange(g *Game, w *World, x, y, wd, ht int) {}
-
 func (w *World) intro() {}

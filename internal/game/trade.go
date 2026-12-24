@@ -114,7 +114,7 @@ func (q *crate) Run(g *Game, on bool) {
 	}
 	g.dim(kx+capWidth(g.keyName(KMenu))+6, by+31, pick("Close", "关上"))
 	u.end()
-	if on && (g.In.Press(KB) || g.In.Press(KMenu)) {
+	if on && g.In.Press(KB) {
 		g.Pop()
 		g.Sound("back")
 	}
@@ -291,7 +291,7 @@ func (q *notice) Run(g *Game, on bool) {
 		g.Pop()
 	}
 	u.end()
-	if on && (g.In.Press(KB) || g.In.Press(KMenu)) {
+	if on && g.In.Press(KB) {
 		g.Pop()
 		g.Sound("back")
 	}
@@ -578,7 +578,7 @@ func (q *craft) Run(g *Game, on bool) {
 		}
 		return
 	}
-	if on && (g.In.Press(KB) || g.In.Press(KMenu)) {
+	if on && g.In.Press(KB) {
 		g.Pop()
 		g.Sound("back")
 	}

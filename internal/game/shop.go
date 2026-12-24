@@ -607,6 +607,9 @@ func (w *World) deliver(id string, n, q int) {
 func (w *World) rebuildHome() {
 	old := w.places["home"]
 	p := w.buildHome()
+	if old != nil {
+		p.House.pic, p.House.key = old.House.pic, old.House.key
+	}
 	w.places["home"] = p
 	if w.here == old {
 		w.here = p

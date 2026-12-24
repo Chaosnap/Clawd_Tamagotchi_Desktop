@@ -55,6 +55,59 @@ func ShopCards() (l []Postcard) {
 	l = append(l, g.snap("977_shop_english"))
 	SetEnglish(false)
 	g.Set.English = false
+	// furnishing
+	for i := range homePlan {
+		w.fillFlag("room:" + homePlan[i].ID)
+	}
+	w.rebuildHome()
+	for i, f := range furnitureOrder {
+		if i%3 == 0 {
+			w.Store[f.ID] = 1 + i%4/3
+		}
+	}
+	for i, s := range wallStyles {
+		if i%2 == 0 {
+			w.Flags["wall:"+s.ID] = 1
+		}
+	}
+	w.goTo("home", 120, 222, 0)
+	furnish := func(room string) *decor {
+		g.Swap(&play{})
+		g.wait(2)
+		g.toasts = nil
+		d := newDecor(g, room).(*decor)
+		g.Push(d)
+		g.wait(24)
+		return d
+	}
+	d := furnish("living")
+	g.press(KRight)
+	g.wait(20)
+	l = append(l, g.snap("983_decor_living"))
+	g.press(KA)
+	for range 30 {
+		g.Tick(&Input{Now: g.In.Now, MX: -1, MY: -1, Held: 1 << KRight})
+	}
+	l = append(l, g.snap("984_decor_carry"))
+	d = furnish("bedroom")
+	d.tab = 3
+	g.press(KBag)
+	g.wait(20)
+	l = append(l, g.snap("985_decor_drawer"))
+	d.tab = 7
+	g.wait(2)
+	g.press(KRight)
+	g.press(KRight)
+	g.press(KRight)
+	g.wait(10)
+	l = append(l, g.snap("986_decor_wallpaper"))
+	g.Swap(&play{})
+	g.wait(2)
+	g.Push(newComputer(g, "arrange"))
+	g.wait(20)
+	g.press(KRight)
+	g.wait(10)
+	l = append(l, g.snap("987_decor_house"))
 	for _, id := range []string{"shop", "tailor", "teahouse"} {
 		g.Swap(&play{})
 		at := w.places[id].Spots["folk"]
