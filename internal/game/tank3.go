@@ -460,10 +460,10 @@ do water 60,42 86,50 1 32
 do wait 1100
 = 2|Salt from the sea|晒盐|There is salt in the sea. Somewhere.|海里有盐。反正就在里面。
 cup wall 70,104 100,40 4
-fill brine 74,124 92,16
+fill brine 74,132 92,8
 kit oil 420 fire 80
-want have salt 30 74,104 92,36
-hold 10
+want have salt 20 74,104 92,36
+hold 5
 best 400 460
 do oil 80,112 160,112 1 36
 do wait 40
@@ -475,14 +475,14 @@ wall 132,112 68,32
 wall 108,130 24,14
 kit earth 400 water 200 fire 200
 want have wall 200 108,112 24,18
-best 600 720
+best 700 840
 do earth 111,104 129,104 1 14
 do earth 129,104 111,104 1 14
 do wait 60
-do water 112,104 128,104 1 9
-do wait 500
+do water 112,104 128,104 1 13
+do wait 700
 do fire 110,-1 130,-1 1 14
-do wait 60
+do wait 200
 do fire 130,-1 110,-1 1 14
 do wait 400
 = 3|Over the wall|翻过墙去|The battery is on this side. The lamp is on that one.|电池在这边，灯在那边。
@@ -637,13 +637,13 @@ do wait 300
 do crumbs 136,138 104,138 0 8
 do wait 2400
 = 4|Up to the moon|够到月亮|A vine goes where the water is. The moon is up there.|藤往有水的地方长。月亮在上面。
-pic z_moon 120,36
+pic z_moon 120,40
 cup wall 104,120 34,24 4
 fill earth 108,130 26,10
 drop seed 116,129 2 8
 kit water 900
-want have plant 3 96,20 48,26
-best 700 840
+want have plant 3 96,24 48,30
+best 800 900
 do water 120,112 120,112 1 8
 do wait 300
 do water 114,84 126,84 1 9
@@ -657,6 +657,8 @@ do wait 200
 do water 114,42 126,42 1 9
 do wait 200
 do water 126,38 114,38 1 9
+do wait 300
+do water 114,38 126,38 1 9
 do wait 300
 = 4|Coffee for the roses|玫瑰的早餐|They will not open before their first coffee.|不喝上第一口咖啡，谁也不肯开。
 line plant 60,143 54,96 0
@@ -761,7 +763,7 @@ lamp 170,70
 kit water 900
 want lit 1
 hold 60
-best 640 780
+best 700 840
 do water 68,73 168,73 2 26
 do wait 400
 = 5|And then …|然后就……|Everything is ready. Nearly everything. Then one spark.|都准备好了。差不多都准备好了。然后，一个火花。

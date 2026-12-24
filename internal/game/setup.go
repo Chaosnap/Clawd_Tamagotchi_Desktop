@@ -24,5 +24,6 @@ func init() {
 	setTank()
 	setTrials()
 	setTankScenes()
+	setDarts()
 	setGames()
 }

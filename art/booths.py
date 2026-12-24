@@ -99,6 +99,24 @@ def _(c):
     c.rect(110, 173, 100, 2, wood[7])
 
 
+@new("doors", 126, 130, at=(63, 0))
+def _(c):  # the cabinet is shut for the balloons
+    c.rect(0, 0, 126, 130, wood[4])
+    for x in (0, 64):
+        c.rect(x, 0, 62, 130, wood[3]).rect(x + 5, 6, 52, 118, wood[2]).rect(x + 8, 9, 46, 112, wood[3])
+        c.rect(x + 8, 9, 46, 1, wood[1]).rect(x + 8, 9, 1, 112, wood[1])
+        for y in (24, 58, 92):
+            c.rect(x + 9, y, 45, 1, wood[2])
+    c.rect(62, 0, 2, 130, wood[1])
+    for y in (14, 108):
+        c.rect(0, y, 5, 8, gold[2]).rect(121, y, 5, 8, gold[2])
+    # he himself, let into the wood
+    for x, y, w, h in ((-24, 0, 48, 28), (-32, 10, 8, 8), (24, 10, 8, 8), (-20, 28, 4, 10), (-10, 28, 4, 10), (6, 28, 4, 10), (16, 28, 4, 10)):
+        c.rect(63 + x, 44 + y, w, h, wood[5])
+    c.rect(63 - 14, 52, 4, 8, wood[2]).rect(63 + 10, 52, 4, 8, wood[2]).rect(62, 40, 2, 46, wood[1])
+    c.rect(56, 92, 4, 12, gold[4]).rect(66, 92, 4, 12, gold[4])
+
+
 @new("lampbar", 60, 12, at=(30, 0), light=[[-20, 9, 60, 3, 150], [0, 9, 70, 3, 170], [20, 9, 60, 3, 150]])
 def _(c):
     c.rect(0, 3, 60, 4, gold[2]).rect(0, 3, 60, 1, gold[4]).rect(28, 0, 4, 3, gold[1])
@@ -150,14 +168,14 @@ bbbbbbbbbbbbbbbbbbbbbbbbb
 
 
 rows("bug", """
-g...g
-.jjj.
-jjjjj
-.jjj.""", """
-.g.g.
-.jjj.
-jjjjj
-.jjj.""", tpf=5)
+6...6
+.222.
+22222
+.222.""", """
+.6.6.
+.222.
+22222
+.222.""", tpf=5)
 rows("sock", """
 22......
 2.......

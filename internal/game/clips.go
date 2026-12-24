@@ -207,6 +207,9 @@ potion: 14 r=mouth tool=t_flask eyes=squeeze fy-1 ~sip | 30 | 20 tool= r=side ey
 push*: 8 h=front bx3 tilt1 l=s1 eyes=squeeze | 8 l=w0 sign=sweat ~scrape
 pull*: 8 h=reach bx-3 tilt-1 l=s2 eyes=squeeze | 8 l=w2 ~scrape
 throw: 12 r=high tilt-1 eyes=side | 6 r=point tilt1 ~swish | 14 | 6 0
+dartaim*: 60 r=point2 tool=t_dart eyes=side fx2 | 60 by1
+dartpull*: 14 > r=high tool=t_dart eyes=wink fx2 bx-1 tilt-1 | 26 by1
+dartthrow: 5 r=point eyes=wide fx2 bx2 tilt1 | 20 | 9 0
 wind*: 10 r=reach eyes=side ~tick | 10 r=point | 10 r=swing2 | 10 r=hold
 build*: 12 r=swing tool=t_hammer ta-30 eyes=half | 5 r=stir1 ta40 ~hammer | 10 | 30 r=chin tool= eyes=side
 wrap*: 10 h=clap0 eyes=half fy1 ~paper | 10 h=belly | 10 h=clap | 10 r=stir1

@@ -838,7 +838,7 @@ func (m *tanking) finish() {
 		return
 	}
 	s := pick("Found out: ", "新发现 ") + num(m.found) + pick(". Worked: ", " 条，实验成功 ") + num(m.solved) + pick(". The tank is still in one piece.", " 次。缸还是完整的。")
-	v := w.reckon(m.info, w.Best["tank"], 0, m.bag, s, func() { m.Choose("play") })
+	v := w.reckon(m.info, w.Best["tank"], 0, append(m.bag, w.tokens(m.solved*3+m.found)...), s, func() { m.Choose("play") })
 	v.coins, v.was = v.coins+m.earned, m.before
 	v.menu = func() { m.g.front(m.info, m) }
 }

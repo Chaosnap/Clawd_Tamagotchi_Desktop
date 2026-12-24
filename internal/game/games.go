@@ -18,7 +18,9 @@ type gameInfo struct {
 	Rivals []rival
 	Help   []Tx
 	New    func(g *Game) Screen
-	Mouth  bool // one goes in through a hole in the rock and not through a screen
+	Mouth  bool   // one goes in through a hole in the rock and not through a screen
+	At     string // what one plays on, if it is not one of the machines with a screen
+	Glass  [4]int // the part of it that becomes the game: x and y from its foot; width and height on the canvas
 }
 
 var games []*gameInfo
@@ -61,6 +63,14 @@ func setGames() {
 				T("The experiments want something. The less he uses, the more stars.", "实验有要求。用得越省，星星越多。"),
 				T("{o}M{}: he jumps in himself.", "{o}M{}：他自己跳进去。")},
 			New: newTanking},
+		{ID: "darts", Name: T("Darts", "飞镖"), Unit: func(n int) string { return num(n) + pick(" with three", " 分") }, Medals: [3]int{60, 100, 140}, At: "darts", Glass: dartGlass,
+			Rivals: []rival{{"hoot", 140}, {"bolt", 121}, {"kernel", 85}, {"otto", 60}, {"pip", 45}, {"moss", 26}, {"null", 0}},
+			Help: []Tx{T("Both begin with the same number. Whoever comes to exactly 0 first has won.", "两边从同一个数开始往下减，谁先正好减到 0，谁赢。"),
+				T("{o}Hold{} E or the left button: the ring grows small and large again. {o}Let go{} when it is small.", "{o}按住{} E 或左键，圆圈会一缩一放。圈最小的时候{o}松手{}。"),
+				T("{o}C{} or the right button holds his breath. The claw sways less, for a while.", "{o}C{} 或右键屏住呼吸，钳子会稳一阵子。"),
+				T("The outer ring counts twice, the inner one three times, the middle 50.", "外圈算双倍，里面那圈算三倍，正中间 50 分。"),
+				T("Everybody throws in a way of their own. So does he.", "每个对手都有自己的扔法。他也一样。")},
+			New: newDarting},
 	}
 }
 
@@ -100,7 +110,7 @@ func (w *World) playGame(id string) {
 		return
 	}
 	w.day("play:" + id)
-	d := &dive{n: 72, crt: !i.Mouth, old: make([]uint32, W*H), now: make([]uint32, W*H)}
+	d := &dive{n: 72, crt: !i.Mouth && i.At == "", old: make([]uint32, W*H), now: make([]uint32, W*H)}
 	if !g.Blind {
 		w.paint(g.C)
 		copy(d.old, g.C.P)
@@ -116,7 +126,9 @@ func (w *World) playGame(id string) {
 }
 
 func (g *Game) mouthOf(i *gameInfo) [4]int {
-	if !i.Mouth {
+	if i.At != "" {
+		return g.glassOf(i.At, i.Glass)
+	} else if !i.Mouth {
 		return g.cabinet()
 	}
 	for _, t := range g.W.land.Things {
@@ -129,7 +141,7 @@ func (g *Game) mouthOf(i *gameInfo) [4]int {
 
 // quitGame goes back to where he was.
 func (g *Game) quitGame(i *gameInfo) {
-	d := &dive{n: 64, crt: !i.Mouth, back: true, old: make([]uint32, W*H), now: make([]uint32, W*H)}
+	d := &dive{n: 64, crt: !i.Mouth && i.At == "", back: true, old: make([]uint32, W*H), now: make([]uint32, W*H)}
 	copy(d.old, g.C.P)
 	for len(g.stack) > 1 { // the game, and whatever lies on it
 		if _, ok := g.Top().(*play); ok {
@@ -307,6 +319,16 @@ func (i *gameInfo) help() (l []string) {
 		l = append(l, t.String())
 	}
 	return
+}
+
+// tokens: the arcade pays with money of its own, at most forty a day.
+func (w *World) tokens(n int) []Stack {
+	if n = min(n, 40-w.Daily["tickets"]); n <= 0 {
+		return nil
+	}
+	w.Daily["tickets"] += n
+	w.add("ticket", n, 0)
+	return []Stack{{"ticket", n, 0}}
 }
 
 // ---- the reckoning

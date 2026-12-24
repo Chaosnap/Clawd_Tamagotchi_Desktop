@@ -240,7 +240,7 @@ func (q *tank) grain(i int, k uint8) {
 		}
 		if q.rnd()&512 != 0 { // it holds on to what it burns
 			return
-		} else if o := q.m[i+q.dn]; (o == mtOil || o == mtBrine) && q.odds(850) {
+		} else if o := q.m[i+q.dn]; (o == mtOil || o == mtBrine || o == mtMud) && q.odds(900) {
 			return
 		}
 	case mtEmber:
@@ -299,16 +299,19 @@ func (q *tank) grain(i int, k uint8) {
 				return
 			}
 		}
-	case mtMud: // it drinks, and hands on to the earth beside it
+	case mtMud: // it drinks, and the water seeps on from mud to mud and into the earth
 		j := i + tankNear[q.rnd()>>11&7]
 		switch o := q.m[j]; {
-		case o == mtEarth && q.v[i] > 0 && q.odds(120):
+		case o == mtWater && q.v[i] < 5 && q.odds(160):
+			q.put(j, mtNone)
+			q.v[i] += 2
+		case q.v[i] == 0:
+		case o == mtEarth && q.odds(160):
 			q.v[i]--
 			q.put(j, mtMud)
-			q.v[j] = q.v[i]
-		case o == mtWater && q.v[i] == 0 && q.odds(120):
-			q.put(j, mtNone)
-			q.v[i] = 2
+		case o == mtMud && q.v[j] < q.v[i] && q.odds(500):
+			q.v[i]--
+			q.v[j]++
 		}
 	case mtSeed:
 		if q.sprout(i) {

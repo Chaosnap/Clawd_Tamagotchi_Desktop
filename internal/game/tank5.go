@@ -555,7 +555,7 @@ func (m *tanking) shelfFree() {
 	}
 	px.Text12.Text(c, tankSideX+6, 197, name, px.Crab[2], -1)
 	y := 212
-	l := px.Text10.Wrap(note, 114)
+	l := px.Text10.Wrap(note, 106)
 	for _, r := range l[:min(len(l), 3)] {
 		px.Text10.Text(c, tankSideX+6, y, r, cInk, -1)
 		y += 11
@@ -593,10 +593,10 @@ func (m *tanking) shelfTrial() {
 	px.Text12.Text(c, x+8, 32, q.Name.String(), px.Crab[2], -1)
 	y := 50
 	f, step := px.Text12, 15
-	l := f.Wrap(q.Say.String(), 108)
+	l := f.Wrap(q.Say.String(), 102)
 	if len(l) > 4 || english {
 		f, step = px.Text10, 12
-		l = f.Wrap(q.Say.String(), 108)
+		l = f.Wrap(q.Say.String(), 102)
 	}
 	for _, s := range l {
 		f.Text(c, x+8, y, s, cInk, -1)

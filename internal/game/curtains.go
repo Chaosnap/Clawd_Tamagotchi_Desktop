@@ -171,13 +171,16 @@ func (g *Game) doorway(house string) [2]int {
 }
 
 // cabinet is the glass of the arcade machine nearest to the middle of the picture.
-func (g *Game) cabinet() [4]int {
-	best, r := 1<<30, [4]int{W/2 - 40, H/2 - 36, 80, 72}
+func (g *Game) cabinet() [4]int { return g.glassOf("arcade", [4]int{-10, -41, 80, 72}) }
+
+// glassOf finds a part of the nearest thing with a use: q is its corner, seen from its foot, and its size on the canvas.
+func (g *Game) glassOf(use string, q [4]int) [4]int {
+	best, r := 1<<30, [4]int{(W - q[2]) / 2, (H - q[3]) / 2, q[2], q[3]}
 	for _, t := range g.W.here.Things {
-		if t.Use == "arcade" && !t.Hidden {
-			x, y := g.view.SX(t.X-10)*2, g.view.SY(t.Y-t.Lift-41)*2
-			if d := abs(x + 40 - W/2); d < best {
-				best, r = d, [4]int{x, y, 80, 72}
+		if t.Use == use && !t.Hidden {
+			x, y := g.view.SX(t.X+q[0])*2, g.view.SY(t.Y-t.Lift+q[1])*2
+			if d := abs(x + q[2]/2 - W/2); d < best {
+				best, r = d, [4]int{x, y, q[2], q[3]}
 			}
 		}
 	}

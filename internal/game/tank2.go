@@ -156,7 +156,7 @@ fire ice . water 300 icefire
 fire mud = wall 60 brick
 fire wood = ember 34 wood
 fire hero = = 40 ouch
-fire oil = fire 260 oilfire
+fire oil = fire 420 oilfire
 fire gas = fire 900 gasfire
 fire plant = fire 120 plantfire
 fire flower = fire 120 plantfire
@@ -245,6 +245,7 @@ steam metal water = 7 rain
 crumbs coffee . = 20 dunk
 crumbs water . = 3
 plant water grow . 160 plant
+flower water plant . 40
 plant coffee flower . 300 coffeeflower
 plant brine smoke = 6
 `

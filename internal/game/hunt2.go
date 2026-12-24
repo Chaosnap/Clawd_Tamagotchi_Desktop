@@ -114,7 +114,7 @@ func (m *hunting) finish() {
 		w.Flags["hunt:set"] = 1
 		w.give("look:shiny", 1, 0)
 	}
-	v := w.reckon(m.info, n, coins, m.bag, word, func() {
+	v := w.reckon(m.info, n, coins, append(m.bag, w.tokens(n/300)...), word, func() {
 		if rule >= 0 {
 			m.begin(uint64(w.Clock.Day())*31+5, rule)
 		} else {

@@ -635,7 +635,7 @@ func (m *wiring) finish() {
 	}
 	n, _ := w.repaired(-1)
 	word := pick("Repaired today: ", "这次修好了 ") + num(m.solvedNow) + pick(". No screws left over. Almost.", " 件。螺丝一颗没剩。差不多。")
-	v := w.reckon(m.info, n, 0, m.bag, word, func() {
+	v := w.reckon(m.info, n, 0, append(m.bag, w.tokens(m.solvedNow*3)...), word, func() {
 		if k := m.nextJob(0); k >= 0 {
 			m.Choose("play")
 		} else {

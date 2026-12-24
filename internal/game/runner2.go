@@ -147,7 +147,7 @@ func (m *running) finish() {
 	if l := len(m.done); l > 0 {
 		word = pick("Done: ", "完成了：") + m.done[l-1] + pick(".", "。")
 	}
-	v := w.reckon(m.info, n, coins, m.prizes, word, func() {
+	v := w.reckon(m.info, n, coins, append(m.prizes, w.tokens(n/150)...), word, func() {
 		if daily {
 			m.begin(m.daySeed(), true)
 		} else {
