@@ -73,7 +73,7 @@ func (p *Place) blockAll() {
 		}
 	}
 	for _, l := range h.Ladders {
-		free(l[0]-12, l[1]-8, 24, l[2]-l[1]+16)
+		free(l[0]-12, l[1], 24, l[2]-l[1]+8)
 	}
 	for i := range p.block {
 		p.block[i] = 1

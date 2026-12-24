@@ -124,7 +124,19 @@ func TestStride(t *testing.T) {
 	for _, q := range []Weather{Sunny, Rain} {
 		for _, k := range []Btn{KRight, KLeft, KDown, KUp} {
 			w.plan.W = q
-			w.goTo("land", at[0], at[1]+30, Front)
+			d := map[Btn][2]int{KRight: {1, 0}, KLeft: {-1, 0}, KDown: {0, 1}, KUp: {0, -1}}[k]
+			x, y := at[0], at[1]
+			for try := 0; ; try++ { // a point with room before him
+				x, y = w.land.Near(at[0]+try%9*16-64, at[1]+try/9*16-40, 14)
+				free := true
+				for n := range 60 {
+					free = free && w.land.Free(x+d[0]*n, y+d[1]*n, 14)
+				}
+				if free || try > 200 {
+					break
+				}
+			}
+			w.goTo("land", x, y, Front)
 			g.wait(70)
 			g.hold(6, k)
 			legs := map[[4]Leg]bool{}
@@ -211,6 +223,32 @@ func pieces(p *px.Pic) (n int) {
 		}
 	}
 	return
+}
+
+// He is never lost: whatever hides him gets thin, and comes back when he has gone on.
+func TestThin(t *testing.T) {
+	g, w := playing(t)
+	n := 0
+	for _, q := range w.land.Things {
+		p := q.S.F[0]
+		if q.Hidden || p.H < 40 || p.W < 40 || q.hides(q.X, q.Y-14) < 16 || !w.land.Free(q.X, q.Y-14, 14) {
+			continue
+		}
+		if n++; n > 12 {
+			break
+		}
+		w.goTo("land", q.X, q.Y-14, Front)
+		g.wait(70)
+		if q.Thin != thinnest {
+			t.Errorf("%s at %d,%d hides him", q.S.Name, q.X, q.Y)
+		}
+		w.goTo("land", w.land.Spots["plaza"][0], w.land.Spots["plaza"][1]+20, Front)
+		g.wait(40)
+		if q.Thin != 0 {
+			t.Errorf("%s stays thin", q.S.Name)
+		}
+	}
+	t.Log(n, "things looked at")
 }
 
 // The swing goes to and fro, never to the side, and he stays on it.

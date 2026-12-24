@@ -14,8 +14,9 @@ import (
 const (
 	hudM      = 8 // distance from the edge of the window
 	statH     = 28
-	needX     = hudM + 32 // the needs begin here
-	needW     = 52
+	faceW     = 38        // of the strip belong to his face
+	needX     = hudM + 44 // the needs begin here
+	needW     = 50
 	coinX     = needX + 3*needW
 	dayW      = 96
 	skyH      = 22
@@ -295,7 +296,7 @@ func (p *play) status(g *Game, w *World, y int) {
 	if p.hot == "coins" {
 		lit(coinX+2, wd-(coinX-hudM)-6)
 	}
-	g.iconAt("coin", coinX+12, y+14, 1, px.Opt{})
+	pixels(c, coinX+4, y+7, []string{"..aaa..", ".abbba.", "abbcbba", "abbcbbd", "abbcbbd", ".abbbd.", "..ddd.."}, map[byte]uint8{'a': px.Gold[4], 'b': px.Gold[3], 'c': px.Gold[5], 'd': px.Gold[2]})
 	px.Text12.Text(c, coinX+22, y+8, num(p.coin), cInk, -1)
 	p.portrait(g, w, y)
 }
@@ -304,20 +305,20 @@ func (p *play) status(g *Game, w *World, y int) {
 func (p *play) portrait(g *Game, w *World, y int) {
 	c, x := g.C, hudM
 	bg := px.Mix(g.view.Hour.top, g.view.Hour.mid, 128)
-	c.Box(x+4, y+2, 22, 24, bg)
-	c.Box(x+2, y+4, 24, 20, bg)
+	c.Box(x+4, y+2, faceW-4, statH-4, bg)
+	c.Box(x+2, y+4, faceW-2, statH-8, bg)
 	edge := cEdge
 	if p.hot == "face" {
 		edge = px.Crab[3]
 	}
-	c.Rect(x+26, y+2, 2, 24, edge)
-	open := c.Clip(x+2, y+2, 24, 24)
+	c.Rect(x+faceW, y+2, 2, statH-4, edge)
+	open := c.Clip(x+2, y+2, faceW-2, statH-4)
 	defer open()
 	if m := w.hero.morph; m != nil {
 		s := px.Get(morphs[m.ID].Sprite).At(g.T)
 		q := *s
 		q.AX, q.AY = s.W/2, s.H
-		c.Draw(&q, x+14, y+24, px.Opt{Map: morphs[m.ID].Map})
+		c.Draw(&q, x+20, y+24, px.Opt{Map: morphs[m.ID].Map})
 	} else {
 		pose := Pose{Side: w.hero.pose.Side / 3}
 		pose.Eyes, pose.Mouth = w.moodFace()
@@ -329,7 +330,7 @@ func (p *play) portrait(g *Game, w *World, y int) {
 			dy = 4
 		}
 		pic := g.faceDoll().Draw(&pose, &w.Wear, g.T)
-		c.Draw(pic, x+14, y+36+dy, px.Opt{W: pic.W * 2, H: pic.H * 2})
+		c.Draw(pic, x+20, y+42+dy, px.Opt{W: pic.W * 2, H: pic.H * 2})
 	}
 	for _, q := range [2]int{y + 2, y + 24} { // its corners are round
 		c.Rect(x+2, q, 2, 2, edge)
@@ -343,7 +344,7 @@ func (p *play) today(g *Game, w *World, x int) {
 	g.plate(x, y, dayW, dayH, hot)
 	w.littleSky(g, x+2, y+2, dayW-4, skyH)
 	s := clockText(w.Clock.Min())
-	if g.T/30&1 == 1 {
+	if g.T%80 > 60 {
 		s = strings.Replace(s, ":", " ", 1)
 	}
 	bigDigits(c, x+8, y+6, s, px.Wood[8], cEdge)
@@ -494,16 +495,16 @@ func (w *World) littleSky(g *Game, x, y, wd, ht int) {
 	}
 
 	// sun or moon on its way from the left to the right
-	min0, base, size := w.Clock.Min(), ht-6, 10
+	min0, base, size, mid, reach := w.Clock.Min(), ht-4, 10, wd-16, 10 // it rises beside the figures of the clock
 	if ht > 36 {
-		size = 17
+		size, mid, reach = 17, wd/2, wd/2-12
 	}
 	day := min0 > 330 && min0 < 1170
-	a, reach := (min0-330)*128/840, wd/2-12
+	a := (min0 - 330) * 128 / 840
 	if !day {
 		a = (min0 - 1170 + 1440) % 1440 * 128 / 600
 	}
-	sx, sy := x+(wd/2-px.Cos(a)*reach>>14)&^1, y+(base-px.Sin(a)*(base-10)>>14)&^1
+	sx, sy := x+(mid-px.Cos(a)*reach>>14)&^1, y+(base-px.Sin(a)*(base-10)>>14)&^1
 	veil := clamp((q.Cloud-60)*2+q.Fog, 0, 230)
 	phase := w.moonPhase()
 	for j := -5; j <= 5; j++ {

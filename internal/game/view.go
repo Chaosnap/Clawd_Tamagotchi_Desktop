@@ -458,6 +458,9 @@ func (v *View) thing(t *Thing, s *Scene) {
 	o := px.Opt{Flip: t.Flip, Map: t.Map}
 	x, y := t.X, t.Y-t.Lift
 	open := s.Place.House == nil
+	if t.Thin > 0 {
+		o.Alpha = 256 - t.Thin
+	}
 	if relief[sp] {
 		o.Round = px.Round(pic)
 	}

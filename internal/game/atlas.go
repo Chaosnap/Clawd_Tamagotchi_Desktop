@@ -195,19 +195,26 @@ func (w *World) minimap(g *Game, x, y, wd, ht int) {
 			continue
 		}
 		if i, j := at(fx, fy); i > x+4 && j > y+4 && i < x+wd-6 && j < y+ht-6 {
-			g.block(i-4, j-4, 8, 8, cPaper, 1)
+			c.Rect(i-3, j-3, 6, 6, cEdge)
 			c.Rect(i-2, j-2, 4, 4, f.def.Col())
 		}
 	}
+	pi, pj := at(hx, hy)
+	pi, pj = clamp(pi, x+10, x+wd-10), clamp(pj, y+14, y+ht-4)
 	if q := w.land.Spots["home"]; w.here == w.land { // the way home, if it is not on this part of the sheet
 		if i, j := at(q[0], q[1]); i < x || j < y || i > x+wd || j > y+ht {
-			i, j = clamp(i, x+12, x+wd-12), clamp(j, y+12, y+ht-12)
-			g.block(i-9, j-8, 18, 16, cPaper, 1)
-			pixels(c, i-7, j-6, []string{"...r...", "..rrr..", ".rrrrr.", ".wwwww.", ".wwdww.", ".wwdww."}, map[byte]uint8{'r': px.Crab[3], 'w': px.Wood[6], 'd': px.Wood[2]})
+			i, j = clamp(i, x+8, x+wd-8), clamp(j, y+8, y+ht-8)
+			if abs(i-pi) < 20 && abs(j-pj+4) < 18 { // not under his feet
+				i = pi + 20
+				if i > x+wd-8 {
+					i = pi - 20
+				}
+			}
+			g.block(i-7, j-7, 14, 14, cPaper, 1)
+			pixels(c, i-5, j-5, []string{"..r..", ".rrr.", "rrrrr", ".wdw.", ".wdw."}, map[byte]uint8{'r': px.Crab[3], 'w': px.Wood[5], 'd': px.Wood[2]})
 		}
 	}
-	i, j := at(hx, hy)
-	w.pin(g, clamp(i, x+10, x+wd-10), clamp(j, y+14, y+ht-4))
+	w.pin(g, pi, pj)
 }
 
 // pin is he himself on a map: the point is where he stands.

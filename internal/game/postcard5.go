@@ -53,6 +53,16 @@ func MoveCards() (l []Postcard) {
 	l = append(l, g.film("302_walk_front", 3, KDown))
 	g.hold(8, KUp)
 	l = append(l, g.film("303_walk_back", 3, KUp))
+	world(1, 720, Sunny, "land", "plaza", 0, 0)
+	for _, q := range g.W.land.Things {
+		if q.S.F[0].W > 50 && q.hides(q.X, q.Y-14) > 15 && g.W.land.Free(q.X, q.Y-14, 14) && abs(q.X-g.W.land.Spots["plaza"][0]) < 200 {
+			g.W.goTo("land", q.X-50, q.Y-14, Right)
+			g.W.camAt = nil
+			g.wait(60)
+			l = append(l, g.film("299_behind", 4, KRight))
+			break
+		}
+	}
 	world(1, 720, Rain, "land", "plaza", 60, 26)
 	g.hold(8, KLeft)
 	l = append(l, g.film("304_walk_umbrella", 3, KLeft))

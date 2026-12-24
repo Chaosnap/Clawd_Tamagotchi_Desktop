@@ -19,6 +19,8 @@ type Thing struct {
 	Phase  int
 	Hidden bool
 	Shake  int // ticks that it still shakes
+	Thin   int // how much one can see through it, while it hides him
+	behind int // when he was last behind it
 	Piece  *Piece
 	Map    *px.Map
 	Data   int

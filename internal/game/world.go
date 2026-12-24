@@ -23,8 +23,9 @@ type live struct {
 	talk       *Talk
 	shows      []*co.C // events that run beside everything else
 	camX, camY int
-	camTo      *[2]int // the camera looks at this point instead of at him
-	swung      *Thing  // the swing that he has moved
+	camTo      *[2]int  // the camera looks at this point instead of at him
+	swung      *Thing   // the swing that he has moved
+	thins      []*Thing // what one can see through at the moment, because he is behind it
 	quake      int
 	plan       dayWeather
 	next       dayWeather
@@ -304,6 +305,7 @@ func (w *World) tick() {
 		}
 	}
 	w.restSwing()
+	w.tickThin()
 	w.sky()
 	if w.since++; w.since > 60*60 {
 		w.since = 0
