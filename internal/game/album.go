@@ -575,9 +575,9 @@ func (w *World) canvas(n, wd, h int) *px.Canvas {
 	} else { // an orange block on a hill, in the evening
 		c.Rect(0, 0, 64, 44, px.Gold[6])
 		c.Rect(0, 14, 64, 30, px.Orange[5])
-		c.Disc(46, 20, 8, px.Red[5])
-		c.Disc(18, 58, 34, px.Green[4])
-		c.Disc(56, 64, 32, px.Green[3])
+		c.Disc(46, 20, 8, 8, px.Red[5])
+		c.Disc(18, 58, 34, 34, px.Green[4])
+		c.Disc(56, 64, 32, 32, px.Green[3])
 		c.Rect(14, 17, 12, 7, px.Crab[3])
 		c.Rect(16, 19, 2, 2, px.Ink[1])
 		c.Rect(22, 19, 2, 2, px.Ink[1])

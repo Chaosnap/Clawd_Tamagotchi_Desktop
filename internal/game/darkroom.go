@@ -271,12 +271,12 @@ func setEdges() {
 			rim(c, x, y, w, h, 18, 18, 18, 18, px.Grey[7])
 			rim(c, x+16, y+16, w-32, h-32, 2, 2, 2, 2, px.Wood[4])
 			for i := 0; i <= w/16; i++ {
-				c.Disc(x+i*16+(w%16)/2, y, 5, px.Wood[4])
-				c.Disc(x+i*16+(w%16)/2, y+h-1, 5, px.Wood[4])
+				c.Disc(x+i*16+(w%16)/2, y, 5, 5, px.Wood[4])
+				c.Disc(x+i*16+(w%16)/2, y+h-1, 5, 5, px.Wood[4])
 			}
 			for i := 0; i <= h/16; i++ {
-				c.Disc(x, y+i*16, 5, px.Wood[4])
-				c.Disc(x+w-1, y+i*16, 5, px.Wood[4])
+				c.Disc(x, y+i*16, 5, 5, px.Wood[4])
+				c.Disc(x+w-1, y+i*16, 5, 5, px.Wood[4])
 			}
 			px.Text12.Outlined(c, x+26, y+24, pick("CLAWD POST", "小克邮政"), px.Grey[7], px.Red[2])
 			px.Text12.Big(c, x+w-26-px.Text12.Width("80")*2, y+h-52, "80", px.Grey[7])
@@ -316,8 +316,8 @@ func setEdges() {
 			rim(c, x, y, w, h, 4, 0, 0, 4, px.Wood[4])
 			rim(c, x+16, y+16, w-80, h-40, 6, 6, 6, 6, px.Ink[1])
 			for i := range 2 {
-				c.Disc(x+w-32, y+44+i*44, 13, px.Wood[1])
-				c.Disc(x+w-32, y+43+i*44, 11, px.Wood[7])
+				c.Disc(x+w-32, y+44+i*44, 13, 13, px.Wood[1])
+				c.Disc(x+w-32, y+43+i*44, 11, 11, px.Wood[7])
 				c.Rect(x+w-33+i*4, y+34+i*44, 4, 10, px.Wood[2])
 			}
 			for i := range 7 {
@@ -394,7 +394,7 @@ func setEdges() {
 				c.Rect(a-(i&1)*22, b, 24, 2, px.Grey[7])
 				c.Rect(a, b-(i>>1)*22, 2, 24, px.Grey[7])
 			}
-			c.Disc(x+34, y+34, 6, px.Red[5])
+			c.Disc(x+34, y+34, 6, 6, px.Red[5])
 			px.Text12.Outlined(c, x+46, y+28, "REC", px.Grey[7], px.Ink[1])
 			t := "00:" + num(s.Min/60%60/10) + num(s.Min/60%10) + ":" + num(s.Min%60/10) + num(s.Min%10)
 			px.Text12.Outlined(c, x+w-30-px.Text12.Width(t), y+28, t, px.Grey[7], px.Ink[1])
@@ -580,7 +580,7 @@ func (g *Game) edgeThumb(i int) *px.Canvas {
 	c := px.NewCanvas(228, 228)
 	c.Rect(0, 0, 228, 140, px.Sea[6])
 	c.Rect(0, 140, 228, 88, px.Green[4])
-	c.Disc(160, 60, 18, px.Gold[5])
+	c.Disc(160, 60, 18, 18, px.Gold[5])
 	was := g.C
 	g.C = c
 	edges[i].F(g, 0, 0, 228, 228, &Snap{Note: pick("A good day.", "好天气。"), Where: pick("Lake", "湖边"), Min: 725})
