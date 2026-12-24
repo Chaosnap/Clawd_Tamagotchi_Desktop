@@ -18,6 +18,7 @@ const filmTicks = 4 // from one picture to the next
 // roll lets the game go on and keeps every fourth picture.
 func (f *Film) roll(g *Game, ticks int, keys ...Btn) {
 	for range ticks / filmTicks {
+		g.toasts = nil
 		g.hold(filmTicks, keys...)
 		f.Pics = append(f.Pics, g.snap("").Pic)
 	}
@@ -30,7 +31,8 @@ func Films() []Film { return []Film{doorFilm(), fishFilm(), dayFilm()} }
 func doorFilm() Film {
 	f := Film{Name: "door", Wait: 7}
 	g := New(memStore{}, noSpeaker{}, time.Date(2026, 5, 4, 12, 5, 0, 0, time.UTC))
-	w := stageWorld(g, 0, 3, 1130, Sunny)
+	g.Set.Hud = hudNone
+	w := stageWorld(g, 0, 6, 1130, Sunny) // no feast on that day
 	q := w.land.Spots["home"]
 	w.goTo("land", q[0], q[1]+40, Away)
 	g.Swap(&play{})
@@ -96,11 +98,11 @@ func fishFilm() Film {
 	return f
 }
 
-// dayFilm: the plaza for a day and a night with a shower in the afternoon, twenty minutes from one picture to the next.
+// dayFilm: the plaza for a day and a night with a shower in the afternoon, twenty minutes from one picture to the next, and an hour at night.
 func dayFilm() Film {
 	f := Film{Name: "day", Wait: 9}
 	g := Blank(time.Date(2026, 12, 24, 12, 0, 0, 0, time.UTC))
-	w := stageWorld(g, 1, 3, 300, Sunny)
+	w := stageWorld(g, 1, 4, 290, Sunny)
 	at := w.land.Spots["plaza"]
 	x, y := w.land.Near(at[0], at[1], 14)
 	w.hero.put(w.land, x, y)
@@ -115,15 +117,32 @@ func dayFilm() Film {
 			w.tickDust()
 		}
 	}
-	p := dayWeather{W: Rain, Rest: Sunny, From: 850, To: 1000, Way: 1}
+	p := dayWeather{W: Rain, Rest: Sunny}
 	p.fill(func(i, n int) int { return n / 2 })
+	p.From, p.To, p.Power = 830, 1000, 220
 	w.plan, w.next = p, p
 	w.settleAir()
 	run(160)
-	for range 72 {
-		w.Clock.Civ += 20
+	does := []struct {
+		from int
+		set  string
+	}{{0, "sleep"}, {330, "stretch"}, {420, "wave"}, {500, "read"}, {680, "eat"}, {780, "guitar"}, {830, ""}, {1010, "happy"}, {1080, "sketch"}, {1200, "dance"}, {1300, "sparkler"}, {1400, "stargaze"}}
+	for i := 0; i < 1440; {
+		step := 20
+		if m := w.Clock.Min(); m >= 1380 || m < 280 {
+			step = 60
+		}
+		i += step
+		w.Clock.Civ += int64(step)
 		w.settleAir()
-		run(filmTicks)
+		set := ""
+		for _, q := range does {
+			if w.Clock.Min() >= q.from {
+				set = q.set
+			}
+		}
+		w.hero.set = set
+		run(5)
 		w.bolt = 999
 		w.paint(g.C)
 		f.Pics = append(f.Pics, g.snap("").Pic)

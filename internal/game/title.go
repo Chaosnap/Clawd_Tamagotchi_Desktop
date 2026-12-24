@@ -152,7 +152,7 @@ func (t *title) Run(g *Game, on bool) {
 }
 
 // Version is set when a release is built.
-var Version = "0.1"
+var Version = "1.0"
 
 func (t *title) turn(g *Game, mode string) {
 	t.mode, t.m = mode, 0

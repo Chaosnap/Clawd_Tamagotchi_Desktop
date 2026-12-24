@@ -1,6 +1,7 @@
 package game
 
 import (
+	"slices"
 	"strings"
 
 	"github.com/Chaosnap/Clawd_Tamagotchi_Desktop/internal/px"
@@ -284,16 +285,8 @@ func (w *World) overlay(g *Game, busy bool) {
 			g.mark(x, (y+px.Sin(w.T*5)*3>>14)&^1)
 		}
 	}
-	if g.Set.Names && w.steered() {
-		hx, hy := w.hero.Px()
-		for _, f := range w.folk {
-			fx, fy := f.Px()
-			if f.Place == w.here && f.bubbleT == 0 && f.signT == 0 && w.talk == nil && dist(fx-hx, fy-hy) < 60/z+20 {
-				x, y := at(fx, fy)
-				s := f.def.Name.String()
-				px.Text10.Outlined(g.C, x-px.Text10.Width(s)/2, y+4, s, px.Grey[7], px.Ink[1])
-			}
-		}
+	if g.Set.Names && w.steered() && w.talk == nil {
+		w.names(g)
 	}
 	say := func(a *Actor, tall int) {
 		if a.bubbleT > 0 && a.Place == w.here {
@@ -333,6 +326,41 @@ func (w *World) overlay(g *Game, busy bool) {
 			x, y = at(h.pin[0], h.pin[1]-h.pin[2])
 		}
 		g.label(x, y-16, h.label, h.labelT)
+	}
+}
+
+// names writes below those who stand close by who they are, the closest first. In a crowd nobody's name lies on another one or on
+// somebody's face; that of the closest is always there.
+func (w *World) names(g *Game) {
+	type box struct{ x0, y0, x1, y1 int }
+	type one struct {
+		f       *Folk
+		x, y, d int
+	}
+	v, z := g.view, g.view.Zoom/16
+	hx, hy := w.hero.Px()
+	body := func(x, y int) box { return box{v.SX(x)*2 - 20*z, v.SY(y)*2 - 40*z, v.SX(x)*2 + 20*z, v.SY(y) * 2} }
+	faces, near := []box{body(hx, hy)}, []one{}
+	for _, f := range w.folk {
+		if f.Place != w.here {
+			continue
+		}
+		x, y := f.Px()
+		faces = append(faces, body(x, y))
+		if d := dist(x-hx, y-hy); d < 60/z+20 && f.bubbleT == 0 && f.signT == 0 {
+			near = append(near, one{f, x, y, d})
+		}
+	}
+	slices.SortStableFunc(near, func(a, b one) int { return a.d - b.d })
+	for i, q := range near {
+		x, y, s := v.SX(q.x)*2, v.SY(q.y)*2, q.f.def.Name.String()
+		wd := px.Text10.Width(s)
+		b := box{x - wd/2 - 4, y + 2, x + wd/2 + 4, y + 16}
+		if i > 0 && slices.ContainsFunc(faces, func(o box) bool { return b.x0 < o.x1 && o.x0 < b.x1 && b.y0 < o.y1 && o.y0 < b.y1 }) {
+			continue
+		}
+		faces = append(faces, b)
+		px.Text10.Outlined(g.C, x-wd/2, y+4, s, px.Grey[7], px.Ink[1])
 	}
 }
 

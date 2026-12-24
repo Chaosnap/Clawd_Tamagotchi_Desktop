@@ -26,6 +26,7 @@ type Stage struct {
 	Breeze int     // moves the light between the leaves
 	Heat   int     // the air trembles, 0..256
 	Plain  bool    // only what is needed to see something
+	Hues   bool    // leaves stay green and wood stays orange in coloured light
 	Sink   int     // weather reaches down to this row
 	Only   bool    // what flies is drawn only before the sky and the far land: outside of a house and behind its windows
 	near   []uint8 // shadows of the sun, fine, of what is close to the ground
@@ -57,6 +58,8 @@ type Stage struct {
 	tick   int
 	figs   []figure
 	fill   []uint8
+	leaf   daylight
+	wood   daylight
 }
 
 // figure is somebody who walks about. Light falls on all of him alike, as on a cut-out of paper: no edge of a shadow or of a room
@@ -730,11 +733,62 @@ func abs(a int) int {
 func (s *Stage) Light() {
 	clear(s.glow)
 	s.gather()
+	s.hues()
 	Bands(0, s.C.H, 2, func(a, b int) {
 		for y := a; y < b; y++ {
 			s.row(y)
 		}
 	})
+}
+
+// daylight is what comes from everywhere, and what the sun or the moon adds.
+type daylight struct{ amb, sun [3]int }
+
+// hues works out how things with a strong colour of their own look in the light of the hour. Violet light on green grass makes grey, and on
+// orange it makes red: true to nature, but muddy. So leaves stay green in the evening and turn to teal in shadows and at night, and
+// earth, wood and he himself stay orange.
+func (s *Stage) hues() {
+	a, u := s.Amb, s.Sun
+	s.leaf, s.wood = daylight{a, u}, daylight{a, u}
+	if !s.Hues {
+		return
+	}
+	d := min(max((200-(a[0]+a[1]+a[2])/3)*256/75, 0), 256) // 0 in the brightest day, 256 at night
+	m := (a[0] + a[1]) / 2
+	s.leaf.amb = [3]int{m * (256 - d*100>>8) >> 8, max(m, a[1]), a[2] * (256 + d*70>>8) >> 8}
+	m = (u[0] + u[1]) / 2
+	s.leaf.sun = [3]int{min(m, u[0]), max(m, u[1]), u[2]}
+	for _, q := range []*[3]int{&s.wood.amb, &s.wood.sun} {
+		if q[0] > q[1] {
+			q[1] += (q[0] - q[1]) * 90 >> 8
+		}
+		if q[2] > q[1] {
+			q[2] -= (q[2] - q[1]) * 54 >> 8
+		}
+	}
+}
+
+// own gives the light of the hour for a colour.
+func (s *Stage) own(r, g, b int) (a, u [3]int) {
+	a, u = s.Amb, s.Sun
+	if !s.Hues || r <= b && g <= b {
+		return
+	}
+	leaf := 0
+	if g > b {
+		if leaf = min((g-b)*256/70, 256); r > g {
+			leaf = leaf * max(0, 22-r+g) / 22
+		}
+	}
+	wood := 0
+	if r > b {
+		wood = min((r-b)*256/90, 256) * (256 - leaf) >> 8
+	}
+	for k := range 3 {
+		a[k] += ((s.leaf.amb[k]-a[k])*leaf + (s.wood.amb[k]-a[k])*wood) >> 8
+		u[k] += ((s.leaf.sun[k]-u[k])*leaf + (s.wood.sun[k]-u[k])*wood) >> 8
+	}
+	return
 }
 
 func (s *Stage) row(y int) {
@@ -764,11 +818,12 @@ func (s *Stage) row(y int) {
 		r, g, b := int(p&255), int(p>>8&255), int(p>>16&255)
 		f, i := int(z[x]), y*w+x
 		ka, kf := 256-int(ao[x]), 256
+		amb, sun := s.own(r, g, b)
 		if v := shape[x]; v > figured {
 			q := &s.figs[v&255-1]
 			l := [3]int{}
 			for k := range l {
-				l[k] = max(s.Amb[k]+s.Sun[k]*q.sun>>8, e) + q.lamp[k]>>3
+				l[k] = max(amb[k]+sun[k]*q.sun>>8, e) + q.lamp[k]>>3
 			}
 			p, _ = s.under(r, g, b, l[0], l[1], l[2])
 			o0[2*x], o0[2*x+1], o1[2*x], o1[2*x+1] = p, p, p, p
@@ -801,8 +856,8 @@ func (s *Stage) row(y int) {
 				v1, v2, v3 = v0, v0, v0
 			}
 		}
-		a0, a1, a2 := s.Amb[0]*ka>>8, s.Amb[1]*ka>>8, s.Amb[2]*ka>>8
-		s0, s1, s2 := s.Sun[0]*kf>>8, s.Sun[1]*kf>>8, s.Sun[2]*kf>>8
+		a0, a1, a2 := amb[0]*ka>>8, amb[1]*ka>>8, amb[2]*ka>>8
+		s0, s1, s2 := sun[0]*kf>>8, sun[1]*kf>>8, sun[2]*kf>>8
 		if e > 0 {
 			a0, a1, a2 = max(a0, e), max(a1, e), max(a2, e)
 		}

@@ -23,7 +23,9 @@ tools/ci.sh build    # 等三个平台的包打好，把日志和窗口截图取
 
 `.ci/summary.txt` 先看；`.ci/build.log` 是编译错误；`.ci/test.log` 是没过的测试；`.ci/shots/` 是游戏截图；`.ci/sheets/` 是素材总表；`.ci/music/` 是乐曲分析；`.ci/play.log` 是小克自己过日子的流水账。
 
-发正式版：改 `VERSION`（≥ 1.0.0），推送，`build` 成功后会自动创建 `v<VERSION>` 的 Release。
+发正式版：改 `VERSION`（≥ 1.0.0），推送，`build` 成功后会自动创建 `v<VERSION>` 的 Release，说明写在 `tools/pack/release.md`。
+
+主页有中英两份（`README.md`、`README.en.md`），改一份就改另一份。里面的图用 `python3 tools/readme_pictures.py` 从 `.ci/` 里取；动图只在提交标题里有 `film` 时才会拍。
 
 ## 目录
 

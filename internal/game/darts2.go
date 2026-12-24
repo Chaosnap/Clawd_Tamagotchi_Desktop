@@ -465,9 +465,19 @@ func (m *darting) instruments(on bool) {
 	g, a := m.g, m.a
 	c := g.C
 	m.slate()
-	for _, q := range m.notes {
+	var used [][3]int // the newest stands at its dart, older ones that are in its way move up
+	for i := len(m.notes) - 1; i >= 0; i-- {
+		q := m.notes[i]
 		x, y := a.screen(q.x, q.y)
-		px.Text12.Outlined(c, x-px.Text12.Width(q.text)/2, y-22-min(q.t, 16), q.text, q.col, px.Ink[1])
+		wd := px.Text12.Width(q.text)
+		x, y = x-wd/2, y-22-min(q.t, 16)
+		for _, o := range used {
+			if x < o[1]+4 && o[0] < x+wd+4 && abs(y-o[2]) < 14 {
+				y = o[2] - 14
+			}
+		}
+		used = append(used, [3]int{x, x + wd, y})
+		px.Text12.Outlined(c, x, y, q.text, q.col, px.Ink[1])
 	}
 	if m.callT > 0 {
 		n := 3

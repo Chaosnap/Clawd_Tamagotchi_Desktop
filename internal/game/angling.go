@@ -195,14 +195,14 @@ func (a *angling) close(g *Game) {
 // over: whatever has ended it, he is back at his place.
 func (a *angling) over() {
 	w := a.w
-	a.done = true
+	a.done, w.hero.pin = true, nil
 	if w.angling == a {
 		w.angling, w.camTo = nil, nil
 		w.goTo(a.fromAt, a.from[0], a.from[1], a.from[2])
 	}
 }
 
-func (a *angling) to(st int) { a.st, a.t = st, 0 }
+func (a *angling) to(st int) { a.st, a.t, a.w.hero.pin = st, 0, nil }
 
 func (a *angling) say(t Tx) { a.msg, a.msgT = t.String(), 150 }
 
@@ -1064,7 +1064,7 @@ func (a *angling) look() {
 	case stSink, stBite, stFight:
 		x, y = max(x, a.hx>>8-24), max(y, a.hy>>8-4)
 	case stLand, stCard:
-		x, y = c.Stand+42, c.Top-4
+		x, y = c.Stand+42, c.Top-12 // room for what he says over the fish
 	}
 	if c.hole[1] > 0 {
 		x = c.Stand + 16
@@ -1223,6 +1223,7 @@ func (s stick) Draw(v *View) {
 			o := *p
 			o.AX, o.AY = p.W/2, p.H
 			v.Put(&o, a.c.Stand, waterLine-11-min(3, a.t/4)-b2i(a.T/25&1 == 0), px.Opt{Map: m, Lit: 230})
+			a.w.hero.pin = &[3]int{a.c.Stand, waterLine, 14 + p.H} // whatever he says about it stands above it
 		}
 	}
 }

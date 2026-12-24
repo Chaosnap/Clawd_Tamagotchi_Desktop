@@ -9,8 +9,9 @@ version=$(cat VERSION)
 files=$(ls got/dist/* 2>/dev/null | wc -l)
 if [ "$files" -eq 5 ]; then
   (cd got/dist && sha256sum -- * > SHA256.txt)
-  notes=$(mktemp)
-  sed -e "s/VERSION/$version/g" -e "s/COMMIT/${GITHUB_SHA:0:7}/g" tools/pack/release.md > "$notes"
+  notes=$(mktemp) final=$(mktemp)
+  sed -e "s/VERSION/$version/g" -e "s/COMMIT/${GITHUB_SHA:0:7}/g" tools/pack/nightly.md > "$notes"
+  sed -e "s/VERSION/$version/g" -e "s/COMMIT/$GITHUB_SHA/g" tools/pack/release.md > "$final"
   {
     git tag -f nightly "$GITHUB_SHA" && git push -qf "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY" refs/tags/nightly
     if gh release view nightly > /dev/null 2>&1; then
@@ -20,7 +21,7 @@ if [ "$files" -eq 5 ]; then
       gh release create nightly got/dist/* --prerelease --verify-tag --title "预览版 Preview $version (${GITHUB_SHA:0:7})" --notes-file "$notes"
     fi && echo "release nightly renewed" || echo "FAIL: release nightly"
     case $version in 0.*) ;; *)
-      gh release view "v$version" > /dev/null 2>&1 || { gh release create "v$version" got/dist/* --latest --target "$GITHUB_SHA" --title "Clawd Tamagotchi $version" --notes-file "$notes" && echo "release v$version made" || echo "FAIL: release v$version"; } ;;
+      gh release view "v$version" > /dev/null 2>&1 || { gh release create "v$version" got/dist/* --latest --target "$GITHUB_SHA" --title "Clawd Tamagotchi $version" --notes-file "$final" && echo "release v$version made" || echo "FAIL: release v$version"; } ;;
     esac
   } > build-report/release.txt 2>&1
   grep -E '^(release|FAIL)' build-report/release.txt | sed 's/^release/ok   release/' >> build-report/summary.txt

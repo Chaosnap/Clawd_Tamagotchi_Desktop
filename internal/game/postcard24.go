@@ -147,7 +147,7 @@ func IdeaCards() []Postcard {
 		seen, last, done := 0, "", 0
 		for t := 0; t < 60*70 && seen < boardCols && done < 100; t += 10 {
 			w.auto = true
-			g.wait(10)
+			g.idle(10)
 			a := &w.hero.Actor
 			if w.mind.plan != q.Key {
 				done++

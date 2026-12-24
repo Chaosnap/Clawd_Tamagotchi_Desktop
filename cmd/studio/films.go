@@ -195,7 +195,7 @@ var shows = [][6][2]string{
 
 // dressFilm: he changes his clothes, and does what goes with them.
 func dressFilm() game.Film {
-	const cols, cw, ch, long, step = 7, 92, 116, 92, 4
+	const cols, cw, ch, long, step = 7, 92, 100, 92, 4
 	f := game.Film{Name: "dress", Wait: 7}
 	d := game.NewDoll()
 	type part struct {

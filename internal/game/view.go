@@ -244,7 +244,7 @@ func (v *View) Draw(s *Scene) {
 	v.draws, v.casters, v.lamps, v.later, v.panes, v.blots = v.draws[:0], v.casters[:0], v.lamps[:0], v.later[:0], v.panes[:0], v.blots[:0]
 	side := p.Side() != nil
 	sx, sy, day := heaven(s.Minute, ViewH)
-	st.Zoom, st.Flat, st.Before, st.Plain = v.Zoom, 27, 16, !v.Fancy
+	st.Zoom, st.Flat, st.Before, st.Plain, st.Hues = v.Zoom, 27, 16, !v.Fancy, p.House == nil
 	st.High = 256 - sy*256/ViewH
 	if st.Side = (ViewW/2 - sx) * 256 / 150; side { // the land is seen from the south, the sights from the north
 		st.Side = -st.Side

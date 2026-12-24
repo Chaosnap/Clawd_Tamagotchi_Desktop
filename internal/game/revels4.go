@@ -205,7 +205,7 @@ func (w *World) partyRoom() {
 		add("couplets", c.X+10, line, 26, -4)
 		add("fu", c.X+c.W/2+34, line, 34, -4)
 	case "halloween", "harvest":
-		add("pumpkin_lamp", c.X+12, front, 0, 0)
+		add("pumpkin_lamp", c.X+c.W-14, front, 0, 0) // not at the door, where it would hide him
 	case "birthday":
 		t := add("table_white", c.X+c.W/2, front, 0, 0)
 		t.Pane = laid([]string{"cookies", "cake_birthday", "icecream"})
@@ -213,7 +213,7 @@ func (w *World) partyRoom() {
 			t.Use = "feast"
 		}
 	case "valentine", "qixi", "egg":
-		add("pot", c.X+12, front, 0, 0)
+		add("pot", c.X+c.W-14, front, 0, 0)
 	}
 	p.Sort()
 }

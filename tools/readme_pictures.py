@@ -14,10 +14,10 @@ import zlib
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PICTURES = {
-    "title": "82_title_autumn_evening", "rain": "06_plaza_night_rain", "home": "14_living_night", "farm": "200_field_spring",
-    "kitchen": "953_heat_steam_baozi", "sea": "403_sea_deep", "feast": "627_fair_spring", "wardrobe": "914_page_wardrobe", "mine": "748_mine_level28b",
+    "title": "82_title_autumn_evening", "rain": "06_plaza_night_rain", "home": "14_living_night", "farm": "210_garden",
+    "kitchen": "953_heat_steam_baozi", "feast": "627_fair_spring", "wardrobe": "914_page_wardrobe", "mine": "748_mine_level28b",
     "stall": "972_stall_full", "tank": "877_tank_volcano", "easel": "1010_easel_page_done", "wire": "846_wire_job25", "run": "791_run_stars_night",
-    "hunt": "819_hunt_twelve", "darts": "923_darts_180", "claw": "946_claw_idle", "aurora": "51_aurora", "library": "23_library",
+    "hunt": "819_hunt_twelve", "darts": "923_darts_180",
 }
 
 

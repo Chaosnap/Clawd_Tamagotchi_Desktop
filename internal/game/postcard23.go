@@ -101,6 +101,24 @@ func FarmCards() (l []Postcard) {
 	w.goTo("greenhouse", in[0]+70, in[1], Right)
 	g.wait(60)
 	shot("207_greenhouse")
+	// a garden as one has it after some springs: a row of each, most of it ripe, a friend who looks over the fence
+	w = farmWorld(g, 0, 575, Sunny)
+	w.Wear = LookOf("farmer").Outfit
+	f := fieldSizes[3]
+	for i, id := range []string{"wheat", "pea", "tulip", "cabbage", "strawberry", "radish", "carrot"} {
+		for x := range f[2] {
+			if i >= f[3] {
+				break
+			}
+			p := w.dig("land", f[0]+x, f[1]+i)
+			p.Crop, p.Age, p.Wet = id, 0, 900
+			p.Age = p.need()
+			if (x*7+i*5)%6 == 0 {
+				p.Age = p.need() * 3 / 4
+			}
+		}
+	}
+	field(w, "210_garden", 95, 43, "water")
 	// all of them as they grow
 	for page := range 2 {
 		o := px.NewCanvas(W, H)
