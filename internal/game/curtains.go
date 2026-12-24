@@ -26,8 +26,8 @@ const (
 var turns = map[string]int{"home": turnTilt, "greenhouse": turnTilt, "barn": turnTilt, "moss": turnTilt, "library": turnPage, "lighthouse": turnLift, "arcade": turnScreen, "workshop": turnPlan, "tailor": turnZip, "teahouse": turnTea}
 
 // how long each of them takes, and how it sounds.
-var turnTicks = [...]int{30, 46, 46, 46, 56, 64, 60, 54}
-var turnSounds = [...]string{"door", "swish", "page", "step", "coin", "tick", "zip", "drip"}
+var passTicks = [...]int{30, 46, 46, 46, 56, 64, 60, 54}
+var passSounds = [...]string{"door", "swish", "page", "step", "coin", "tick", "zip", "drip"}
 
 // tilt leads from one picture to another.
 type tilt struct {
@@ -49,7 +49,7 @@ func (w *World) through(house string, out bool, do func()) {
 		k = turnDoor
 	}
 	w.g.Turn(k, house, out, do)
-	w.g.Sound(turnSounds[k])
+	w.g.Sound(passSounds[k])
 }
 
 // Tilt changes the place while the camera turns; back: from the side to above.
@@ -73,7 +73,7 @@ func (g *Game) Turn(kind int, house string, back bool, do func()) {
 func (g *Game) drawTilt() {
 	q := g.tilt
 	q.t++
-	n := turnTicks[q.kind]
+	n := passTicks[q.kind]
 	if q.t >= n {
 		g.tilt = nil
 		return

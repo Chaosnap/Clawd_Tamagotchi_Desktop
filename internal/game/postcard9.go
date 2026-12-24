@@ -24,7 +24,7 @@ func DoorCards() (l []Postcard) {
 		every := 3
 		if k, ok := turns[id]; !ok {
 			every = 2
-		} else if turnTicks[k] > 50 {
+		} else if passTicks[k] > 50 {
 			every = 4
 		}
 		w.change(id, in[0], in[1], Right)
