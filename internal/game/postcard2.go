@@ -31,8 +31,8 @@ func (g *Game) wait(n int) {
 }
 
 // press touches a key for one tick.
-func (g *Game) press(k uint32) {
-	g.Tick(&Input{Now: g.In.Now, MX: -1, MY: -1, Held: k})
+func (g *Game) press(k Btn) {
+	g.Tick(&Input{Now: g.In.Now, MX: -1, MY: -1, Held: 1 << k})
 	g.Tick(&Input{Now: g.In.Now, MX: -1, MY: -1})
 }
 
@@ -42,13 +42,13 @@ func richWorld(g *Game, name string, season Season, day, min int) *World {
 	w.Name = name
 	r := NewRand(5)
 	i := 0
-	for _, id := range itemOrder {
+	for _, q := range itemOrder {
 		if i++; i%3 == 0 {
-			w.add(id, 1+r.N(9), r.N(4))
+			w.add(q.ID, 1+r.N(9), r.N(4))
 		}
 	}
 	for _, c := range cropOrder {
-		w.addSeeds(c, [3]int{1 + r.N(4), 1 + r.N(5), 1 + r.N(3)}, 2+r.N(9))
+		w.addSeeds(c.ID, [3]int{1 + r.N(4), 1 + r.N(5), 1 + r.N(3)}, 2+r.N(9))
 	}
 	for i, f := range Fishes {
 		if i%3 != 1 {
@@ -57,12 +57,12 @@ func richWorld(g *Game, name string, season Season, day, min int) *World {
 	}
 	for i, f := range Bugs {
 		if i%4 != 2 {
-			w.find("bug:"+f.ID, f.Min+(f.Max-f.Min)*r.N(100)/100)
+			w.find("bug:"+f.ID, 0)
 		}
 	}
 	for i, d := range Dishes {
 		if i%2 == 0 {
-			w.Recipes[d.Item] = 1 + r.N(5)
+			w.Recipes[d.ID] = 1 + r.N(5)
 		}
 	}
 	for i, l := range Looks {
@@ -72,7 +72,7 @@ func richWorld(g *Game, name string, season Season, day, min int) *World {
 	}
 	for i, d := range folkDefs {
 		if f := w.Friends[d.ID]; i < 9 {
-			f.Met, f.P, f.Known = true, 100-i*9, i%3
+			f.Met, f.P = true, 100-i*9
 		}
 	}
 	w.Count["harvested"], w.Count["earned"] = 130, 6200
@@ -127,7 +127,7 @@ func MenuCards() (l []Postcard) {
 
 	w := richWorld(g, "小克", 0, 12, 640)
 	_ = w
-	page := func(name, id string, keys ...uint32) {
+	page := func(name, id string, keys ...Btn) {
 		g.pc = nil
 		g.Swap(&play{})
 		g.wait(2)
