@@ -20,7 +20,7 @@ func (p *computer) settings(g *Game, w *World, x, y, wd, ht int) {
 
 // settingsPage changes the settings; everything takes effect at once. Left and right change what is chosen.
 func (g *Game) settingsPage(tab *int, w *World, x, y, wd, ht int) {
-	c, u, s := g.C, &g.ui, &g.Set
+	u, s := &g.ui, &g.Set
 	names := make([]string, len(setTabs))
 	for i, t := range setTabs {
 		names[i] = t.String()
