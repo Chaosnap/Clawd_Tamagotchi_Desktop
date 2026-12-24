@@ -179,7 +179,7 @@ func (m *wiring) draw(i int) {
 	}
 	a.pic(m.piece(p, cols, p.angle()), x, y, px.Opt{})
 	if seen > 0 {
-		a.lamp(x, y, 17, px.Pal[wireCols[seen]]&0xFFFFFF, 46)
+		a.lamp(x, y, 17, px.Pal[wireCols[seen]]&0xFFFFFF, 34)
 	}
 	switch p.k {
 	case chSource:
@@ -210,7 +210,9 @@ func (m *wiring) lamp(i, x, y, seen int) {
 				a.burst(x, y-4, 2, 300, []uint8{px.Glow[2], px.Glow[3]}, 1, true)
 			}
 		}
-		a.frame("w_cat", n, x, y, px.Opt{})
+		a.rect(x-8, y+3, 17, 5, px.Red[3])
+		a.rect(x-8, y+7, 17, 1, px.Red[2])
+		a.frame("w_cat", n, x, y-1, px.Opt{})
 		return
 	}
 	class := b2i(p.val&0x0F != 0) + 2*b2i(p.val&0xF0 != 0)
@@ -227,7 +229,7 @@ func (m *wiring) lamp(i, x, y, seen int) {
 		a.frame("w_bulb", lit, x, y-1, px.Opt{Map: wireGlass[k][lit]})
 		done()
 		if lit > 0 {
-			a.lamp(x-3+h*6, y-3, 44, px.Pal[wireCols[k+1]]&0xFFFFFF, 84)
+			a.lamp(x-3+h*6, y-3, 44, px.Pal[wireCols[k+1]]&0xFFFFFF, 62)
 		}
 	}
 	if seen&^class != 0 && a.T/4%3 > 0 { // that is not what it wanted
@@ -286,16 +288,22 @@ func (m *wiring) paint() {
 	a.sprite("w_lampneck", 320, min(0, y-6-34), px.Opt{})
 	m.reach()
 	a.after = append(a.after, m.pulses)
-	a.close(150)
+	a.close(120)
 	m.signs()
 }
 
 // customer paints the slip, what has been brought, and him.
 func (m *wiring) customer() {
 	a := m.a
-	a.sprite("w_note", 6, 6, px.Opt{})
+	if m.demo { // the list of the front lies there
+		return
+	}
+	a.sprite("w_note", 6, 6, px.Opt{Lit: 226})
 	s := px.Get(m.order().Thing)
-	const tx, ty = 68, 170
+	const tx, ty = 68, 168
+	a.glaze(tx-47, 154, 86, 22, 0, 70)
+	a.sprite("w_mat", tx, 174, px.Opt{})
+	a.lamp(tx, 120, 74, px.Pal[px.Gold[5]]&0xFFFFFF, 70)
 	p := s.F[0]
 	_, _, pw, ph := p.Bounds()
 	a.glaze(tx-pw/2-4, ty-3, pw+2, 5, 0, 90)
@@ -650,7 +658,7 @@ func (q *wireList) Run(g *Game, on bool) {
 				fill, o = px.Gold[5], px.Opt{}
 			}
 			g.box(cx, ry, 36, 32, fill)
-			g.standing(px.Get(wireOrders[k].Thing).F[0], cx+18, ry+24+4*b2i(got == 0), 30, 20+4*b2i(got == 0), 1, o)
+			g.standing(px.Get(wireOrders[k].Thing).F[0], cx+18, ry+25+3*b2i(got == 0), 32, 23+3*b2i(got == 0), 2, o)
 			for s := range got {
 				c.Rect(cx+18-got*4+s*8+1, ry+26, 6, 4, px.Orange[2])
 			}

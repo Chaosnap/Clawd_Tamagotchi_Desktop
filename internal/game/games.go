@@ -53,6 +53,14 @@ func setGames() {
 				T("The fewer pieces he touches, the more stars. With a hint it is two at most.", "动过的零件越少，星星越多。用了提示，最多两颗星。"),
 				T("New parts introduce themselves.", "没见过的零件，头一次出场会自我介绍。")},
 			New: newWiring},
+		{ID: "tank", Name: T("Particle Tank", "粒子沙盒"), Unit: func(n int) string { return num(n) + pick(" found out", " 件") }, Medals: [3]int{15, 40, 70},
+			Rivals: []rival{{"bolt", 55}, {"hoot", 47}, {"fern", 28}, {"null", 12}, {"kernel", 9}},
+			Help: []Tx{T("Take something from the shelf and pour it into the tank. What happens then is up to it.", "从架子上拿点什么，倒进缸里。接下来的事由它们自己决定。"),
+				T("{o}E{} or the left button pours, {o}X{} or the right one takes away. {o}Q{} and {o}R{} choose, {o}F{} or the wheel changes the size.", "{o}E{} 或左键倒，{o}X{} 或右键擦掉。{o}Q{}、{o}R{} 换材料，{o}F{} 或滚轮换粗细。"),
+				T("Two things that meet may become a third. The notebook remembers it.", "两样东西碰到一起，可能变成第三样。发现了什么，都会记进笔记。"),
+				T("The experiments want something. The less he uses, the more stars.", "实验有要求。用得越省，星星越多。"),
+				T("{o}M{}: he jumps in himself.", "{o}M{}：他自己跳进去。")},
+			New: newTanking},
 	}
 }
 

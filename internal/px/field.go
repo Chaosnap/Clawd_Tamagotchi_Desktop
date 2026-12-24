@@ -111,6 +111,54 @@ func fdivide(a, b int) int {
 	return a / b
 }
 
+// Flood lets the light that already stands in the cells run on from one to the next, weaker with every step; Thru says how much of it a
+// cell hands on. A cell keeps the brightest of what reaches it, so many small flames are one fire and not a sun.
+func (f *Field) Flood() {
+	w, h, l := f.W, f.H, f.L
+	take := func(i, j int, t int32) {
+		a, b := l[i*3:i*3+3], l[j*3:j*3+3]
+		for k := range a {
+			if v := b[k] * t >> 8; v > a[k] {
+				a[k] = v
+			}
+		}
+	}
+	for range 2 {
+		for i := range w * h {
+			x, t := i%w, int32(f.Thru[i])
+			d := t - (256-t)*t*105>>16 // across the corner
+			if x > 0 {
+				take(i, i-1, t)
+			}
+			if i >= w {
+				take(i, i-w, t)
+				if x > 0 {
+					take(i, i-w-1, d)
+				}
+				if x < w-1 {
+					take(i, i-w+1, d)
+				}
+			}
+		}
+		for i := w*h - 1; i >= 0; i-- {
+			x, t := i%w, int32(f.Thru[i])
+			d := t - (256-t)*t*105>>16
+			if x < w-1 {
+				take(i, i+1, t)
+			}
+			if i < w*(h-1) {
+				take(i, i+w, t)
+				if x > 0 {
+					take(i, i+w-1, d)
+				}
+				if x < w-1 {
+					take(i, i+w+1, d)
+				}
+			}
+		}
+	}
+}
+
 // At gives the light at a pixel of the stage, 256: full.
 func (f *Field) At(x, y int) (r, g, b int) {
 	i, j := min(max((x-f.X)/f.Cell, 0), f.W-1), min(max((y-f.Y)/f.Cell, 0), f.H-1)
