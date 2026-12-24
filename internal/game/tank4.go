@@ -945,7 +945,10 @@ func (m *tanking) dive() {
 		m.g.Sound("hop")
 		return
 	}
-	x, y, ok := m.room(clamp(m.him.X>>8-tankX, 8, tankW-9), bodyH-1)
+	x, y, ok := 0, 0, false
+	for d := bodyH - 1; d < tankH && !ok; d += 5 { // the first place from above
+		x, y, ok = m.room(clamp(m.him.X>>8-tankX, 8, tankW-9), d)
+	}
 	if !ok {
 		m.g.Sound("no")
 		return

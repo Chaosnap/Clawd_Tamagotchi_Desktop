@@ -290,6 +290,13 @@ func (q *tank) grain(i int, k uint8) {
 		if q.rnd()&1280 != 0 {
 			return
 		}
+	case mtPowder:
+		if q.v[i] > 0 {
+			if q.v[i]--; q.v[i] == 0 {
+				q.boom(i)
+				return
+			}
+		}
 	case mtSeed:
 		if q.sprout(i) {
 			return
@@ -500,7 +507,7 @@ func (q *tank) react(i, j int, c *reaction) bool {
 	case mtSame:
 		return false
 	case mtGrow:
-		q.v[i] = max(q.v[i], 2+uint8(q.rnd()>>9&7))
+		q.v[i] = max(q.v[i], 6+uint8(q.rnd()>>9&7))
 		return true
 	}
 	q.put(i, c.A)
@@ -537,12 +544,14 @@ func (q *tank) boom(i int) {
 				if d < 12 && q.odds(400) {
 					q.put(j, mtNone)
 				}
-			case d < 26 && ph != phLife || ph == phSolid && d < 56:
+			case d < 26 && ph != phLife && (k != mtPowder || d < 6) || ph == phSolid && d < 56:
 				if q.put(j, mtNone); q.odds(420) {
 					q.put(j, mtFire)
 				}
-			case k == mtPowder && q.odds(500):
-				q.put(j, mtFire)
+			case k == mtPowder:
+				if q.v[j] == 0 {
+					q.v[j] = 2 + uint8(q.rnd()>>9&3)
+				}
 			case ph > phSolid:
 				n := 1 + int(q.rnd()>>9&1)
 				if tx, ty := X+dx*n+dx/2, Y+dy*n-3; tx > 0 && ty > 0 && tx <= tankW && ty <= tankH && q.m[ty*gridW+tx] == mtNone {
@@ -972,8 +981,8 @@ func (q *tank) spill(x, y, r int, k uint8, most int) (n int) {
 	thick := uint32(1024)
 	switch phase[k] {
 	case phPowder, phHeavy, phLiquid, phGas:
-		if thick = 300; r < 2 {
-			thick = 700
+		if thick = 560; r < 2 {
+			thick = 800
 		}
 	case phLife:
 		thick = uint32(max(12, 260/((r+1)*(r+1))))
@@ -1015,6 +1024,9 @@ func (q *tank) spill(x, y, r int, k uint8, most int) (n int) {
 
 // stroke does it along a line.
 func (q *tank) stroke(x0, y0, x1, y1, r int, k uint8, most int) (n int) {
+	if x0 == x1 && y0 == y1 {
+		return q.spill(x0, y0, r, k, most)
+	}
 	d := max(abs(x1-x0), abs(y1-y0), 1)
 	step := max(1, r)
 	if phase[k] == phLife {

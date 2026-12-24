@@ -249,7 +249,7 @@ func (m *tanking) grains() (l []critter) {
 	}
 	f.Flood()
 	for j := y0; j <= y1; j++ { // the light above the tank
-		v := int32(1150 - (j-y0)*520/(y1-y0))
+		v := int32(1500 - (j-y0)*640/(y1-y0))
 		for i := x0; i <= x1; i++ {
 			e := f.L[(j*f.W+i)*3:]
 			e[0], e[1], e[2] = e[0]+v, e[1]+v, e[2]+v+70
@@ -299,14 +299,14 @@ func (m *tanking) paint() {
 		a.frame(name, (a.T+b.x*3)/n, tankX+b.x, tankY+b.y, px.Opt{Flip: !b.flip})
 	}
 	if m.body.in {
-		m.him.show(a, px.Opt{})
+		m.him.show(a, px.Opt{Lit: 170})
 	}
 	a.pic(px.Get("g_room").F[b2i(m.trial != nil)], 0, 0, px.Opt{})
 	a.glaze(tankX+4, 34, 2, 58, 0xFFFFFF, 26) // the glass
 	a.shelfLight(tankX+tankW+6, 6)
 	if !m.body.in {
 		a.glaze(m.him.X>>8-7, 27, 14, 1, 0, 90)
-		m.him.show(a, px.Opt{})
+		m.him.show(a, px.Opt{Lit: 205})
 	}
 	a.close(130)
 }
@@ -317,7 +317,7 @@ func (a *arena) shelfLight(x, y int) {
 	for j := (y - f.Y) / f.Cell; j < f.H-3; j++ {
 		for i := (x - f.X) / f.Cell; i < f.W; i++ {
 			e := f.L[(j*f.W+i)*3:]
-			e[0], e[1], e[2] = e[0]+760, e[1]+690, e[2]+560
+			e[0], e[1], e[2] = e[0]+1330, e[1]+1290, e[2]+1080
 		}
 	}
 }
@@ -738,13 +738,13 @@ func (m *tanking) keys() {
 	} else if m.body.in {
 		l = [][2]string{{"← →", pick("walk", "走")}, {"↑", pick("jump", "跳")}, {g.keyName(KA), pick("throw", "撒")}, {g.keyName(KB), pick("dig", "挖")}, {g.keyName(KMap), pick("out", "出去")}}
 	}
-	x := 14
-	if m.him.X>>8 < 130 {
-		x = 210
-	}
 	wd := -14
 	for _, q := range l {
 		wd += capWidth(q[0]) + px.Text12.Width(q[1]) + 20
+	}
+	x := 14
+	if m.him.X>>8 < 130 {
+		x = 492 - wd
 	}
 	c.Glaze(x-6, 7, wd+12, 22, nightInk, 160)
 	for _, q := range l {
@@ -781,7 +781,7 @@ func (m *tanking) slip() {
 // formula shows what was put together and what came of it; 100 pixels wide.
 func (g *Game) formula(q *find, x, y int, known bool) {
 	c := g.C
-	at := [3]int{x + 12, x + 48, x + 88}
+	at := [3]int{x + 12, x + 46, x + 88}
 	if q.Of[1] == mtNone { // out of itself
 		at[0] = x + 28
 	}
@@ -799,12 +799,13 @@ func (g *Game) formula(q *find, x, y int, known bool) {
 		return
 	}
 	if q.Of[1] != mtNone {
-		c.Rect(x+27, y+11, 6, 2, cDim)
-		c.Rect(x+29, y+9, 2, 6, cDim)
+		c.Rect(x+26, y+11, 6, 2, cDim)
+		c.Rect(x+28, y+9, 2, 6, cDim)
 	}
-	c.Rect(x+64, y+11, 8, 2, cDim)
-	c.Rect(x+68, y+9, 2, 6, cDim)
-	c.Rect(x+70, y+11, 4, 2, cDim)
+	c.Rect(x+62, y+11, 8, 2, cDim)
+	c.Rect(x+68, y+7, 2, 10, cDim)
+	c.Rect(x+70, y+9, 2, 6, cDim)
+	c.Rect(x+72, y+11, 2, 2, cDim)
 }
 
 var grainIcons = map[uint8]*px.Pic{}
@@ -885,7 +886,7 @@ func (q *trialList) Run(g *Game, on bool) {
 		px.Text12.Text(c, x+18, ry+4, trialGroups[r].String(), ink, -1)
 		px.Text10.Text(c, x+18, ry+20, num(done)+"/6", low, -1)
 		if done == 6 {
-			g.fit("u:"+trialPrizes[r], x+92, ry+4, 28, 28, 1, px.Opt{})
+			g.fit("u:"+trialPrizes[r], x+92, ry+4, 28, 28, 2, px.Opt{})
 		}
 		for i := range 6 {
 			k, cx := r*6+i, x+140+i*54

@@ -222,10 +222,12 @@ acid coffee coffee = 20 dilute
 acid lamp smoke . 8 hole
 acid battery smoke . 8 hole
 acid hero = = 8
-salt water . brine 90 brine
-salt ice . brine 120 saltice
-salt snow . brine 120 saltice
+salt water brine brine 60 brine
+salt ice brine brine 120 saltice
+salt snow brine brine 120 saltice
+salt brine brine = 12
 salt coffee . = 30 yuck
+brine ice = brine 14
 snow water water = 16
 snow brine . = 40
 snow coffee . = 40

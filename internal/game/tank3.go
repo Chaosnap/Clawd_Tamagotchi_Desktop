@@ -334,20 +334,20 @@ const trialText = `
 line wood 8,40 82,52 1
 line wood 96,54 158,64 1
 cup glass 146,92 46,52 3
-kit wood 60 water 320
-want have water 140 149,95 40,46
-best 240 320
+kit wood 60 water 1200
+want have water 500 149,95 40,46
+best 800 1000
 do wood 82,51 97,54 1 16
-do water 20,28 20,28 2 17
-do wait 400
+do water 20,28 20,28 2 70
+do wait 500
 = 1|The clever bird|口渴的皮皮|Pip is thirsty. The water stands too low, and Pip does not dive.|皮皮口渴了。水太低，皮皮又不会潜水。
 cup glass 96,70 44,74 3
 fill water 99,96 38,45
 pic k_pip 96,70
 kit sand 1000
 want have water 60 99,71 38,8
-best 800 900
-do sand 118,56 118,56 2 70
+best 820 920
+do sand 118,56 118,56 1 125
 do wait 500
 = 1|Only the oil, please|只要油|The salad wants oil. Of water it has had enough.|沙拉只要油，水它喝够了。
 glass 50,40 3,60
@@ -355,11 +355,11 @@ cup glass 50,60 70,40 3
 cup glass 114,104 56,40 3
 fill water 53,80 64,17
 fill oil 53,66 64,14
-kit water 1100
+kit water 1200
 want have oil 400 117,107 50,34
 want most water 40 117,107 50,34
-best 920 1010
-do water 84,54 84,54 2 81
+best 960 1080
+do water 84,54 84,54 2 84
 do wait 500
 = 1|Rain on the biscuits|下雨了|Keep the biscuits dry for ten seconds.|让饼干在雨里干上十秒。
 tap water 6,3 24 10
@@ -377,38 +377,40 @@ do wood 120,82 150,92 0 20
 do wait 900
 = 1|One drop is enough|一滴就够|The cup is large. The coffee is nearly finished.|杯子很大，咖啡只剩一点点。
 cup glass 92,84 58,60 3
-kit spring 6 coffee 14
+kit spring 8 coffee 14
 want have coffee 600 95,87 52,54
-best 14 18
+best 13 18
 do spring 117,50 122,50 0 6
 do coffee 120,47 120,47 1 1
 do wait 900
 = 1|Nobody may stir|不许搅拌|Salt water at the bottom, sweet water above it, oil on top.|最下面盐水，中间淡水，最上面油。
 cup glass 94,64 50,80 3
-kit water 640 salt 220 oil 340
-want have oil 120 97,114 44,14
-want have water 120 97,128 44,7
+kit water 700 salt 160 oil 340
+want have oil 120 97,112 44,14
+want have water 120 97,126 44,9
 want have brine 90 97,135 44,6
 hold 90
-best 940 1080
-do water 118,50 118,50 2 46
+best 860 1000
+do water 118,50 118,50 2 48
 do wait 60
-do salt 118,50 118,50 1 22
-do wait 240
-do oil 118,50 118,50 2 24
+do salt 112,50 124,50 0 9
+do wait 300
+do oil 118,50 118,50 2 16
 do wait 500
 = 2|Only ice and fire|只用冰和火|Light the lamp. There is nothing else in the house.|把灯点亮。家里只剩这两样了。
 cup wall 90,92 60,52 4
 bat 94,133
 lamp 139,133
-kit ice 160 fire 600
+kit ice 260 fire 420
 want lit 1
 hold 60
-best 340 450
-do ice 102,118 137,118 0 16
-do ice 102,117 137,117 0 16
-do fire 102,115 137,115 1 20
-do fire 137,115 102,115 1 20
+best 460 580
+do ice 102,110 137,110 1 20
+do fire 102,114 137,114 1 12
+do wait 60
+do fire 137,113 102,113 1 12
+do wait 60
+do fire 102,112 137,112 1 12
 do wait 300
 = 2|A window|一块窗玻璃|Sand is halfway there. It only needs some warmth.|沙子已经成功了一半，只差一点热情。
 wall 84,118 72,4
@@ -418,11 +420,15 @@ wall 100,122 4,22
 wall 136,122 4,22
 kit sand 200 lava 200
 want have glass 50 88,100 64,18
-best 250 320
-do sand 90,96 150,96 1 24
+best 270 340
+do sand 90,96 150,96 0 24
+do wait 20
+do sand 150,96 90,96 0 24
 do wait 30
-do lava 90,92 150,92 1 16
-do wait 700
+do lava 90,92 150,92 0 24
+do wait 20
+do lava 150,92 90,92 0 24
+do wait 900
 = 2|A cloud to order|订一朵云|The seeds upstairs are thirsty. The water lives downstairs.|楼上的种子渴了，水住在楼下。
 cup wall 90,112 50,32 4
 fill water 94,118 42,22
@@ -454,26 +460,33 @@ do wait 1100
 = 2|Salt from the sea|晒盐|There is salt in the sea. Somewhere.|海里有盐。反正就在里面。
 cup wall 70,104 100,40 4
 fill brine 74,124 92,16
-kit oil 420 fire 40
+kit oil 420 fire 60
 want have salt 50 74,104 92,36
-best 330 400
-do oil 80,112 160,112 1 44
+best 360 420
+do oil 80,112 160,112 1 36
 do wait 40
-do fire 82,118 90,118 1 3
+do fire 82,120 90,120 1 6
 do wait 500
 = 2|The missing piece of wall|补墙|A piece of the wall is missing. Earth, water and fire are here.|墙缺了一截。土、水和火都在这儿。
-wall 40,112 60,32
-wall 140,112 60,32
-kit earth 300 water 160 fire 700
-want have wall 45 100,112 40,32
-best 620 760
-do earth 106,120 134,120 1 27
+wall 40,112 68,32
+wall 132,112 68,32
+kit earth 300 water 160 fire 500
+want have wall 40 108,112 24,32
+best 420 560
+do earth 112,120 128,120 1 14
 do wait 50
-do water 106,120 134,120 1 10
-do wait 120
-do fire 102,137 138,137 1 25
-do fire 138,137 102,137 1 25
-do wait 300
+do water 112,120 128,120 1 6
+do wait 160
+do fire 109,136 130,136 1 14
+do wait 60
+do earth 112,120 128,120 1 9
+do wait 50
+do water 112,120 128,120 1 4
+do wait 160
+do fire 109,132 130,132 1 14
+do wait 60
+do fire 130,131 109,131 1 14
+do wait 200
 = 3|Over the wall|翻过墙去|The battery is on this side. The lamp is on that one.|电池在这边，灯在那边。
 wall 30,100 20,44
 bat 37,93
@@ -516,40 +529,41 @@ lamp 217,69
 cup wall 50,96 140,20 4
 wall 70,116 6,28
 wall 164,116 6,28
-kit metal 150 water 800
+kit metal 150 water 900
 want lit 1
 hold 60
-best 470 600
-do metal 23,72 55,94 0 24
+best 560 700
+do metal 23,72 31,72 0 8
+do metal 31,72 55,94 0 24
 do metal 55,95 55,110 0 10
-do metal 216,72 184,94 0 24
+do metal 216,72 208,72 0 8
+do metal 208,72 184,94 0 24
 do metal 184,95 184,110 0 10
-do water 120,90 120,90 2 28
+do water 120,90 120,90 2 36
 do wait 500
 = 3|From a safe distance|站远一点|The glass wants the water. Between them there is a piece of wood, and a reason to stand back.|杯子想要水。中间隔着一块木头，还有一个“请后退”的理由。
-line wall 10,44 106,83 1
-cup wall 120,44 70,50 3
-wood 120,74 3,17
-wood 106,84 14,3
-fill water 123,50 64,41
-cup glass 88,100 50,44 3
-kit powder 180 spark 4
-hand 0,14 60,44
-want have water 300 91,103 44,38
-best 120 150
-do powder 16,34 16,34 1 16
-do wait 200
-do spark 14,43 14,43 1 1
-do wait 20
-do spark 18,45 18,45 1 1
-do wait 600
+line wall 74,18 112,56 1
+wall 110,56 3,12
+cup wall 130,22 76,46 3
+wood 130,57 3,8
+wood 113,65 17,3
+fill water 133,28 70,37
+cup glass 88,98 62,46 3
+kit powder 200 lava 12
+hand 60,0 44,30
+want have water 500 91,101 56,40
+best 130 170
+do powder 79,14 79,14 1 18
+do wait 120
+do lava 79,14 79,14 0 4
+do wait 900
 = 3|Off and on again|关掉再打开|Twelve glitches live in this box. One spark would do, if only it got around.|箱子里住着十二个乱码。一个火花就够了，只要它能传遍整个箱子。
 cup glass 80,84 80,60 3
 drop glitch 88,137 12 6
-kit water 900 spark 6
+kit water 1000 spark 6
 want most glitch 0 0,0 240,144
-best 640 800
-do water 120,76 120,76 2 54
+best 720 860
+do water 120,76 120,76 2 60
 do wait 60
 do spark 120,137 120,137 1 1
 do wait 60
@@ -620,7 +634,9 @@ drop ant 104,143 2 32
 kit crumbs 160
 want have ant 10 0,0 240,144
 best 90 120
-do crumbs 100,138 140,138 1 13
+do crumbs 100,138 140,138 0 40
+do wait 200
+do crumbs 140,138 100,138 0 40
 do wait 2400
 = 4|Up to the moon|够到月亮|A vine goes where the water is. The moon is up there.|藤往有水的地方长。月亮在上面。
 pic z_moon 120,36
@@ -629,19 +645,21 @@ fill earth 108,130 26,10
 drop seed 116,129 2 8
 kit water 700
 want have plant 3 96,20 48,26
-best 330 480
+best 420 560
 do water 120,112 120,112 1 8
+do wait 300
+do water 114,84 126,84 1 9
 do wait 200
-do water 116,90 124,90 1 10
-do wait 160
-do water 124,76 116,76 1 10
-do wait 160
-do water 116,60 124,60 1 10
-do wait 160
-do water 116,46 124,46 1 10
-do wait 160
-do water 124,40 116,40 1 10
-do wait 400
+do water 126,70 114,70 1 9
+do wait 200
+do water 114,58 126,58 1 9
+do wait 200
+do water 126,48 114,48 1 9
+do wait 200
+do water 114,42 126,42 1 9
+do wait 200
+do water 126,38 114,38 1 9
+do wait 300
 = 4|Coffee for the roses|玫瑰的早餐|They will not open before their first coffee.|不喝上第一口咖啡，谁也不肯开。
 line plant 60,143 54,96 0
 line plant 57,120 44,106 0
@@ -653,11 +671,11 @@ line plant 182,143 186,98 0
 line plant 183,126 170,110 0
 line plant 184,118 200,104 0
 kit coffee 260
-want have flower 60 30,70 180,74
+want have flower 50 30,70 180,74
 best 150 200
-do coffee 46,80 74,80 1 7
-do coffee 106,72 138,72 1 9
-do coffee 170,82 200,82 1 7
+do coffee 46,80 74,80 1 6
+do coffee 106,72 138,72 1 7
+do coffee 170,82 200,82 1 6
 do wait 600
 = 5|A happy new year|新年快乐|The sky is empty. That can be changed.|天上空空的。这好办。
 wall 20,130 30,14
@@ -730,12 +748,13 @@ cup glass 100,100 100,44 3
 hand 44,4 34,24
 kit sand 200 snow 200
 want have sand 90 43,103 38,38
-want have snow 60 103,103 94,38
+want have snow 45 103,103 94,38
 want most snow 15 43,103 38,38
-best 260 330
+best 230 300
 do wind 3
-do sand 60,14 60,14 1 19
-do snow 60,14 60,14 1 19
+do sand 60,14 60,14 1 18
+do wait 20
+do snow 60,14 60,14 2 34
 do wait 1200
 = 5|A wire of water|水做的电线|Nothing falls down here. Not even water.|这里什么都不会往下掉，水也不会。
 pull 4

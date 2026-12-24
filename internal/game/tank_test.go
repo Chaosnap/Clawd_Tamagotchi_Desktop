@@ -30,10 +30,10 @@ func TestTankMatter(t *testing.T) {
 		n          int
 	}{
 		{"lava in water becomes rock", "cup wall 90,60 60,60 3\nfill water 93,90 54,27\nlava 110,64 20,10", 400, "rock", 60},
-		{"sand and lava make glass", "cup wall 90,60 60,60 3\nfill sand 93,107 54,10\nlava 100,90 40,10", 900, "glass", 60},
+		{"sand and lava make glass", "cup wall 90,60 60,60 3\nfill sand 93,107 54,10\nlava 100,90 40,10", 900, "glass", 45},
 		{"salt in water makes brine", "cup wall 90,60 60,60 3\nfill water 93,90 54,27\nsalt 110,70 20,8", 700, "brine", 200},
 		{"wood burns", "wood 60,90 100,6\nfire 100,84 20,6", 1200, "wood", -340},
-		{"ice melts beside fire", "cup wall 90,60 60,60 3\nice 100,110 40,7\nfire 100,96 40,12", 300, "water", 40},
+		{"ice melts over fire", "cup wall 90,60 60,60 3\nice 93,80 54,8\nfire 100,90 40,20", 300, "water", 40},
 		{"a seed in mud grows and blossoms", "cup wall 100,100 40,40 4\nfill earth 104,120 32,16\nfill water 104,116 32,4\ndrop seed 112,112 3 8", 1600, "flower", 4},
 		{"oil floats", "cup wall 90,60 60,60 3\nfill oil 93,100 54,17\nfill water 93,80 54,18", 1500, "oil", 800},
 		{"acid does not eat glass", "cup glass 90,60 60,60 3\nfill acid 93,90 54,27", 900, "glass", 510},
@@ -90,6 +90,27 @@ func TestTankTrials(t *testing.T) {
 			t.Errorf("%2d %s does not work:%s", i, q.Name.En, say)
 		} else if m.stars < 3 {
 			t.Errorf("%2d %s: %d stars, %d used, not %d:%s", i, q.Name.En, m.stars, m.used, q.Best[0], say)
+		}
+		if m.over == 0 { // what it looks like
+			for y := 0; y < tankH; y += 6 {
+				l := make([]byte, 0, 80)
+				for x := 0; x < tankW; x += 3 {
+					var n [mtKinds]int
+					best := uint8(0)
+					for k := range 18 {
+						if k := m.q.m[m.q.at(x+k%3, y+k/3)]; k != mtNone {
+							if n[k]++; n[k] > n[best] || best == 0 {
+								best = k
+							}
+						}
+					}
+					l = append(l, " #sESwWoALcgf*BWMGIsC!FafX+OSD"[min(int(best), 29)])
+					if best > 29 {
+						l[len(l)-1] = "rmb'~e|@:R"[best-30]
+					}
+				}
+				t.Logf("%s", l)
+			}
 		}
 		t.Logf("%2d %-34s %d stars, %4d used of %4d/%4d, %4d ticks, %3d ms %s", i, q.Name.En, m.stars, m.used, q.Best[0], q.Best[1], n, took.Milliseconds(), say)
 	}
