@@ -1,8 +1,6 @@
 package game
 
 import (
-	"bytes"
-	"image/png"
 	"time"
 
 	"github.com/Chaosnap/Clawd_Tamagotchi_Desktop/internal/px"
@@ -409,31 +407,7 @@ func (p *computer) diary(g *Game, w *World, x, y, wd, ht int) {
 			}
 		}
 	case 3:
-		n := len(w.Album)
-		if n == 0 {
-			g.para(x+10, y+20, 300, pick("No photographs yet. With a camera in his claw, F takes one. F12 always does.", "还没有照片。手里拿着相机按 F 就能拍，F12 随时可以截图。"), cDim)
-			return
-		}
-		id := func(i int) string { return w.Album[n-1-i] }
-		at, used := p.tiles(g, "phot", x, y, 2, 3, 122, 74, n, func(i, sx, sy int) (hot, hit bool) {
-			hot, hit = u.Area("phot:"+num(i), sx, sy, 116, 70)
-			edge := px.Grey[7]
-			if p.sel["phot"] == id(i) {
-				edge = px.Crab[3]
-			}
-			c.Glaze(sx+2, sy+2, 116, 70, 0, 60)
-			c.Rect(sx, sy, 116, 70, edge)
-			c.Rect(sx+4, sy+4, 108, 60, px.Ink[2])
-			p.photo(g, id(i), sx+4, sy+4, 108, 60)
-			return
-		})
-		if k := p.chosen(g, "phot", n, at, used, id); k >= 0 {
-			c.Glaze(dx+8, y+12, 240, 158, 0, 60)
-			c.Rect(dx+4, y+8, 240, 158, px.Grey[7])
-			p.photo(g, id(k), dx+12, y+16, 224, 126)
-			px.Text10.Center(c, dx+4, y+148, 240, id(k), cDim)
-			g.para(dx+4, y+180, dw-8, pick("The files lie in the folder “photos” beside the saves.", "照片文件在存档旁边的 photos 文件夹里。"), cDim)
-		}
+		p.album(g, w, x, y, dx, dw, ht)
 	}
 }
 
@@ -443,39 +417,4 @@ func (g *Game) painting(q *Painting, x, y, n int) {
 		return
 	}
 	g.C.Draw(&px.Pic{W: 64, H: 44, Stride: 64, P: q.P}, x, y, px.Opt{W: 64 * n, H: 44 * n})
-}
-
-// photo draws a photograph into a rectangle; the file is read only once.
-func (p *computer) photo(g *Game, name string, x, y, w, h int) {
-	key := name + num(w)
-	q, ok := p.photos[key]
-	if !ok {
-		b := g.Files.Read("photos/" + name + ".png")
-		if m, err := png.Decode(bytes.NewReader(b)); err == nil && len(b) > 0 {
-			r := m.Bounds()
-			q = &px.Canvas{P: make([]uint32, w*h), W: w, H: h}
-			for j := range h {
-				for i := range w {
-					var s [3]uint32
-					for k := range 4 { // the mean of four points
-						a, b2, c2, _ := m.At(r.Min.X+(i*4+1+k&1*2)*r.Dx()/(w*4), r.Min.Y+(j*4+1+k&2)*r.Dy()/(h*4)).RGBA()
-						s[0], s[1], s[2] = s[0]+a>>8, s[1]+b2>>8, s[2]+c2>>8
-					}
-					q.P[j*w+i] = s[0]>>2 | s[1]>>2<<8 | s[2]>>2<<16
-				}
-			}
-		}
-		p.photos[key] = q
-	}
-	if q == nil {
-		g.sprite("j_cross", x+w/2, y+h/2, px.Opt{})
-		return
-	}
-	for j := range h {
-		for i := range w {
-			if x+i < W && y+j < H {
-				g.C.P[(y+j)*W+x+i] = q.P[j*w+i]
-			}
-		}
-	}
 }

@@ -82,6 +82,8 @@ type Folk struct {
 	shut    int // eyes shut for so many ticks
 	home    [2]int
 	greeted int
+	greets  int // when he last came for a photograph
+	hop     int
 }
 
 func (w *World) makeFolk() {
@@ -418,6 +420,7 @@ func (f *Folk) Draw(v *View) {
 	if f.rest && d.Flies {
 		z = 0
 	}
+	z += f.hop
 	p := s.F[k%len(s.F)]
 	flip := f.Dir == Left
 	v.Blot(x, y-1, max(3, p.W/2-3-z/4), 1, 50)

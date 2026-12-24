@@ -53,7 +53,8 @@ type View struct {
 	panes   []px.Pane
 	blots   [][5]int
 	air     Air
-	sunlit  int // how much sun there is, 0..256
+	sunlit  int                                  // how much sun there is, 0..256
+	hung    func(id string, w, h int) *px.Canvas // gives the pictures in frames
 }
 
 type drawn struct {

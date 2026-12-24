@@ -335,6 +335,9 @@ func (p *play) instruments(g *Game, w *World, on bool) {
 	}
 	w.hotT = max(0, w.hotT-1)
 	g.toastY = 8 + p.in[gStrip]*36>>8
+	if p.in[gStrip] < 100 && min(w.Food, w.Rest, w.Fun) < 200 && g.Set.Hud == hudSlim {
+		g.toastY = 38
+	}
 	if p.hot != "" && p.since > 8 {
 		p.tell(g, w)
 	}

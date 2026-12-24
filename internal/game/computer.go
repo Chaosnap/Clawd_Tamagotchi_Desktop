@@ -28,24 +28,23 @@ func setApps() {
 }
 
 type computer struct {
-	page   string
-	t      int // ticks since it was opened
-	since  int // ticks since the page was turned
-	off    int // ticks since it is being closed
-	dir    int // from which side the page came in
-	tab    map[string]int
-	top    map[string]int    // rows that are scrolled away
-	sel    map[string]string // what was chosen on a page
-	month  int               // months that the calendar was turned
-	turn   int               // how the doll in the mirror stands
-	name   string
-	photos map[string]*px.Canvas
+	page  string
+	t     int // ticks since it was opened
+	since int // ticks since the page was turned
+	off   int // ticks since it is being closed
+	dir   int // from which side the page came in
+	tab   map[string]int
+	top   map[string]int    // rows that are scrolled away
+	sel   map[string]string // what was chosen on a page
+	month int               // months that the calendar was turned
+	turn  int               // how the doll in the mirror stands
+	name  string
 }
 
 func newComputer(g *Game, page string) Screen {
 	p := g.pc
 	if p == nil {
-		p = &computer{page: "today", tab: map[string]int{}, top: map[string]int{}, sel: map[string]string{}, photos: map[string]*px.Canvas{}}
+		p = &computer{page: "today", tab: map[string]int{}, top: map[string]int{}, sel: map[string]string{}}
 		g.pc = p
 	}
 	if page != "" {

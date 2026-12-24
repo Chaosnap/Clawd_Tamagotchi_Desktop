@@ -664,6 +664,8 @@ frame("poster_crab", 18, 24, lambda c, x, y, w, h: c.rect(x, y, w, h, wood[7]).r
 frame("poster_wave", 28, 20, lambda c, x, y, w, h: c.rect(x, y, w, h, wood[7]).disc(x + 18, y + 5, 3, red[3]).rect(x, y + 9, w, 7, blue[4]).disc(x + 6, y + 9, 5, blue[4], 5).disc(x + 8, y + 10, 3, wood[7], 3).rect(x + 2, y + 4, 6, 1, grey[7]))
 frame("poster_code", 20, 26, lambda c, x, y, w, h: c.rect(x, y, w, h, ink[1]) and [c.rect(x + 1 + a, y + 2 + i * 3, b, 1, g) for i, (a, b, g) in enumerate(((0, 8, G_PINK), (2, 10, G_CYAN), (4, 7, G_GREEN), (4, 9, G_YELLOW), (2, 5, G_ORANGE), (0, 3, G_PINK)))], ink, 3)
 frame("painting", 24, 20, lambda c, x, y, w, h: c.rect(x, y, w, h, grey[7]), wood, 5)
+for _n, _w, _h, _r, _k in (("photo", 31, 22, wood, 6), ("photo_square", 22, 22, wood, 6), ("photo_tall", 19, 24, wood, 6), ("photo_wide", 36, 20, wood, 6), ("picture", 33, 24, gold, 3)):
+    frame(_n, _w, _h, lambda c, x, y, w, h: c.rect(x, y, w, h, grey[5]), _r, _k)
 frame("painting_wide", 36, 22, lambda c, x, y, w, h: c.rect(x, y, w, h, grey[7]), gold, 3)
 frame("map", 38, 26, lambda c, x, y, w, h: c.rect(x, y, w, h, wood[6]).disc(x + 11, y + 11, 8, green[5], 6).disc(x + 24, y + 9, 7, green[5], 5).rect(x + 14, y + 16, 16, 4, water[4]).rect(x + 22, y + 7, 2, 2, red[3]).line(x + 10, y + 11, x + 22, y + 9, red[2]))
 frame("board", 38, 26, lambda c, x, y, w, h: c.rect(x, y, w, h, wood[5]).rect(x + 2, y + 2, 9, 8, wood[8]).rect(x + 14, y + 3, 7, 7, pink[4]).rect(x + 24, y + 2, 8, 6, gold[5]).rect(x + 4, y + 13, 10, 7, sea[6]).rect(x + 18, y + 13, 6, 7, wood[8]).rect(x + 26, y + 11, 6, 9, blue[6]), wood, 3)

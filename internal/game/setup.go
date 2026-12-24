@@ -11,4 +11,7 @@ func init() {
 	setUses()
 	setApps()
 	setShops()
+	setTones()
+	setEdges()
+	setLens()
 }

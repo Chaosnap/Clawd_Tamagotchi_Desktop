@@ -80,7 +80,9 @@ type Game struct {
 	tilt      *tilt             // the camera turns
 	wantPhoto string            // name under which the picture of this tick is kept
 	toastY    int               // where messages begin
-	still     int               // ticks since the mouse was moved
+	prints    prints            // photographs that are at hand
+	zoomed    []uint32
+	still     int // ticks since the mouse was moved
 }
 
 type toast struct {

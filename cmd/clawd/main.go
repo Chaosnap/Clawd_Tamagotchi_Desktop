@@ -117,7 +117,7 @@ func (w *window) Update() (err error) {
 	}
 	w.dress()
 	for _, p := range w.g.Shots {
-		w.files.photo(p.Name, p.Pic.P)
+		w.files.photo(p.Name, p.Pic.P, p.Pic.W)
 	}
 	w.g.Shots = w.g.Shots[:0]
 	if w.g.Quit {

@@ -84,7 +84,7 @@ func layout(src string) (l []*Piece) {
 }
 
 func pieceSprite(id string) *px.Sprite {
-	if f := Furnitures[id]; f != nil {
+	if f := pieceOf(id); f != nil {
 		return f.S
 	}
 	return px.Get(id)
@@ -115,7 +115,7 @@ func (p *Place) stand(c *Cell, q *Piece) *Thing {
 	s := pieceSprite(q.ID)
 	t := &Thing{S: s, X: c.X + q.X, Y: c.Floorline() + q.Y, Flip: q.Flip, Piece: q, Phase: q.X & 255}
 	on := s.On
-	if f := Furnitures[q.ID]; f != nil {
+	if f := pieceOf(q.ID); f != nil {
 		on, t.Use = f.On, f.Use
 	}
 	switch q.ID {
@@ -141,7 +141,11 @@ func (p *Place) stand(c *Cell, q *Piece) *Thing {
 		case "tank":
 			t.Pane = drawTank
 		case "painting", "painting_wide":
-			t.Pane = drawPainting
+			t.Pane = drawHung
+		default:
+			if kind, _ := kindOf(q.ID); kind == "photo" || kind == "painting" {
+				t.Pane = drawHung
+			}
 		}
 	}
 	p.Things = append(p.Things, t)

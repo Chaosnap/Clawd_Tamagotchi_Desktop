@@ -58,7 +58,7 @@ func (w *World) drawFront(v *View) {
 // paint draws the world on the canvas of the window.
 func (w *World) paint(c *px.Canvas) {
 	v := w.g.view
-	v.Zoom, v.day = Wide, w.Clock.Day()
+	v.Zoom, v.day, v.hung = Wide, w.Clock.Day(), w.hung
 	if w.here.Side() != nil {
 		v.Zoom = Near
 	}

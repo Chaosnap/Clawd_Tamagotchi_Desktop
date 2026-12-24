@@ -139,6 +139,7 @@ type World struct {
 	LastDay    int
 	Photos     int
 	Album      []string // names of the photographs
+	Snaps      map[string]*Snap
 
 	live
 }

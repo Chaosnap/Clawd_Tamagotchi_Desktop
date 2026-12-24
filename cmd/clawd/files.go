@@ -67,14 +67,19 @@ func (f *folder) Write(name string, b []byte) error {
 func (f *folder) Remove(name string) { _ = os.Remove(f.path(name)) }
 
 // photo writes a photograph, twice as large as the game sees it, without making the game wait.
-func (f *folder) photo(name string, p []uint32) {
+func (f *folder) photo(name string, p []uint32, w int) {
 	f.busy.Add(1)
 	go func() {
 		defer f.busy.Done()
-		m := image.NewRGBA(image.Rect(0, 0, picW*2, picH*2))
-		for y := range picH * 2 {
-			for x := range picW * 2 {
-				v, i := p[y/2*picW+x/2], m.PixOffset(x, y)
+		n := 3 // pixels of the file for each pixel of the picture
+		if w >= picW {
+			n = 2
+		}
+		h := len(p) / w
+		m := image.NewRGBA(image.Rect(0, 0, w*n, h*n))
+		for y := range h * n {
+			for x := range w * n {
+				v, i := p[y/n*w+x/n], m.PixOffset(x, y)
 				m.Pix[i], m.Pix[i+1], m.Pix[i+2], m.Pix[i+3] = uint8(v), uint8(v>>8), uint8(v>>16), 255
 			}
 		}

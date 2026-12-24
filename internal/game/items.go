@@ -278,7 +278,7 @@ func picOf(id string) (*px.Pic, *px.Map) {
 		}
 		v.p = q
 	case kind == "u":
-		if q := Furnitures[name]; q != nil {
+		if q := pieceOf(name); q != nil {
 			v.p = q.S.F[0]
 		}
 	case kind == "look":
@@ -422,7 +422,7 @@ func nameOf(id string) string {
 	case "seed":
 		return nameOf(name) + pick(" seeds", "种子")
 	case "u":
-		if f := Furnitures[name]; f != nil {
+		if f := pieceOf(name); f != nil {
 			return f.Name.String()
 		}
 	case "look":

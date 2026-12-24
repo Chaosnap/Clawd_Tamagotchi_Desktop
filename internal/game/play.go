@@ -42,6 +42,11 @@ func (p *play) Run(g *Game, on bool) {
 		}
 	}
 	g.paintWorld(w)
+	if l := w.selfie; l != nil {
+		if w.selfie = nil; g.tilt == nil {
+			l.alone(g)
+		}
+	}
 	if g.tilt != nil {
 		g.drawTilt()
 	}

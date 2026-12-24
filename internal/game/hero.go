@@ -20,14 +20,16 @@ type Hero struct {
 	goalT   int
 	lifted  bool // the mouse holds him up
 	liftV   int
-	last    string  // what he did of his own will, not to do it twice
-	top     int     // height of the picture over the ground
-	quilt   int     // rows that lie under a blanket
-	robe    *Outfit // worn for the moment instead of his clothes: pyjamas, bathrobe
-	food    string  // what he holds while he eats
-	board   bool    // stands on the skateboard
-	push    int     // how fast the player makes him go in this tick
-	sat     int     // ticks that he has been sitting or lying
+	last    string    // what he did of his own will, not to do it twice
+	top     int       // height of the picture over the ground
+	quilt   int       // rows that lie under a blanket
+	robe    *Outfit   // worn for the moment instead of his clothes: pyjamas, bathrobe
+	food    string    // what he holds while he eats
+	board   bool      // stands on the skateboard
+	push    int       // how fast the player makes him go in this tick
+	sat     int       // ticks that he has been sitting or lying
+	mug     [2]string // eyes and mouth that he keeps for the camera
+	mugSign string
 }
 
 // morph is something he has turned into.
@@ -93,6 +95,15 @@ func (h *Hero) tick(w *World) {
 		h.gear = "umbrella"
 	}
 	p := h.animate(w)
+	if h.mug[0] != "" {
+		p.Eyes = h.mug[0]
+	}
+	if h.mug[1] != "" {
+		p.Mouth = h.mug[1]
+	}
+	if h.mugSign != "" {
+		p.Sign = h.mugSign
+	}
 	if h.quilt > 0 {
 		p.Low = h.quilt
 	}

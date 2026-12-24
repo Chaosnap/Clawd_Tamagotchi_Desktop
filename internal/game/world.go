@@ -3,6 +3,7 @@ package game
 import (
 	"github.com/Chaosnap/Clawd_Tamagotchi_Desktop/internal/co"
 	"github.com/Chaosnap/Clawd_Tamagotchi_Desktop/internal/px"
+	"slices"
 )
 
 // live is the part of a world that is not saved.
@@ -20,6 +21,7 @@ type live struct {
 	dust       []speck
 	fires      []fireLight
 	prints     []footprint
+	selfie     *lens // a picture that he takes of himself in this tick
 	talk       *Talk
 	shows      []*co.C // events that run beside everything else
 	camX, camY int
@@ -115,6 +117,17 @@ func (w *World) fill() {
 	}
 	if first {
 		w.startKit()
+	}
+	if w.Snaps == nil {
+		w.Snaps = map[string]*Snap{}
+	}
+	if w.Flags["kit:camera"] == 0 { // everybody has a camera
+		w.Flags["kit:camera"], w.Tools["camera"] = 1, max(1, w.Tools["camera"])
+		if !slices.Contains(w.Hot[:], "camera") {
+			if i := slices.Index(w.Hot[:], ""); i >= 0 {
+				w.Hot[i] = "camera"
+			}
+		}
 	}
 }
 

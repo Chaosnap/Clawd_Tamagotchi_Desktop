@@ -32,6 +32,4 @@ var songList = []*song{{"home", T("Home", "家"), true}}
 func gameName(id string) string     { return id }
 func (w *World) playGame(id string) {}
 
-func drawPainting(v *View, t *Thing) {}
-
 func (w *World) intro() {}

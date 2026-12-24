@@ -123,7 +123,7 @@ func rowOf(q *Piece) string {
 }
 
 func standsOn(id string) string {
-	if f := Furnitures[id]; f != nil {
+	if f := pieceOf(id); f != nil {
 		return f.On
 	}
 	if on := pieceSprite(id).On; on != "" {
@@ -772,6 +772,11 @@ func (d *decor) drawer(g *Game, w *World, y int, on bool) {
 				l = append(l, "u:"+f.ID)
 			}
 		}
+		if strings.Contains(" "+t.Groups+" ", " wall ") {
+			for _, id := range w.ownPictures() {
+				l = append(l, "u:"+id)
+			}
+		}
 	}
 	key := "draw" + num(d.tab)
 	gy := y + 34
@@ -783,7 +788,17 @@ func (d *decor) drawer(g *Game, w *World, y int, on bool) {
 			fill = px.Gold[5]
 		}
 		g.block(x, y, 52, 42, fill, 1)
-		g.stand(l[i], x+26, y+39-2*b2i(hot), 48, 36, 2, px.Opt{})
+		if kind, _ := kindOf(rest); kind == "photo" || kind == "painting" { // the picture itself
+			f := pieceOf(rest).S.F[0]
+			h := 34
+			wd := min(46, f.W*h/f.H)
+			c.Rect(x+26-wd/2-2, y+2, wd+4, h+4, px.Wood[3])
+			if q := w.hung(rest, wd, h); q != nil {
+				g.paste(q, x+26-wd/2, y+4)
+			}
+		} else {
+			g.stand(l[i], x+26, y+39-2*b2i(hot), 48, 36, 2, px.Opt{})
+		}
 		if n := w.Store[rest]; n > 1 && l[i][0] == 'u' {
 			px.Text10.Outlined(c, x+48-px.Text10.Width(num(n)), y+30, num(n), px.Grey[7], cEdge)
 		}
@@ -807,7 +822,7 @@ func (d *decor) drawer(g *Game, w *World, y int, on bool) {
 		case "floor":
 			cell.Floor, cell.Wall = rest, room.Wall
 		default:
-			if f := Furnitures[rest]; f.Use != "" && uses[f.Use] != nil {
+			if f := pieceOf(rest); f != nil && f.Use != "" && uses[f.Use] != nil {
 				px.Text12.Text(c, 24+px.Text12.Width(nameOf(id)), ty, uses[f.Use].Hint.String(), cDim, -1)
 			}
 		}

@@ -1839,22 +1839,6 @@ func (w *World) wave(s *S) {
 	w.thinks(morphs[k].Line)
 }
 
-// takePhoto puts a picture of the window into the album and beside the saves.
-func (w *World) takePhoto(s *S) {
-	s.A.Dir = Front
-	s.A.set = "photo"
-	w.hideHud = 80
-	s.Wait(46)
-	w.Photos++
-	w.g.wantPhoto = "clawd_" + w.Clock.Wall().file() + "_" + num(w.Photos)
-	w.Album = append(w.Album, w.g.wantPhoto)
-	w.g.flash = 160
-	w.g.Sound("shutter")
-	s.Wait(26)
-	w.add("photo", 1, 0)
-	w.find("photo", 0)
-}
-
 func (d Date) file() string {
 	return num(d.Y) + "-" + num(d.M/10) + num(d.M%10) + "-" + num(d.D/10) + num(d.D%10)
 }

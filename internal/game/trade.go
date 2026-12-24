@@ -286,7 +286,11 @@ func (q *notice) Run(g *Game, on bool) {
 	}
 	// news
 	paper(x+396, ly, 140, 96, -10, px.Orange[3])
-	g.para(x+406, ly+12, 122, boardNews[day%len(boardNews)].String(), cInk)
+	if w.Flags[w.themeKey()] > 0 && day%2 == 0 {
+		g.para(x+406, ly+12, 122, boardNews[day%len(boardNews)].String(), cInk)
+	} else {
+		g.themeCard(w, x+396, ly)
+	}
 	if u.Key(KMenu, x+wd-20-capWidth(g.keyName(KMenu)), y+ht+4) && on {
 		g.Pop()
 	}
