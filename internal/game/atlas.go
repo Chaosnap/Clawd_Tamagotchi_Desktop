@@ -207,7 +207,7 @@ func (w *World) minimap(g *Game, x, y, wd, ht int) {
 		}
 	}
 	i, j := at(hx, hy)
-	w.pin(g, clamp(i, x+10, x+wd-10), clamp(j, y+12, y+ht-8))
+	w.pin(g, clamp(i, x+10, x+wd-10), clamp(j, y+14, y+ht-4))
 }
 
 // pin is he himself on a map: the point is where he stands.
@@ -226,13 +226,13 @@ func (w *World) roomMap(g *Game, x, y, wd, ht int) {
 	for _, q := range h.Cells {
 		x0, x1, y0, y1 = min(x0, q.X), max(x1, q.X+q.W), min(y0, q.Y), max(y1, q.Y+q.H)
 	}
-	k := (wd - 16) * 256 / (x1 - x0) // 1/256
-	ox, oy := x+8, y+ht-8-(y1-y0)*k>>8
+	k := (wd - 12) * 256 / (x1 - x0) // 1/256
+	ox, oy := x+6, y+ht-4-(y1-y0)*k>>8
 	at := func(i, j int) (int, int) { return (ox + (i-x0)*k>>8) &^ 1, (oy + (j-y0)*k>>8) &^ 1 }
-	for i := range 5 { // the roof
-		c.Rect(ox-6+i*4, oy-2-i*2, wd-4-i*8, 2, px.Crab[3-i&1])
+	for i := range 3 { // the roof
+		c.Rect(ox-4+i*4, oy-4-i*2, wd-4-i*8, 2, px.Crab[3-i&1])
 	}
-	c.Rect(ox-2, oy, wd-12, ht-8-(oy-y)+2, cEdge)
+	c.Rect(ox-2, oy-2, wd-8, ht-(oy-y), cEdge)
 	for _, q := range h.Cells {
 		a, b := at(q.X, q.Y)
 		e, f := at(q.X+q.W, q.Y+q.H)
@@ -245,7 +245,7 @@ func (w *World) roomMap(g *Game, x, y, wd, ht int) {
 			wall, floor = px.Mix(wall, px.Pal[px.Wood[2]]&0xFFFFFF, 110), px.Mix(floor, px.Pal[px.Wood[2]]&0xFFFFFF, 110)
 		}
 		c.Box(a, b, e-a, f-b, wall)
-		c.Box(a, f-4, e-a, 4, floor)
+		c.Box(a, f-2, e-a, 2, floor)
 		if in {
 			for _, r := range [4][4]int{{a - 2, b - 2, e - a + 4, 2}, {a - 2, f, e - a + 4, 2}, {a - 2, b, 2, f - b}, {e, b, 2, f - b}} {
 				c.Rect(r[0], r[1], r[2], r[3], px.Gold[5])

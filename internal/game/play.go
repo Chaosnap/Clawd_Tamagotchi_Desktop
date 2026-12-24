@@ -81,6 +81,9 @@ func (p *play) Run(g *Game, on bool) {
 
 // paintWorld draws what the camera sees; to save power every second picture can be the one before.
 func (g *Game) paintWorld(w *World) {
+	if g.skip || g.Blind && g.T%60 != 1 {
+		return
+	}
 	g.view.Fancy = !g.Set.Simple
 	every := max(1, g.Rest)
 	if g.Set.Calm {

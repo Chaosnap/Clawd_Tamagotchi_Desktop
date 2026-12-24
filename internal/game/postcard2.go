@@ -23,11 +23,32 @@ func (g *Game) snap(name string) Postcard {
 	return Postcard{name, c}
 }
 
-// wait lets n ticks go by without any key.
-func (g *Game) wait(n int) {
-	for range n {
-		g.Tick(&Input{Now: g.In.Now, MX: -1, MY: -1})
+// ticks lets n ticks go by; only the last one is painted.
+func (g *Game) ticks(n int, in func() *Input) {
+	for i := range n {
+		q := in()
+		q.Now = g.In.Now
+		g.skip = i < n-1
+		g.Tick(q)
 	}
+	g.skip = false
+}
+
+// wait lets n ticks go by without any key.
+func (g *Game) wait(n int) { g.ticks(n, func() *Input { return &Input{MX: -1, MY: -1} }) }
+
+// hold lets n ticks go by with keys held down.
+func (g *Game) hold(n int, keys ...Btn) {
+	bits := uint32(0)
+	for _, k := range keys {
+		bits |= 1 << k
+	}
+	g.ticks(n, func() *Input { return &Input{MX: -1, MY: -1, Held: bits, Hit: bits &^ g.In.Held} })
+}
+
+// hover lets n ticks go by with the mouse at a point.
+func (g *Game) hover(n, x, y int) {
+	g.ticks(n, func() *Input { return &Input{MX: x, MY: y, MIn: true} })
 }
 
 // press touches a key for one tick.

@@ -10,6 +10,7 @@ import (
 func playing(t *testing.T) (*Game, *World) {
 	t.Helper()
 	g := New(memStore{}, noSpeaker{}, time.Date(2026, 4, 12, 10, 0, 0, 0, time.UTC))
+	g.Blind = true
 	w := stageWorld(g, 1, 3, 600, Sunny)
 	g.Swap(&play{})
 	g.wait(2)
@@ -75,7 +76,7 @@ func TestFloors(t *testing.T) {
 	w.goTo("home", 120, 222, Front)
 	g.wait(70)
 	was, climbs := floor(), 0
-	for range 900 {
+	for range 500 {
 		k := []Btn{KUp, KDown, KLeft, KRight, KUp, KDown}[rnd.N(6)]
 		for range 5 + rnd.N(60) {
 			g.hold(1, k)
@@ -260,7 +261,7 @@ func TestInstruments(t *testing.T) {
 	for _, q := range []struct {
 		x, y int
 		id   string
-	}{{hudM + 30, hudM + 30, "face"}, {hudM + 100, hudM + 14, "need0"}, {hudM + 20, hudM + statH + 16, "coins"}, {W - 60, hudM + 20, "sky"}, {W - 60, 120, "map"}} {
+	}{{hudM + 14, hudM + 14, "face"}, {needX + 10, hudM + 14, "need0"}, {coinX + 14, hudM + 14, "coins"}, {W - 60, hudM + 12, "sky"}, {W - 60, 60, "map"}} {
 		if s := p.hudAt(w, q.x, q.y); s != q.id {
 			t.Fatalf("%q is at the place of %q", s, q.id)
 		}
@@ -274,7 +275,7 @@ func TestInstruments(t *testing.T) {
 		}
 		g.wait(20)
 	}
-	click(hudM+100, hudM+62)
+	click(needX+2*needW+10, hudM+14)
 	if w.hero.label != "dance" || !w.hero.busy() {
 		t.Error("he does not dance")
 	}

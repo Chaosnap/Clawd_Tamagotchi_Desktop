@@ -6,13 +6,14 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/Chaosnap/Clawd_Tamagotchi_Desktop/internal/px"
 )
 
 func main() {
 	if len(os.Args) < 2 {
-		fmt.Println("studio sheets|shots|play|music folder")
+		fmt.Println("studio sheets|shots|play|music folder [album]")
 		os.Exit(2)
 	}
 	dir := "."
@@ -23,7 +24,7 @@ func main() {
 	case "sheets":
 		sheets(dir)
 	case "shots":
-		shots(dir)
+		shots(dir, strings.Join(os.Args[min(3, len(os.Args)):], ""))
 	case "play":
 		play()
 	case "music":

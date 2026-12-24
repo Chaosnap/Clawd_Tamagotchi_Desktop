@@ -6,20 +6,25 @@ import (
 	"github.com/Chaosnap/Clawd_Tamagotchi_Desktop/internal/px"
 )
 
-// The instruments over the world: how he is (top left) and his coins, the hour, the date and the map (top right), the belt (below).
-// Few things, large enough to be read at a glance, with room around each of them. Everything can be clicked: under the mouse it lights
-// up, and a slip beside it tells what it is, what a click does and which key does the same.
+// The instruments over the world: a slim strip with his face, the three needs and the coins (top left), a small card with the hour, the
+// map and the date (top right), the belt (below). They leave the picture to the world: each shows one thing at a glance, with room
+// around it, and nothing twice. Everything can be clicked: under the mouse it lights up, and a slip beside it tells what it is in
+// words and numbers, what a click does and which key does the same.
 
 const (
-	hudM         = 10 // distance from the edge of the window
-	statW, statH = 188, 80
-	coinH        = 22
-	dayW         = 132
-	skyH, lineH  = 42, 22
-	mapH         = 66
-	dayH         = 2 + skyH + lineH + 2 + mapH + 2
-	beltStep     = 38
-	beltX        = W/2 - 4*beltStep + 3
+	hudM      = 8 // distance from the edge of the window
+	statH     = 28
+	needX     = hudM + 32 // the needs begin here
+	needW     = 52
+	coinX     = needX + 3*needW
+	dayW      = 96
+	skyH      = 22
+	mapH      = 44
+	lineH     = 14
+	dayH      = 2 + skyH + 2 + mapH + lineH + 2
+	beltStep  = 38
+	beltX     = W/2 - 4*beltStep + 3
+	slipBelow = hudM + statH + 6
 )
 
 // The three needs: what they are called, what a click does.
@@ -130,15 +135,16 @@ func (g *Game) slip(x, y, at int, head, act string, key Btn) {
 func (p *play) hudAt(w *World, x, y int) string {
 	in := func(a, b, wd, ht int) bool { return x >= a && y >= b && x < a+wd && y < b+ht }
 	switch {
-	case in(hudM, hudM, statW, statH):
-		if x < hudM+74 {
+	case in(hudM, hudM, p.statW(), statH):
+		switch {
+		case x < needX:
 			return "face"
+		case x < coinX:
+			return "need" + num((x-needX)/needW)
 		}
-		return "need" + num(clamp((y-hudM-6)/23, 0, 2))
-	case in(hudM, hudM+statH+8, p.coinW(), coinH):
 		return "coins"
 	case in(W-hudM-dayW, hudM, dayW, dayH):
-		if y < hudM+2+skyH+lineH {
+		if y < hudM+2+skyH || y > hudM+dayH-lineH-2 {
 			return "sky"
 		}
 		return "map"
@@ -151,7 +157,7 @@ func (p *play) hudAt(w *World, x, y int) string {
 	return ""
 }
 
-func (p *play) coinW() int { return px.Text12.Width(num(p.coin)) + 38 }
+func (p *play) statW() int { return coinX - hudM + 22 + px.Text12.Width(num(p.coin)) + 10 }
 
 // over tells whether the mouse is on an instrument, and uses it.
 func (p *play) over(g *Game, in *Input) bool {
@@ -240,7 +246,7 @@ func (p *play) instruments(g *Game, w *World, on bool) {
 		p.hot = ""
 	}
 	p.status(g, w, hudM-off)
-	p.today(g, w, W-hudM-dayW+off*3/2)
+	p.today(g, w, W-hudM-dayW+off*5/4)
 	p.belt(g, w, H-42+off, on)
 	if p.hot != "" && p.since > 8 {
 		p.tell(g, w)
@@ -249,9 +255,15 @@ func (p *play) instruments(g *Game, w *World, on bool) {
 
 // status: his face, the three needs, the coins.
 func (p *play) status(g *Game, w *World, y int) {
-	c, x := g.C, hudM
-	g.plate(x, y, statW, statH, false)
-	p.portrait(g, w, x+10, y+10, p.hot == "face")
+	c, wd := g.C, p.statW()
+	g.plate(hudM, y, wd, statH, p.hot == "face")
+	lit := func(x, w int) { // the part under the mouse
+		k := px.Wood[7]
+		if p.down {
+			k = px.Wood[6]
+		}
+		g.block(x, y+3, w, statH-6, k, 1)
+	}
 	for i, v := range [3]int{w.Food, w.Rest, w.Fun} {
 		if v > p.last[i]+12 && p.t > 10 {
 			p.bump[i] = 24
@@ -260,13 +272,9 @@ func (p *play) status(g *Game, w *World, y int) {
 		if p.bump[i] > 0 {
 			p.bump[i]--
 		}
-		row := y + 6 + i*23
+		x := needX + i*needW
 		if p.hot == "need"+num(i) {
-			k := px.Wood[7]
-			if p.down {
-				k = px.Wood[6]
-			}
-			g.block(x+76, row, statW-84, 22, k, 1)
+			lit(x, needW-2)
 		}
 		col, low, _ := needCols(i)
 		hop := 0
@@ -278,73 +286,70 @@ func (p *play) status(g *Game, w *World, y int) {
 		if p.bump[i]/4&1 == 1 {
 			col, low = px.Gold[5], px.Gold[4]
 		}
-		barIcon(c, i, x+82, row+4-hop)
-		g.pill(x+104, row+6, 72, 10, v, col, low)
+		barIcon(c, i, x+4, y+7-hop)
+		g.pill(x+22, y+10, 26, 8, v, col, low)
 	}
 	if d := w.Coins - p.coin; d != 0 { // the number runs after the true one
 		p.coin += sgn(d) * max(1, abs(d)/8)
 	}
-	y += statH + 8
-	hot := p.hot == "coins"
-	g.plate(x, y, p.coinW(), coinH, hot)
-	g.iconAt("coin", x+15, y+11, 1, px.Opt{})
-	px.Text12.Text(c, x+28, y+5, num(p.coin), cInk, -1)
+	if p.hot == "coins" {
+		lit(coinX+2, wd-(coinX-hudM)-6)
+	}
+	g.iconAt("coin", coinX+12, y+14, 1, px.Opt{})
+	px.Text12.Text(c, coinX+22, y+8, num(p.coin), cInk, -1)
+	p.portrait(g, w, y)
 }
 
-// portrait shows him in his clothes before the sky of the hour, 60 x 60.
-func (p *play) portrait(g *Game, w *World, x, y int, hot bool) {
-	c, h := g.C, &g.view.Hour
+// portrait is his face as it is at the moment, with whatever he wears on it. It opens the menu.
+func (p *play) portrait(g *Game, w *World, y int) {
+	c, x := g.C, hudM
+	bg := px.Mix(g.view.Hour.top, g.view.Hour.mid, 128)
+	c.Box(x+4, y+2, 22, 24, bg)
+	c.Box(x+2, y+4, 24, 20, bg)
 	edge := cEdge
-	if hot {
+	if p.hot == "face" {
 		edge = px.Crab[3]
 	}
-	if hot && p.down {
-		y += 2
-	}
-	g.block(x, y, 60, 60, edge, 1)
-	for j := 0; j < 56; j += 2 {
-		c.Box(x+2, y+2+j, 56, 2, px.Mix(h.top, h.mid, j*256/56))
-	}
-	c.Box(x+2, y+46, 56, 12, px.Mix(h.low, px.Pal[px.Green[2]]&0xFFFFFF, 190))
-	c.Box(x+2, y+46, 56, 2, px.Mix(h.low, px.Pal[px.Green[4]]&0xFFFFFF, 190))
-	open := c.Clip(x+2, y+2, 56, 56)
+	c.Rect(x+26, y+2, 2, 24, edge)
+	open := c.Clip(x+2, y+2, 24, 24)
 	defer open()
 	if m := w.hero.morph; m != nil {
 		s := px.Get(morphs[m.ID].Sprite).At(g.T)
 		q := *s
 		q.AX, q.AY = s.W/2, s.H
-		n := 2
-		if s.H > 26 || s.W > 28 {
-			n = 1
+		c.Draw(&q, x+14, y+24, px.Opt{Map: morphs[m.ID].Map})
+	} else {
+		pose := Pose{Side: w.hero.pose.Side / 3}
+		pose.Eyes, pose.Mouth = w.moodFace()
+		if g.T%200 < 7 {
+			pose.Eyes = "blink"
 		}
-		c.Draw(&q, x+30, y+54, px.Opt{W: s.W * n, H: s.H * n, Map: morphs[m.ID].Map})
-		return
+		dy := g.T / 34 & 1 * 2
+		if p.hot == "face" && p.down {
+			dy = 4
+		}
+		pic := g.faceDoll().Draw(&pose, &w.Wear, g.T)
+		c.Draw(pic, x+14, y+36+dy, px.Opt{W: pic.W * 2, H: pic.H * 2})
 	}
-	pose := Pose{Side: w.hero.pose.Side / 2}
-	pose.Eyes, pose.Mouth = w.moodFace()
-	if g.T%200 < 7 {
-		pose.Eyes = "blink"
+	for _, q := range [2]int{y + 2, y + 24} { // its corners are round
+		c.Rect(x+2, q, 2, 2, edge)
 	}
-	if g.T/34&1 == 1 {
-		pose.H = 1
-	}
-	pic := g.faceDoll().Draw(&pose, &w.Wear, g.T)
-	_, top, _, _ := pic.Bounds()
-	foot := y + 52 + clamp((pic.AY-top)*2-46, 0, 14) // rather his feet than his hat go out of the picture
-	c.Draw(pic, x+30, foot, px.Opt{W: pic.W * 2, H: pic.H * 2})
 }
 
-// today: a small window with the sky and the hour in it, the date, the map.
+// today: the sky of the moment with the hour in it, the map, the date.
 func (p *play) today(g *Game, w *World, x int) {
 	c, y := g.C, hudM
-	g.plate(x, y, dayW, dayH, p.hot == "sky" || p.hot == "map")
+	hot := p.hot == "sky" || p.hot == "map"
+	g.plate(x, y, dayW, dayH, hot)
 	w.littleSky(g, x+2, y+2, dayW-4, skyH)
 	s := clockText(w.Clock.Min())
 	if g.T/30&1 == 1 {
 		s = strings.Replace(s, ":", " ", 1)
 	}
-	bigDigits(c, x+12, y+12, s, px.Wood[8], cEdge)
-	ly := y + 2 + skyH
+	bigDigits(c, x+8, y+6, s, px.Wood[8], cEdge)
+	c.Rect(x+2, y+2+skyH, dayW-4, 2, cEdge)
+	w.minimap(g, x+2, y+4+skyH, dayW-4, mapH)
+	ly := y + 4 + skyH + mapH
 	fill := cPaper
 	if p.hot == "sky" {
 		fill = px.Wood[7]
@@ -355,19 +360,23 @@ func (p *play) today(g *Game, w *World, x int) {
 	if f := w.feastOf(w.Clock.Today()); f != nil {
 		name, col = f.Name.String(), px.Crab[1]
 	}
-	px.Text12.Text(c, x+10, ly+5, date, cInk, -1)
-	at := x + 10 + px.Text12.Width(date) + 8
-	px.Text12.Text(c, at, ly+5, name, col, -1)
-	if t := num(w.airTo.Temp) + "°"; at+px.Text12.Width(name)+px.Text12.Width(t)+6 < x+dayW-10 {
-		px.Text12.Right(c, x+dayW-10, ly+5, t, cDim)
+	t := " " + num(w.airTo.Temp) + "°"
+	a, b, e := px.Text10.Width(date), px.Text10.Width(name), px.Text10.Width(t)
+	if a+b+e+6 > dayW-8 {
+		t, e = "", 0
 	}
-	c.Rect(x+2, ly+lineH, dayW-4, 2, cEdge)
-	w.minimap(g, x+2, ly+lineH+2, dayW-4, mapH)
+	if a+b+6 > dayW-6 { // a long name stands alone
+		date, a = "", -6
+	}
+	at := x + (dayW-a-b-e-6)/2
+	px.Text10.Text(c, at, ly+1, date, cInk, -1)
+	px.Text10.Text(c, at+a+6, ly+1, name, col, -1)
+	px.Text10.Text(c, at+a+6+b, ly+1, t, cDim, -1)
+	edge := cEdge
+	if hot {
+		edge = px.Crab[3]
+	}
 	for _, k := range [4][2]int{{x + 2, y + 2}, {x + dayW - 4, y + 2}, {x + 2, y + dayH - 4}, {x + dayW - 4, y + dayH - 4}} { // round corners
-		edge := cEdge
-		if p.hot == "sky" || p.hot == "map" {
-			edge = px.Crab[3]
-		}
 		c.Rect(k[0], k[1], 2, 2, edge)
 	}
 }
@@ -405,21 +414,21 @@ func (p *play) belt(g *Game, w *World, y int, on bool) {
 
 // tell writes the slip for the instrument under the mouse.
 func (p *play) tell(g *Game, w *World) {
-	below := hudM + statH + 4
+	left := W - hudM - dayW - 6
 	switch id := p.hot; {
 	case id == "face":
 		n := w.Level*20 + 10
-		g.slip(hudM, below, 1, w.Name+"  "+pick("Lv ", "等级 ")+num(w.Level)+pick("  ("+num(n-w.XP)+" to go)", "（还差 "+num(n-w.XP)+" 升级）"), pick("Click: menu", "点一下：打开菜单"), KMenu)
+		g.slip(hudM, slipBelow, 1, w.Name+"  "+pick("Lv ", "等级 ")+num(w.Level)+pick("  ("+num(n-w.XP)+" to go)", "（还差 "+num(n-w.XP)+" 升级）"), pick("Click: menu", "点一下：打开菜单"), KMenu)
 	case strings.HasPrefix(id, "need"):
 		i := int(id[4] - '0')
-		g.slip(hudM+76, below, 1, needNames[i].String()+"  "+num([3]int{w.Food, w.Rest, w.Fun}[i]/10)+"%", needActs[i].String(), KNone)
+		g.slip(needX+i*needW, slipBelow, 1, needNames[i].String()+"  "+num([3]int{w.Food, w.Rest, w.Fun}[i]/10)+"%", needActs[i].String(), KNone)
 	case id == "coins":
-		g.slip(hudM+p.coinW()+6, hudM+statH+8, 1, num(w.Coins)+pick(" coins", " 枚金币"), pick("Click: bag", "点一下：打开背包"), KBag)
+		g.slip(coinX, slipBelow, 1, num(w.Coins)+pick(" coins", " 枚金币"), pick("Click: bag", "点一下：打开背包"), KBag)
 	case id == "sky":
 		s := pick("Tomorrow: ", "明天：") + weatherNames[planOf(w.Seed, w.Clock.Day()+1, w.seasonOf(w.Clock.Day()+1)).W].String()
-		g.slip(W-hudM-dayW-8, hudM, -1, w.airTo.Name().String()+" "+num(w.airTo.Temp)+"°   "+s, pick("Click: calendar", "点一下：看日历"), KNone)
+		g.slip(left, hudM, -1, w.airTo.Name().String()+" "+num(w.airTo.Temp)+"°   "+s, pick("Click: calendar", "点一下：看日历"), KNone)
 	case id == "map":
-		g.slip(W-hudM-dayW-8, hudM+skyH+lineH+4, -1, w.whereName(), pick("Click: large map", "点一下：打开大地图"), KMap)
+		g.slip(left, hudM+skyH, -1, w.whereName(), pick("Click: large map", "点一下：打开大地图"), KMap)
 	case strings.HasPrefix(id, "belt"):
 		i := int(id[4] - '0')
 		if s := w.beltName(w.Hot[i]); s != "" {
@@ -485,26 +494,29 @@ func (w *World) littleSky(g *Game, x, y, wd, ht int) {
 	}
 
 	// sun or moon on its way from the left to the right
-	min0, base := w.Clock.Min(), ht-8
+	min0, base, size := w.Clock.Min(), ht-6, 10
+	if ht > 36 {
+		size = 17
+	}
 	day := min0 > 330 && min0 < 1170
-	a, reach := (min0-330)*128/840, wd/2-14
+	a, reach := (min0-330)*128/840, wd/2-12
 	if !day {
 		a = (min0 - 1170 + 1440) % 1440 * 128 / 600
 	}
-	sx, sy := x+(wd/2-px.Cos(a)*reach>>14)&^1, y+(base-px.Sin(a)*(base-14)>>14)&^1
+	sx, sy := x+(wd/2-px.Cos(a)*reach>>14)&^1, y+(base-px.Sin(a)*(base-10)>>14)&^1
 	veil := clamp((q.Cloud-60)*2+q.Fog, 0, 230)
 	phase := w.moonPhase()
 	for j := -5; j <= 5; j++ {
 		for i := -5; i <= 5; i++ {
 			d := i*i + j*j
 			switch {
-			case d > 26 || d > 17 && !day:
-			case d > 17: // its glow
+			case d > size+8 || d > size && !day:
+			case d > size: // its glow
 				c.Glaze(sx+i*2, sy+j*2, 2, 2, px.Pal[px.Gold[6]]&0xFFFFFF, 80*(256-veil)>>8)
 			case day:
 				c.Box(sx+i*2, sy+j*2, 2, 2, px.Mix(px.Pal[px.Gold[5]]&0xFFFFFF, h.mid, veil))
 			default:
-				edge := px.Cos(phase*256/28) * isqrt(18*256-j*j*256) >> 14 // where its light ends, 1/16
+				edge := px.Cos(phase*256/28) * isqrt((size+1)*256-j*j*256) >> 14 // where its light ends, 1/16
 				lit := i*16 > edge
 				if phase > 14 {
 					lit = i*16 < -edge
@@ -513,7 +525,7 @@ func (w *World) littleSky(g *Game, x, y, wd, ht int) {
 				if lit {
 					k = 236
 				}
-				c.Box(sx+i*2, sy+j*2, 2, 2, px.Mix(px.Mix(h.top, 0xFFF4D8, k), h.mid, veil))
+				c.Box(sx+i*2, sy+j*2, 2, 2, px.Mix(px.Mix(h.top, px.RGB(255, 244, 216), k), h.mid, veil))
 			}
 		}
 	}
@@ -530,35 +542,36 @@ func (w *World) littleSky(g *Game, x, y, wd, ht int) {
 
 	// clouds
 	n, wide := clamp((q.Cloud+24)/42, 0, 6), wd+44
-	cloud := px.Mix(px.Mix(white, h.mid, 60), 0x596478, clamp(q.Rain+q.Storm, 0, 200))
+	cloud := px.Mix(px.Mix(white, h.mid, 60), px.RGB(89, 100, 120), clamp(q.Rain+q.Storm, 0, 200))
 	if !day {
 		cloud = px.Mix(h.mid, white, 46)
 	}
 	for i := range n {
 		cx := x + (hash(i, 3, 9)%wide+t/(14+i*5))%wide&^1 - 36
-		cy := y + 4 + i*7%16&^1
-		c.Box(cx, cy+6, 32, 4, cloud)
-		c.Box(cx+4, cy+4, 24, 2, cloud)
-		c.Box(cx+8, cy, 12, 4, cloud)
+		cy := y + i*7%(ht-12)&^1
+		c.Box(cx, cy+6, 28, 4, cloud)
+		c.Box(cx+4, cy+4, 20, 2, cloud)
+		c.Box(cx+8, cy+2, 10, 2, cloud)
 	}
 
 	// hills
 	far, near := px.Mix(h.low, px.Pal[px.Grass[3]]&0xFFFFFF, 150), px.Mix(h.low, px.Pal[px.Grass[1]]&0xFFFFFF, 210)
 	dark := clamp(g.view.Dark, 0, 200)
-	far, near = px.Mix(far, 0x141A34, dark*3/4), px.Mix(near, 0x141A34, dark)
+	far, near = px.Mix(far, px.RGB(20, 26, 52), dark*3/4), px.Mix(near, px.RGB(20, 26, 52), dark)
 	for i := 0; i < wd; i += 2 {
-		k := (8 + px.Sin(i*3+20)*5>>14 + px.Sin(i*7)*2>>14) &^ 1
-		c.Box(x+i, y+ht-k-4, 2, k+4, far)
-		k = (4 + px.Sin(i*4+150)*4>>14) &^ 1
+		k := (ht/6 + px.Sin(i*3+20)*ht/9>>14 + px.Sin(i*7)*2>>14) &^ 1
+		c.Box(x+i, y+ht-k-2, 2, k+2, far)
+		k = (ht/12 + px.Sin(i*4+150)*ht/12>>14) &^ 1
 		c.Box(x+i, y+ht-k, 2, k, near)
 	}
 
 	// what falls
-	for i := range q.Rain / 9 {
+	many := wd * ht / 400
+	for i := range q.Rain * many / 100 {
 		a, b := (hash(i, 1, 7)+t)%wd&^1, (hash(i, 2, 7)+t*4)%(ht+4)&^1-4
-		c.Glaze(x+a, y+b, 2, 4, 0xC4DCF4, 170)
+		c.Glaze(x+a, y+b, 2, 4, px.RGB(196, 220, 244), 170)
 	}
-	for i := range q.Snow / 9 {
+	for i := range q.Snow * many / 100 {
 		a, b := (hash(i, 1, 8)+px.Sin(t+i*40)*7>>14+wd)%wd&^1, (hash(i, 2, 8)+t*(3+i%3)/8)%ht&^1
 		c.Rect(x+a, y+b, 2, 2, px.Grey[7])
 	}

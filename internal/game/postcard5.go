@@ -6,36 +6,12 @@ import (
 	"github.com/Chaosnap/Clawd_Tamagotchi_Desktop/internal/px"
 )
 
-// hold lets n ticks go by with keys held down.
-func (g *Game) hold(n int, keys ...Btn) {
-	bits := uint32(0)
-	for _, k := range keys {
-		bits |= 1 << k
-	}
-	for i := range n {
-		in := &Input{Now: g.In.Now, MX: -1, MY: -1, Held: bits}
-		if i == 0 {
-			in.Hit = bits
-		}
-		g.Tick(in)
-	}
-}
-
-// hover lets n ticks go by with the mouse at a point.
-func (g *Game) hover(n, x, y int) {
-	for range n {
-		g.Tick(&Input{Now: g.In.Now, MX: x, MY: y, MIn: true})
-	}
-}
-
 // film puts 24 moments side by side: what is round him, every few ticks.
-func (g *Game) film(name string, every int, step func()) Postcard {
+func (g *Game) film(name string, every int, keys ...Btn) Postcard {
 	const wd, ht = W / 6, H / 4
 	o := px.NewCanvas(W, H)
 	for i := range 24 {
-		for range every {
-			step()
-		}
+		g.hold(every, keys...)
 		w, v := g.W, g.view
 		hx, hy := w.hero.Px()
 		if p := w.hero.pin; p != nil {
@@ -68,32 +44,31 @@ func MoveCards() (l []Postcard) {
 		g.toasts = nil
 		return w
 	}
-	keys := func(k ...Btn) func() { return func() { g.hold(1, k...) } }
 	world(1, 720, Sunny, "land", "plaza", -60, 26)
 	g.hold(8, KRight)
-	l = append(l, g.film("300_walk_right", 3, keys(KRight)))
+	l = append(l, g.film("300_walk_right", 3, KRight))
 	g.hold(8, KLeft, KRun)
-	l = append(l, g.film("301_run_left", 2, keys(KLeft, KRun)))
+	l = append(l, g.film("301_run_left", 2, KLeft, KRun))
 	g.hold(8, KDown)
-	l = append(l, g.film("302_walk_front", 3, keys(KDown)))
+	l = append(l, g.film("302_walk_front", 3, KDown))
 	g.hold(8, KUp)
-	l = append(l, g.film("303_walk_back", 3, keys(KUp)))
+	l = append(l, g.film("303_walk_back", 3, KUp))
 	world(1, 720, Rain, "land", "plaza", 60, 26)
 	g.hold(8, KLeft)
-	l = append(l, g.film("304_walk_umbrella", 3, keys(KLeft)))
+	l = append(l, g.film("304_walk_umbrella", 3, KLeft))
 	w := world(1, 720, Sunny, "home", "in", 0, 0)
 	w.goTo("home", 220, 218, Away)
 	g.wait(4)
-	l = append(l, g.film("305_climb", 5, keys(KUp)))
+	l = append(l, g.film("305_climb", 5, KUp))
 	w = world(3, 720, Snow, "land", "home", 0, 24)
 	w.run(&w.hero.Actor, true, func(s *S) { s.Loop("cold", 9999) })
-	l = append(l, g.film("306_cold", 5, func() { g.wait(1) }))
+	l = append(l, g.film("306_cold", 5))
 	for i, min := range []int{560, 1110} {
 		w = world(Season(i), min, Sunny, "land", "home", 0, 24)
 		w.run(&w.hero.Actor, true, func(s *S) { swinging(s, w.land.Swings[0]) })
 		g.wait(500)
 		if i == 0 {
-			l = append(l, g.film("307_swing", 7, func() { g.wait(1) }))
+			l = append(l, g.film("307_swing", 7))
 		}
 		g.wait(20)
 		l = append(l, g.snap([]string{"308_swing_morning", "309_swing_evening"}[i]))
@@ -101,9 +76,9 @@ func MoveCards() (l []Postcard) {
 
 	world(1, 725, Sunny, "land", "plaza", 0, 20)
 	l = append(l, g.snap("310_hud_noon"))
-	g.hover(20, hudM+110, hudM+40)
+	g.hover(20, needX+needW+10, hudM+14)
 	l = append(l, g.snap("311_hud_need"))
-	g.hover(20, W-60, 100)
+	g.hover(20, W-60, 60)
 	l = append(l, g.snap("312_hud_map"))
 	g.hover(20, beltX+3*beltStep+10, H-20)
 	l = append(l, g.snap("313_hud_belt"))
@@ -114,14 +89,14 @@ func MoveCards() (l []Postcard) {
 	world(3, 1000, Snow, "home", "in", 60, 0)
 	l = append(l, g.snap("315_hud_home"))
 	world(2, 1100, Cloudy, "lake", "in", 90, 0)
-	g.hover(20, 40, 40)
+	g.hover(20, 20, 20)
 	l = append(l, g.snap("316_hud_lake"))
 	world(0, 480, Fog, "land", "owl", 0, 20)
 	l = append(l, g.snap("317_hud_fog"))
 	world(1, 1000, Storm, "shop", "in", 40, 0)
 	l = append(l, g.snap("318_hud_shop"))
 	world(1, 1400, Sunny, "land", "beach", 0, 0)
-	g.hover(20, W-60, 40)
+	g.hover(20, W-60, 20)
 	l = append(l, g.snap("319_hud_sky"))
 	return
 }
