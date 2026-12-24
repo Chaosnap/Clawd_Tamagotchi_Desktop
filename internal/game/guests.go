@@ -52,7 +52,7 @@ func (q *prop) Draw(v *View) {
 	}
 	o := *p
 	o.AX, o.AY = p.W/2, p.H
-	k := px.Opt{Flip: q.Flip, Map: q.Map, Alpha: q.Alpha, Lit: uint8(q.Lit)}
+	k := px.Opt{Flip: q.Flip, Map: q.Map, Alpha: q.Alpha, Lit: q.Lit}
 	if q.Low > 0 {
 		off := v.C.Clip(0, 0, ViewW, v.SY(q.Y))
 		v.Body(&o, q.X, q.Y-q.Z+q.Low, q.Y, k)
