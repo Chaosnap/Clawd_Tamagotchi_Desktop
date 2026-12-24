@@ -86,6 +86,8 @@ type Game struct {
 	head      *[Slots + 1]*Head // what the list of worlds shows
 	tilt      *tilt             // the camera turns
 	dive      *dive             // into a game or out of it
+	reel      bool              // this program is for videos: "continue" begins the show
+	show      *show             // which goes on at the moment
 	wantPhoto string            // name under which the picture of this tick is kept
 	toastY    int               // where messages begin
 	prints    prints            // photographs that are at hand
@@ -207,6 +209,11 @@ func (g *Game) coins(n int) {
 
 // Tick lets one sixtieth of a second go by and paints the picture.
 func (g *Game) Tick(in *Input) {
+	if d := g.show; d != nil {
+		if in = d.lead(in); in == nil {
+			return
+		}
+	}
 	in.tick(g.In)
 	g.In = in
 	g.T++
@@ -265,6 +272,9 @@ func (g *Game) Tick(in *Input) {
 	g.conduct()
 	if g.ui.mouse && !g.Blind && g.wipe == nil && g.still < 240 { // an arrow that rests goes out of the picture
 		g.drawMouse()
+	}
+	if d := g.show; d != nil {
+		d.finish()
 	}
 }
 

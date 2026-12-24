@@ -73,8 +73,19 @@ func (w *World) intro() {
 	})
 }
 
-// unpacks: the parcel comes down before his house, and he climbs out of it.
+// unpacks: the parcel comes down before his house, he climbs out of it and looks about.
 func (w *World) unpacks(s *S, x, y int) {
+	w.lands(s, x, y)
+	s.Say("hero", T("Hello! I am @. The parcel says: fragile, this side up, feed regularly.", "你好！我是@。包裹上写着：易碎，此面朝上，定时喂食。"))
+	s.Say("hero", T("Is that my house? It even has a door.", "那是我的家吗？居然还有门。"))
+	s.Hush()
+	w.camTo = nil
+	s.FaceTo(w.land.Spots["door:home"][0], w.land.Spots["door:home"][1])
+	s.Do("happy")
+}
+
+// lands: the parcel comes down, and he climbs out of it.
+func (w *World) lands(s *S, x, y int) {
 	h := w.hero
 	box := w.bring("z_parcel", w.land, x, y, 170)
 	ball := w.bring("z_balloon", w.land, x, y, 178)
@@ -124,10 +135,4 @@ func (w *World) unpacks(s *S, x, y int) {
 	s.Do("lookr")
 	h.sign, h.signT = "bang", 50
 	s.Do("wave")
-	s.Say("hero", T("Hello! I am @. The parcel says: fragile, this side up, feed regularly.", "你好！我是@。包裹上写着：易碎，此面朝上，定时喂食。"))
-	s.Say("hero", T("Is that my house? It even has a door.", "那是我的家吗？居然还有门。"))
-	s.Hush()
-	w.camTo = nil
-	s.FaceTo(w.land.Spots["door:home"][0], w.land.Spots["door:home"][1])
-	s.Do("happy")
 }

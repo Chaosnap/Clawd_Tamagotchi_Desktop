@@ -84,6 +84,9 @@ func (g *Game) conduct() {
 	if !known {
 		tune = g.tune
 	}
+	if d := g.show; d != nil && d.tune != "" { // one tune for a chapter, whatever is cut together in it
+		tune, at = d.tune, "show"
+	}
 	if g.heard[hPace] == 0 { // the first time
 		g.heard = hearing{hPace: 100, hLayer: 1}
 		for i := range hLayer {

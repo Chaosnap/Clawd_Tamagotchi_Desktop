@@ -260,6 +260,11 @@ func (t *title) menu(g *Game, on bool) {
 		}
 		switch q.id {
 		case "go":
+			if g.reel {
+				g.Sound("door")
+				g.roll()
+				break
+			}
 			t.play(g, last)
 		case "new":
 			t.form = form{name: "小克", month: 0, day: 1}

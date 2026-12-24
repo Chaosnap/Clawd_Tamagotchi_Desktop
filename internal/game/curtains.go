@@ -22,14 +22,17 @@ const (
 	turnTea           // rings on a cup of tea
 	turnTunnel        // the round door
 	turnPull          // the camera steps back until twice as much is in the picture
+	turnSweep         // from here on only in the show: another season goes over the land
+	turnPush          // the next picture pushes the old one aside
+	turnRock          // down through the ground
 )
 
 // turns: the houses with a way of their own.
 var turns = map[string]int{"home": turnTilt, "greenhouse": turnTilt, "barn": turnTilt, "moss": turnTilt, "library": turnPage, "lighthouse": turnLift, "arcade": turnScreen, "workshop": turnPlan, "tailor": turnZip, "teahouse": turnTea}
 
 // how long each of them takes, and how it sounds.
-var passTicks = [...]int{30, 46, 46, 46, 56, 64, 60, 54, 92, 40}
-var passSounds = [...]string{"door", "swish", "page", "step", "coin", "tick", "zip", "drip", "tunnel", "swish"}
+var passTicks = [...]int{30, 46, 46, 46, 56, 64, 60, 54, 92, 40, 66, 26, 70}
+var passSounds = [...]string{"door", "swish", "page", "step", "coin", "tick", "zip", "drip", "tunnel", "swish", "swish", "swish", "tunnel"}
 
 // tilt leads from one picture to another.
 type tilt struct {
@@ -73,15 +76,20 @@ func (g *Game) Turn(kind int, house string, back bool, do func()) {
 }
 
 func (g *Game) drawTilt() {
-	q := g.tilt
+	if !g.turned(g.tilt) {
+		g.tilt = nil
+	}
+}
+
+// turned leads one step further from one picture to the other; false: it is there.
+func (g *Game) turned(q *tilt) bool {
 	q.t++
 	n := passTicks[q.kind]
 	if q.t >= n {
-		g.tilt = nil
-		return
+		return false
 	}
 	if g.Blind {
-		return
+		return true
 	}
 	copy(q.now, g.C.P)
 	out := g.C.P
@@ -95,7 +103,7 @@ func (g *Game) drawTilt() {
 	case turnPage:
 		turnedPage(q.old, q.now, out, e, q.back)
 	case turnLift:
-		lifted(q.old, q.now, out, e, q.back)
+		lifted(q.old, q.now, out, e, q.back, towerWall)
 	case turnScreen:
 		g.screened(q, out, e)
 	case turnPlan:
@@ -108,7 +116,66 @@ func (g *Game) drawTilt() {
 		g.tunnelled(q, out, t)
 	case turnPull:
 		pulled(q.old, q.now, out, e, q.back)
+	case turnSweep:
+		swept(q.old, q.now, out, t, q.back)
+	case turnPush:
+		pushed(q.old, q.now, out, e, q.back)
+	case turnRock:
+		lifted(q.old, q.now, out, e, true, underground)
 	}
+	return true
+}
+
+// swept: an edge that leans goes over the picture from left to right; behind it is the other one. back: from right to left.
+func swept(old, now, out []uint32, k int, back bool) {
+	const soft = 130
+	x0 := (W+2*soft+80)*k>>8 - soft - 40
+	for y := range H {
+		e := x0 + (H/2-y)/5
+		for x := range W {
+			u := x
+			if back {
+				u = W - 1 - x
+			}
+			i := y*W + x
+			if (px.Bayer[y/2&3<<2|x/2&3]+1)*16 <= (e-u)*256/soft+128 {
+				out[i] = now[i]
+			} else {
+				out[i] = old[i]
+			}
+		}
+	}
+}
+
+// pushed: the new picture comes from the right and pushes the old one out; back: from the left.
+func pushed(old, now, out []uint32, k int, back bool) {
+	s := W * k >> 8 &^ 1
+	for y := range H {
+		a, b, to := old[y*W:(y+1)*W], now[y*W:(y+1)*W], out[y*W:(y+1)*W]
+		if back {
+			copy(to[s:], a[:W-s])
+			copy(to[:s], b[W-s:])
+		} else {
+			copy(to[:W-s], a[s:])
+			copy(to[W-s:], b[:s])
+		}
+	}
+}
+
+// underground is what lies between the grass and the mine: earth, stones, now and then something that glitters.
+func underground(x, d int) uint8 {
+	x, d = x/2, d/2
+	switch n := noise(x, d, 9, 83); {
+	case d < 12+noise(x, 3, 16, 85)*12>>8:
+		return px.Earth[1+b2i(n > 130)]
+	case hash(x/3, d/3, 87)%130 == 0:
+		return [3]uint8{px.Sea[4], px.Gold[4], px.Purple[4]}[hash(x/3, d/3, 89)%3]
+	case n > 176:
+		return px.Stone[2]
+	case n > 96:
+		return px.Stone[1]
+	}
+	return px.Stone[0]
 }
 
 // pulled: the wide picture is the large one, twice as far away; it grows or shrinks between the two.
@@ -301,7 +368,7 @@ func turnedPage(old, now, out []uint32, e int, back bool) {
 // ---- up a tower
 
 // lifted: the camera goes up through a tower; back: down again.
-func lifted(old, now, out []uint32, e int, back bool) {
+func lifted(old, now, out []uint32, e int, back bool, wallOf func(x, d int) uint8) {
 	const wall = 220 // rows of stone between the two pictures
 	way := (H + wall) * e >> 8 &^ 1
 	for y := range H {
@@ -321,7 +388,7 @@ func lifted(old, now, out []uint32, e int, back bool) {
 				d = row - H
 			}
 			for x := range W {
-				out[y*W+x] = px.Pal[towerWall(x, d)] & 0xFFFFFF
+				out[y*W+x] = px.Pal[wallOf(x, d)] & 0xFFFFFF
 			}
 			continue
 		}

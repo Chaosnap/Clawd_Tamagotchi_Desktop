@@ -353,7 +353,12 @@ func (g *Game) toTitle() {
 }
 
 // Leave is called when the window is closed: everything is saved.
-func (g *Game) Leave() { g.leaveGame() }
+func (g *Game) Leave() {
+	if d := g.show; d != nil {
+		d.over()
+	}
+	g.leaveGame()
+}
 
 // Where tells where he stands and whether he can be steered, for the check of a package (desk/tour.go).
 func (g *Game) Where() (place string, x, y int, free bool) {

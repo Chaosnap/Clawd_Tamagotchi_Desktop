@@ -3,6 +3,8 @@ __pycache__/
 *.pyc
 /.ci/
 /.build/
+/.demo/
+/demo-report/
 /log/
 /got/
 /build-report/

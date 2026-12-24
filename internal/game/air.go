@@ -241,7 +241,9 @@ func (w *World) setAir() {
 // air is the weather now; it changes softly.
 func (w *World) nowAir() *Air {
 	if w.light != nil {
+		blow := w.air.Blow
 		w.air = w.light.air
+		w.air.Blow = blow // the wind goes on all the same
 		return &w.air
 	}
 	if w.airMin != w.Clock.Civ {

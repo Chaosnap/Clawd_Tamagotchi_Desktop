@@ -1,8 +1,10 @@
 #!/bin/bash
 # Builds one package into dist/ and goes through the program in a real window. Meant for GitHub Actions:
-#   tools/package.sh mac|windows-x64|windows-arm64|linux-x64|linux-arm64
+#   tools/package.sh mac|windows-x64|windows-arm64|linux-x64|linux-arm64 [demo]
+# With "demo" it is not the game but the show of the folder demo.
 cd "$(dirname "$0")/.." || exit 1
-what=$1 version=$(cat VERSION) name="Clawd Tamagotchi"
+what=$1 version=$(cat VERSION) name="Clawd Tamagotchi" from=cmd/clawd up=../.. file=Clawd_Tamagotchi demo='' times='1 2'
+[ "$2" = demo ] && name+=" Demo" from=demo up=.. file+=_demo demo=-demo times=1
 mkdir -p dist log build
 [ -f go.sum ] || go mod tidy
 flags="-s -w -X github.com/Chaosnap/Clawd_Tamagotchi_Desktop/internal/game.Version=$version"
@@ -50,15 +52,17 @@ p = [max(map(abs, a[i:i + 9600])) for i in range(0, len(a), 9600)]
 print('sound: %.1f s arrived at the system, loudest %.2f' % (sum(v > 30 for v in p) / 10, max(p, default=0) / 32768))"
 }
 
+readme() { [ "$demo" ] && echo demo/README.md || echo "tools/pack/README-$1.txt"; }
+
 pack() {
   set -e
   bash tools/licenses.sh build/licenses
   case $what in
   mac)
     export MACOSX_DEPLOYMENT_TARGET=13.0 CGO_ENABLED=1 # the oldest one that Go 1.27 runs on; also in Info.plist and in the texts
-    GOARCH=arm64 go build -trimpath -ldflags "$flags" -o build/clawd-arm64 ./cmd/clawd &
+    GOARCH=arm64 go build -trimpath -ldflags "$flags" -o build/clawd-arm64 ./$from &
     a=$!
-    GOARCH=amd64 go build -trimpath -ldflags "$flags" -o build/clawd-amd64 ./cmd/clawd
+    GOARCH=amd64 go build -trimpath -ldflags "$flags" -o build/clawd-amd64 ./$from
     wait $a
     app="build/$name.app"
     mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources" build/icon.iconset
@@ -68,39 +72,40 @@ pack() {
       cp "assets/icon/mac$((s * 2)).png" "build/icon.iconset/icon_${s}x$s@2x.png"
     done
     iconutil -c icns -o "$app/Contents/Resources/icon.icns" build/icon.iconset
-    sed "s/VERSION/$version/g" tools/pack/Info.plist > "$app/Contents/Info.plist"
+    sed -e "s/VERSION/$version/g" -e "s/>Clawd Tamagotchi</>$name</" -e "s/clawd-tamagotchi/&$demo/" tools/pack/Info.plist > "$app/Contents/Info.plist"
     cp -r build/licenses "$app/Contents/Resources/licenses"
     cp NOTICE.md LICENSE-ASSETS.md "$app/Contents/Resources/"
     codesign --force --deep -s - "$app"
     codesign --verify --verbose "$app"
     lipo -info "$app/Contents/MacOS/clawd"
     mkdir -p "build/mac/$name"
-    mv "$app" "build/mac/$name/" && cp tools/pack/README-mac.txt "build/mac/$name/先看我 READ ME.txt"
-    ditto -c -k --keepParent "build/mac/$name" dist/Clawd_Tamagotchi_mac.zip
+    mv "$app" "build/mac/$name/" && cp "$(readme mac)" "build/mac/$name/先看我 READ ME.txt"
+    ditto -c -k --keepParent "build/mac/$name" "dist/${file}_mac.zip"
     set +e; system_profiler SPAudioDataType | grep -v '^$' | head -20
-    home; p="build/mac/$name/$name.app/Contents/MacOS/clawd"; tour mac "$p"; tour mac "$p"
+    home; p="build/mac/$name/$name.app/Contents/MacOS/clawd"; for _ in $times; do tour mac "$p"; done
+    [ "$demo" ] && return
     arch -x86_64 /usr/bin/true && tour mac-intel arch -x86_64 "$p" || echo "no Rosetta here: the half for Intel was not started"
     ;;
   windows-*)
     a=${what#windows-}; a=${a/x64/amd64}
-    (cd cmd/clawd && go run github.com/tc-hib/go-winres@v0.3.3 simply --arch $a --icon ../../assets/icon/icon.ico --manifest gui --file-version "$version.0" --product-version "$version.0" --product-name "$name" --file-description "$name" --original-filename "$name.exe" --copyright "Unofficial fan work. Clawd belongs to Anthropic. Art and sound (c) 2026 Chaosnap")
+    (cd $from && go run github.com/tc-hib/go-winres@v0.3.3 simply --arch $a --icon $up/assets/icon/icon.ico --manifest gui --file-version "$version.0" --product-version "$version.0" --product-name "$name" --file-description "$name" --original-filename "$name.exe" --copyright "Unofficial fan work. Clawd belongs to Anthropic. Art and sound (c) 2026 Chaosnap")
     d=build/win/$name; mkdir -p "$d"
-    GOOS=windows GOARCH=$a CGO_ENABLED=0 go build -trimpath -ldflags "$flags -H=windowsgui" -o "$d/$name.exe" ./cmd/clawd
-    cp -r build/licenses NOTICE.md LICENSE-ASSETS.md "$d/" && cp tools/pack/README-windows.txt "$d/先看我 READ ME.txt"
-    (cd build/win && 7z a -bso0 -tzip "../../dist/Clawd_Tamagotchi_${what/-/_}.zip" "$name")
+    GOOS=windows GOARCH=$a CGO_ENABLED=0 go build -trimpath -ldflags "$flags -H=windowsgui" -o "$d/$name.exe" ./$from
+    cp -r build/licenses NOTICE.md LICENSE-ASSETS.md "$d/" && cp "$(readme windows)" "$d/先看我 READ ME.txt"
+    (cd build/win && 7z a -bso0 -tzip "../../dist/${file}_${what/-/_}.zip" "$name")
     set +e; powershell -NoProfile -Command "Get-Service Audiosrv | Format-List Name,Status; Get-CimInstance Win32_SoundDevice | Format-List Name,Status" | grep -v '^\s*$'
-    home; tour $what "$d/$name.exe"; tour $what "$d/$name.exe"
+    home; for _ in $times; do tour $what "$d/$name.exe"; done
     ;;
   linux-*)
-    d=build/clawd-tamagotchi; mkdir -p $d
-    CGO_ENABLED=1 go build -trimpath -ldflags "$flags" -o $d/clawd ./cmd/clawd
+    d=build/clawd-tamagotchi$demo; mkdir -p $d
+    CGO_ENABLED=1 go build -trimpath -ldflags "$flags" -o $d/clawd ./$from
     objdump -T $d/clawd | grep -oE 'GLIBC_[0-9.]+' | sort -Vu | tail -1; ldd $d/clawd
-    cp -r build/licenses NOTICE.md LICENSE-ASSETS.md tools/pack/clawd-tamagotchi.desktop tools/pack/install.sh $d/
-    cp assets/icon/icon256.png $d/clawd-tamagotchi.png && cp tools/pack/README-linux.txt $d/README.txt
-    tar -C build -czf "dist/Clawd_Tamagotchi_${what/-/_}.tar.gz" clawd-tamagotchi
+    cp -r build/licenses NOTICE.md LICENSE-ASSETS.md $d/ && cp "$(readme linux)" $d/README.txt
+    [ "$demo" ] || cp tools/pack/clawd-tamagotchi.desktop tools/pack/install.sh $d/ && cp assets/icon/icon256.png $d/clawd-tamagotchi.png
+    tar -C build -czf "dist/${file}_${what/-/_}.tar.gz" clawd-tamagotchi$demo
     set +e; home; listen
-    for _ in 1 2; do tour $what xvfb-run -a -s "-screen 0 1600x1000x24" bash -c 'openbox > /dev/null 2>&1 & sleep 1; "$0" "$@"' $d/clawd; done
-    heard
+    for _ in $times; do tour $what xvfb-run -a -s "-screen 0 1600x1000x24" bash -c 'openbox > /dev/null 2>&1 & sleep 1; "$0" "$@"' $d/clawd; done
+    heard; [ "$demo" ] && return
     bin="$HOME/.local/bin/clawd-tamagotchi"
     bash $d/install.sh && [ -x "$bin" ] && grep ^Exec "$HOME/.local/share/applications/clawd-tamagotchi.desktop" && bash $d/install.sh remove && [ ! -e "$bin" ] || echo "PROBLEM install.sh"
     ;;

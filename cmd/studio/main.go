@@ -14,7 +14,7 @@ import (
 
 func main() {
 	if len(os.Args) < 2 {
-		fmt.Println("studio sheets|shots|films|play|saves folder [album [english]]")
+		fmt.Println("studio sheets|shots|films|play|saves|show folder [album [english]]")
 		os.Exit(2)
 	}
 	dir := "."
@@ -31,6 +31,8 @@ func main() {
 		shots(dir, strings.Join(os.Args[min(3, len(os.Args)):], ""))
 	case "films":
 		films(dir)
+	case "show":
+		reel(dir, len(os.Args) > 3 && os.Args[3] == "english")
 	case "play":
 		play()
 	case "saves": // two worlds as this version writes them, see game.Samples

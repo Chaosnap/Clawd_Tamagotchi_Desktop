@@ -1,0 +1,88 @@
+# The show of the folder demo: it is played once without a window in both languages, and packed for three systems. The packages are
+# artifacts of this workflow and nothing else (Actions, demo, the newest run, at the bottom of the page); no release ever gets them.
+name: demo
+
+on:
+  push:
+    branches: [main]
+    paths: ["demo/**", "desk/**", "internal/**", "assets/**", "cmd/studio/**", "go.*", "tools/demo.sh", "tools/package.sh", ".github/workflows/demo.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  watch:
+    concurrency:
+      group: demo-watch
+      cancel-in-progress: true
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version: "1.27.x"
+          cache: false
+      - name: Play all of it
+        run: bash tools/demo.sh watch
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: report-watch
+          path: demo-report
+
+  package:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {name: mac, os: macos-15}
+          - {name: windows-x64, os: windows-2025}
+          - {name: linux-x64, os: ubuntu-22.04}
+    concurrency:
+      group: demo-${{ matrix.name }}
+      cancel-in-progress: true
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version: "1.27.x"
+          cache-dependency-path: go.mod
+      - name: Libraries for a window
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libasound2-dev libgl1-mesa-dev libxcursor-dev libxi-dev libxinerama-dev libxrandr-dev libxxf86vm-dev libgl1-mesa-dri xvfb pulseaudio pulseaudio-utils libasound2-plugins openbox
+      - name: Build, look, pack
+        shell: bash
+        run: bash tools/package.sh ${{ matrix.name }} demo
+      - name: The package, as it is and not zipped once more
+        uses: actions/upload-artifact@v7
+        with:
+          path: dist/*
+          archive: false
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: report-${{ matrix.name }}
+          path: log
+
+  report:
+    needs: [watch, package]
+    if: ${{ !cancelled() && needs.package.result != 'cancelled' && needs.watch.result != 'cancelled' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: report-*
+          path: got
+          merge-multiple: true
+      - name: Publish the report
+        env:
+          TOKEN: ${{ github.token }}
+        run: bash tools/demo.sh report

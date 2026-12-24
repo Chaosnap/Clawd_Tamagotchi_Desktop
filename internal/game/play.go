@@ -55,7 +55,7 @@ func (p *play) Run(g *Game, on bool) {
 	if g.tilt != nil {
 		g.drawTilt()
 	}
-	w.overlay(g, busy || g.Top() != Screen(p))
+	w.overlay(g, busy || g.Top() != Screen(p) || g.show != nil)
 	p.instruments(g, w, on)
 	if w.board != nil && w.talk == nil && g.tilt == nil {
 		w.board(g)
