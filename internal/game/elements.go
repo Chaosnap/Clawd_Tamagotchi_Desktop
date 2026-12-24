@@ -306,6 +306,9 @@ func (w *World) glitter(v *View, ox, oy int, ground func(x, y int) bool) {
 				k := hash(i, 7, 60)
 				x := mod(hash(i, 8, 60)*3-ox+px.Sin(t/3+k)*26>>14+px.Sin(t/5+k*7)*18>>14, W)
 				y := mod(hash(i, 9, 60)*3-oy+px.Cos(t/4+k*3)*15>>14, H)
+				if y >= 2*st.Sink { // not below the surface
+					continue
+				}
 				if r, g, _ := st.LightAt(x>>1, y>>1); r+g > 420 || w.here.G != nil && !w.wild(v, x, y) {
 					continue
 				}

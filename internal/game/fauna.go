@@ -29,7 +29,7 @@ salmon|Salmon|鲑鱼|fish_salmon|28|r|2|6-20|2|50-110|m5|Going home. Everyone un
 silverfish|Silver bream|银鳊|fish_silver|9|rl|012|6-19|1|12-30|c2|Mirror finish, no fingerprints.|镜面抛光，不留指纹。
 tench|Tench|丁鱥|fish_green|13|lp|12|18-9|2|18-45|s3|Smells of mud and good advice.|带着泥巴味和好建议。
 pike|Pike|狗鱼|fish_pike|30|rl|03|6-18|3|50-120|d6|Has read the terms and does not accept.|看过条款，不同意。
-loach|Loach|泥鳅|fish_long*grey>wood|11|rp|012|0-24|2|8-18|d4|Slips through every type check.|什么类型检查都能滑过去。
+loach|Loach|泥鳅|fish_long*grey>wood|11|rph|012|0-24|2|8-18|d4|Slips through every type check.|什么类型检查都能滑过去。
 catfish|Catfish|鲶鱼|fish_long|24|rl|12|20-5|3|40-130|s5|The whiskers are antennae. Bad reception.|胡子是天线，信号不好。
 goldfish|Goldfish|金鱼|fish_gold|30|p|0123|0-24|2|5-14|c2|Remembers you. Has always remembered you.|记得你，一直都记得。
 koi|Koi|锦鲤|koi|90|p|0123|6-18|4|30-80|m6|Please forward to ten friends.|转发给十位好友。
@@ -58,13 +58,13 @@ jellyfish_glow|Moon jelly|月光水母|jellyfish_glow|44|s|12|20-5|3|10-36|f4|Sc
 squid|Squid|鱿鱼|squid|22|s|0123|18-6|2|16-48|f4|Leaves comments in ink.|用墨水写批注。
 octopus|Octopus|章鱼|octopus|46|s|0123|0-24|3|30-90|m6|Eight arms, one keyboard.|八只手，一个键盘。
 shrimp|Shrimp|虾|shrimp|14|rs|0123|0-24|1|5-16|d2|Jumps to conclusions.|爱跳到结论。
-crayfish|Crayfish|小龙虾|lobster*blue>red|19|rlp|12|18-6|2|8-18|s3|A cousin. They nod to each other.|远房亲戚，点头之交。
+crayfish|Crayfish|小龙虾|lobster*blue>red|19|rlph|12|18-6|2|8-18|s3|A cousin. They nod to each other.|远房亲戚，点头之交。
 lobster|Lobster|蓝龙虾|lobster|78|s|012|0-24|4|25-60|s7|A cousin with property.|有房产的亲戚。
 turtle|Turtle|小乌龟|turtle|40|lp|01|8-18|3|12-30|s2|No hurry. He lets it go again.|不急。看一看就放回去。
-cachecarp|Cache carp|缓存鲤|fish_gold*orange>mint|36|l|0123|0-24|3|20-50|c4|The second time it comes at once.|第二次来得特别快。
-phish|Phish|钓鱼邮件鱼|fish_angler*gold>pink|41|ls|0123|0-24|3|15-40|d5|Dear customer, you have won a worm.|尊敬的客户，您中了一条虫。
-nullpike|Null pike|空指针狗鱼|fish_pike*green>purple|57|l|0123|22-4|4|0-99|m7|Do not dereference.|请勿解引用。
-forkfish|Fork fish|分叉鱼|fish_clown*orange>mint|35|r|0123|0-24|3|12-26|d5|Comes in two versions, both maintained.|有两个版本，都还在维护。
+cachecarp|Cache carp|缓存鲤|fish_gold*orange>mint|36|ld|0123|0-24|3|20-50|c4|The second time it comes at once.|第二次来得特别快。
+phish|Phish|钓鱼邮件鱼|fish_angler*gold>pink|41|lsd|0123|0-24|3|15-40|d5|Dear customer, you have won a worm.|尊敬的客户，您中了一条虫。
+nullpike|Null pike|空指针狗鱼|fish_pike*green>purple|57|ld|0123|22-4|4|0-99|m7|Do not dereference.|请勿解引用。
+forkfish|Fork fish|分叉鱼|fish_clown*orange>mint|35|rd|0123|0-24|3|12-26|d5|Comes in two versions, both maintained.|有两个版本，都还在维护。
 springfin|Steam fin|温泉鳍|fish_red*red>pink|38|h|0123|0-24|3|10-24|c4|Lives where others are cooked.|住在别人会被煮熟的地方。
 coppercarp|Copper carp|铜鲤|fish_gold*orange>wood,gold>orange|44|h|0123|0-24|3|20-44|s5|Conducts.|导电。
 bitbass|Bit bass|比特鲈|fish_perch*green>sea,red>pink|50|d|0123|0-24|3|8-64|d6|Eight of them make a word.|八条组成一个字节。

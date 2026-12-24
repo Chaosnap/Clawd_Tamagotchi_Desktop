@@ -2,7 +2,7 @@
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import pix, px  # noqa: E402
-import nature, houses, yard, furniture, crops, menu, kitchen  # noqa: E402,F401
+import nature, houses, yard, furniture, crops, menu, kitchen, deep  # noqa: E402,F401
 
 pix.load("hats", "h_", 2)
 pix.load("suits", "s_", 12)

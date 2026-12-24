@@ -9,6 +9,7 @@ type Spot struct {
 	Kind string // lake sea peak glade spring camp die
 	Line int    // row where the ground begins
 	Deep int    // rows of ground
+	Cut  *cut   // water that is cut open below the bank
 	pic  *px.Pic
 }
 
@@ -24,6 +25,13 @@ func (v *View) landscape(s *Scene, kind string, line int) {
 	horizon := v.SY(line)
 	base := clamp(horizon, 40, ViewH+40)
 	off := v.X * v.Zoom >> 8
+	if horizon < -40 { // deep under water nothing of it can be seen
+		z := v.C.Z
+		for i := range z {
+			z[i] = int16(i / ViewW)
+		}
+		return
+	}
 	v.sky(c, h, s, off, base)
 	switch kind {
 	case "sea":
@@ -46,6 +54,38 @@ func (v *View) landscape(s *Scene, kind string, line int) {
 		v.ridge(c, h, s, off/5, base-24, 14, 50, 9, 80, px.Pine[2], true)
 	case "die":
 		v.circuits(c, off, base)
+	case "river": // the other bank, and the river before it
+		v.ridge(c, h, s, off/8, base-62, 16, 60, 6, 150, px.Pine[2], true)
+		v.ridge(c, h, s, off/5, base-34, 14, 44, 7, 80, px.Pine[2], true)
+		v.farWater(c, h, s, off, base-14, base+34)
+	case "pond":
+		v.ridge(c, h, s, off/9, base-48, 24, 120, 10, 160, px.Pine[3], false)
+		v.ridge(c, h, s, off/6, base-30, 12, 80, 11, 100, px.Grass[3], false)
+		v.ridge(c, h, s, off/4, base-18, 9, 38, 12, 40, px.Pine[2], true)
+		v.farWater(c, h, s, off, base-12, base+34)
+	case "town":
+		v.ridge(c, h, s, off/9, base-46, 20, 120, 10, 160, px.Pine[3], false)
+		v.ridge(c, h, s, off/6, base-26, 10, 50, 12, 90, px.Pine[2], true)
+		v.roofs(c, h, off/4, base-12)
+		v.farWater(c, h, s, off, base-12, base+34)
+	case "fall":
+		v.ridge(c, h, s, off/9, base-34, 60, 64, 8, 140, px.Stone[3], false)
+		v.ridge(c, h, s, off/5, base-16, 34, 34, 9, 60, px.Stone[2], false)
+		v.farWater(c, h, s, off, base-10, base+34)
+	case "hot":
+		v.ridge(c, h, s, off/9, base-50, 34, 80, 8, 150, px.Stone[3], false)
+		v.ridge(c, h, s, off/5, base-20, 14, 50, 9, 80, px.Pine[2], true)
+		v.farWater(c, h, s, off, base-10, base+34)
+	case "ice":
+		v.ridge(c, h, s, off/8, base-46, 22, 110, 1, 150, px.Pine[2], false)
+		v.ridge(c, h, s, off/5, base-22, 12, 70, 2, 90, px.Pine[2], true)
+		air := px.Mix(h.low, h.mid, 90)
+		for y := max(0, base-14); y < min(ViewH, base+4); y++ {
+			q := px.Mix(h.under(px.Pal[px.Grey[7-b2i((y-base)/3&1 == 0)]]), air, clamp(120-(y-base+14)*7, 0, 120))&0xFFFFFF | unlit
+			for x := range ViewW {
+				c.P[y*ViewW+x] = q
+			}
+		}
 	default: // meadows and hills round his house
 		v.ridge(c, h, s, off/9, base-44, 24, 120, 10, 160, px.Pine[3], false)
 		v.ridge(c, h, s, off/6, base-26, 14, 90, 11, 100, px.Grass[3], false)
@@ -109,6 +149,45 @@ func (v *View) ridge(c *px.Canvas, h *hour, s *Scene, off, y0, high, wide, seed,
 				q = b
 			}
 			c.P[y*ViewW+x] = q
+		}
+	}
+}
+
+// roofs: the houses round the plaza, seen from the pond.
+func (v *View) roofs(c *px.Canvas, h *hour, off, base int) {
+	air := px.Mix(h.low, h.mid, 90)
+	far := func(k uint8) uint32 { return px.Mix(h.under(px.Pal[k]), air, 64)&0xFFFFFF | unlit }
+	walls := [4]uint32{far(px.Wood[7]), far(px.Sand[4]), far(px.Wood[6]), far(px.Stone[5])}
+	tops := [4]uint32{far(px.Red[3]), far(px.Sea[3]), far(px.Orange[2]), far(px.Purple[3])}
+	pane := far(px.Blue[3])
+	if v.Dark > 90 {
+		pane = px.Pal[px.Glow[2]]
+	}
+	for i := -1; i < 9; i++ {
+		q := hash(i, 0, 98)
+		x, w, n := i*48+q%14-off, 28+q>>4%10, 14+q>>8%7
+		top := base - n - 13
+		for y := max(0, top); y < min(base, ViewH); y++ {
+			for u := range w {
+				a, d := x+u, y-top
+				if a < 0 || a >= ViewW {
+					continue
+				}
+				col := walls[q>>2&3]
+				if d < 13 {
+					if in := (13 - d) * w / 44; u < in || u >= w-in {
+						continue
+					}
+					if col = tops[q>>6&3]; d%4 == 3 {
+						col = px.Mix(col&0xFFFFFF, px.RGB(20, 16, 40), 50)&0xFFFFFF | unlit
+					}
+				} else if d < 15 {
+					col = px.Mix(col&0xFFFFFF, px.RGB(20, 16, 40), 70)&0xFFFFFF | unlit
+				} else if k := u % 10; k > 2 && k < 7 && d > 16 && d < 21 && u < w-3 {
+					col = pane
+				}
+				c.P[y*ViewW+a] = col
+			}
 		}
 	}
 }
@@ -287,7 +366,11 @@ func (v *View) spot(p *Place, s *Scene) {
 	q := p.Spot
 	v.landscape(s, q.Kind, q.Line)
 	if q.pic == nil {
-		q.pic = paintSpot(p)
+		if q.Cut != nil {
+			q.pic = paintCut(p)
+		} else {
+			q.pic = paintSpot(p)
+		}
 	}
 	c := v.C
 	z := c.Z
@@ -296,6 +379,12 @@ func (v *View) spot(p *Place, s *Scene) {
 	c.Z = z
 	v.bloom = 230
 	v.damp(q, s)
+	if q.Cut != nil {
+		v.open(p, s)
+		if q.Kind != "die" {
+			return
+		}
+	}
 	switch q.Kind {
 	case "lake", "sea":
 		v.edgeWater(p, s)

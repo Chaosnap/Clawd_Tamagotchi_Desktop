@@ -21,7 +21,8 @@ type live struct {
 	dust       []speck
 	fires      []fireLight
 	prints     []footprint
-	selfie     *lens // a picture that he takes of himself in this tick
+	selfie     *lens    // a picture that he takes of himself in this tick
+	angling    *angling // he is fishing, and the player holds the rod
 	talk       *Talk
 	shows      []*co.C // events that run beside everything else
 	camX, camY int
@@ -208,6 +209,9 @@ func (w *World) stow() {
 	}
 	w.At = w.hero.Place.ID
 	w.X, w.Y = w.hero.Px()
+	if a := w.angling; a != nil { // the picture with the water is not a place where one can wake up
+		w.At, w.X, w.Y = a.fromAt, a.from[0], a.from[1]
+	}
 	for _, p := range w.pets {
 		if p.An != nil && p.Place != nil {
 			p.An.X, p.An.Y = p.Px()

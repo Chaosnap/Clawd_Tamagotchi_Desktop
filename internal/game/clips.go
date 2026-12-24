@@ -158,6 +158,19 @@ shaketree: 6 h=reach bx2 eyes=squeeze | 6 bx3 ~rustle | 6 bx2 | 6 bx3 ~rustle | 
 netswing: 12 r=high tool=t_net ta-50 eyes=side | 6 r=point ta70 bx2 ~swish | 20 by2 | 8 0
 cast: 16 r=high tool=t_rod ta-60 eyes=side | 6 r=point ta20 ~swish | 10
 fish*: 60 r=hold tool=t_rod ta8 a=hip eyes=half | 40 h1
+rodhold*: 60 r=hold a=hip eyes=half | 40 h1
+rodback*: 8 r=high a=out eyes=side bx-1 tilt-1 | 20 by1 | 20 by0
+rodcast: 5 r=high a=out eyes=squeeze tilt-1 bx-1 | 7 tilt1 bx2 r=point eyes=open | 30 tilt0 bx0 r=hold a=hip
+rodwatch*: 24 r=hold a=front eyes=wide by1 | 24 by0
+rodbored*: 70 r=hold a=hip eyes=half h1 | 14 eyes=blink mouth=yawn h0 | 40 mouth=yawn | 60 mouth=flat eyes=half
+rodbang*: 5 h=hold2 eyes=wide mouth=o y-2 | 12 y0 | 12 by1
+rodpull*: 9 h=hold eyes=squeeze bx-1 tilt-1 l=s2 | 9 bx-2
+rodstrain*: 4 h=hold eyes=squeeze mouth=teeth bx-2 tilt-2 l=s2 sign=sweat | 4 bx-1
+rodgive*: 24 h=hold eyes=open bx0 | 24 by1
+rodland*: 6 h=hold2 eyes=sparkle mouth=o y-3 l=air | 40 y0 l=stand
+rodshow*: 8 by2 h=down | 9 0 y-6 h=top l=air eyes=star mouth=laugh !stars | 8 y0 l=stand | 14 by1
+rodproud*: 50 h=top eyes=happy mouth=smile | 40 by1
+rodlost*: 40 r=hold a=hip eyes=sad mouth=flat by1 | 30 eyes=side
 reel*: 6 h=hold tool=t_rod ta-14 eyes=squeeze bx-2 tilt-1 ~reel | 6 bx-2 ta-18
 showoff: 8 by2 h=down | 60 0 h=top eyes=happy y-1 !stars ~fanfare | 8 0
 give: 12 h=point eyes=happy | 40 bx1 | 8 0

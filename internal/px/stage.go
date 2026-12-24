@@ -26,6 +26,7 @@ type Stage struct {
 	Breeze int     // moves the light between the leaves
 	Heat   int     // the air trembles, 0..256
 	Plain  bool    // only what is needed to see something
+	Sink   int     // weather reaches down to this row
 	Only   bool    // what flies is drawn only before the sky and the far land: outside of a house and behind its windows
 	near   []uint8 // shadows of the sun, fine, of what is close to the ground
 	far    []uint8 // and soft, of what is high above it
@@ -222,7 +223,7 @@ func (s *Stage) Begin(t int) {
 		}
 	}
 	s.C.Base = 0
-	s.Until, s.Ask = s.C.H, 2
+	s.Until, s.Ask, s.Sink = s.C.H, 2, s.C.H
 	for i := range 256 {
 		d := i - 128 // to the right, or down
 		s.tx[i] = 142 + d*s.Side*3>>8
@@ -1118,7 +1119,7 @@ func (s *Stage) Hidden(X, Y, base int) bool {
 // Drop paints a small block of w x h fine pixels, a: 1..256; what stands before row base hides it.
 func (s *Stage) Drop(X, Y, w, h int, col uint32, a, base int) {
 	f := s.F
-	for y := max(0, Y); y < min(f.H, Y+h); y++ {
+	for y := max(0, Y); y < min(s.Sink*2, Y+h); y++ {
 		for x := max(0, X); x < min(f.W, X+w); x++ {
 			if !s.Hidden(x, y, base) {
 				p := &f.P[y*f.W+x]
@@ -1131,7 +1132,7 @@ func (s *Stage) Drop(X, Y, w, h int, col uint32, a, base int) {
 // Spark is like Drop, but it shines: it adds light, and glow of it goes round.
 func (s *Stage) Spark(X, Y, w, h int, col uint32, a, glow, base int) {
 	f := s.F
-	for y := max(0, Y); y < min(f.H, Y+h); y++ {
+	for y := max(0, Y); y < min(s.Sink*2, Y+h); y++ {
 		for x := max(0, X); x < min(f.W, X+w); x++ {
 			if s.Hidden(x, y, base) {
 				continue
@@ -1150,7 +1151,7 @@ func (s *Stage) Spark(X, Y, w, h int, col uint32, a, glow, base int) {
 func (s *Stage) Puff(X, Y, r int, col uint32, a, base int, add bool) {
 	f := s.F
 	r2 := r*r + r
-	for y := max(0, Y-r); y <= min(f.H-1, Y+r); y++ {
+	for y := max(0, Y-r); y <= min(s.Sink*2-1, Y+r); y++ {
 		for x := max(0, X-r); x <= min(f.W-1, X+r); x++ {
 			d := (x-X)*(x-X) + (y-Y)*(y-Y)
 			if d >= r2 || s.Hidden(x, y, base) {
@@ -1203,7 +1204,7 @@ func (s *Stage) Fog(dens func(x, y int) int, col uint32, top int) {
 		}
 	}
 	cr, cg, cb := int(col&255), int(col>>8&255), int(col>>16&255)
-	Bands(0, h, 1, func(ya, yb int) {
+	Bands(0, min(h, s.Sink), 1, func(ya, yb int) {
 		for y := ya; y < yb; y++ {
 			n0, n1, v := net[y>>3*nw:], net[(y>>3+1)*nw:], y&7
 			z := c.Z[y*w : (y+1)*w]

@@ -13,6 +13,10 @@ func (w *World) scene() *Scene {
 		s.Actors = append(s.Actors, seat{t, row, z})
 	}
 	s.Actors = append(s.Actors, w.hero)
+	if a := w.angling; a != nil && w.here == a.place {
+		s.Actors = append(s.Actors, stick{a})
+		s.Water = a.draw
+	}
 	for _, f := range w.folk {
 		if f.Place == w.here && !f.Unseen {
 			s.Actors = append(s.Actors, f)
@@ -53,6 +57,9 @@ func (w *World) drawFlat(v *View) {
 // drawFront paints what flies.
 func (w *World) drawFront(v *View) {
 	w.drawDust(v)
+	if a := w.angling; a != nil && w.here == a.place {
+		a.front(v)
+	}
 }
 
 // paint draws the world on the canvas of the window.

@@ -277,6 +277,29 @@ func (g *Game) drawWipe(w *wipe) {
 				}
 			}
 		}
+	case 2: // a wave goes through the picture from below
+		top, low := H+16-(H+32)*k/n, H+20
+		if t > n+4 {
+			top, low = -20, (H+40)*k/n-20
+		}
+		for x := 0; x < W; x += 4 {
+			d := (px.Sin(x*2+t*9)*9>>14 + px.Sin(x*5-t*7)*4>>14) &^ 1
+			a, b := top+d, low+d
+			for i, r := range [...]struct {
+				h int
+				c uint8
+			}{{4, px.Grey[7]}, {6, px.Water[5]}, {14, px.Water[4]}, {40, px.Water[3]}, {110, px.Water[2]}, {900, px.Water[1]}} {
+				if y1 := min(a+r.h, b); y1 > a {
+					if g.C.Rect(x, a, 4, y1-a, r.c); i > 2 && hash(x/4, i, 99)%5 == 0 && y1-a > 20 { // bubbles
+						g.C.Rect(x, y1-8-hash(x, i, 99)%12&^1, 4, 4, px.Water[5])
+					}
+				}
+				a += r.h
+			}
+			if t > n+4 && b > -8 {
+				g.C.Rect(x, b-4, 4, 4, px.Grey[7])
+			}
+		}
 	default: // a circle round him
 		cx, cy := W/2, H/2
 		if q := g.W; q != nil && q.hero != nil && !g.titled() {

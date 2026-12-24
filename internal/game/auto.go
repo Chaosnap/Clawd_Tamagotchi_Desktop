@@ -332,6 +332,8 @@ func setIdeas() {
 				return 700
 			case w.Food < 780 && (m.h == 7 || m.h == 8 || m.h == 12 || m.h == 18):
 				return 220
+			case w.Food < 560 && m.h >= 19: // not to bed without supper
+				return 400
 			}
 			return 0
 		}, func(s *S) {

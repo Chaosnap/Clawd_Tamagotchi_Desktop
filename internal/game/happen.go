@@ -447,9 +447,6 @@ func (w *World) bites(water string, rare int) *Fish {
 	return nil
 }
 
-// fish: for the time being the same for him and for the player.
-func (w *World) fish(s *S, x, y int) { w.angle(s, x, y) }
-
 // angle: he fishes in peace.
 func (w *World) angle(s *S, x, y int) {
 	r, water := w.rnd, w.waterOf(x, y)
@@ -489,11 +486,7 @@ func (w *World) angle(s *S, x, y int) {
 
 // catchFish: it is his, and it is written down.
 func (w *World) catchFish(s *S, f *Fish, size, q int) {
-	w.add(f.ID, 1, q)
-	fresh := w.find(f.ID, size)
-	w.day("fish")
-	w.stat("fish")
-	w.train(Fishing, f.Rare)
+	fresh := w.landed(f, size, q)
 	w.showOff(s, f.ID, fresh)
 }
 

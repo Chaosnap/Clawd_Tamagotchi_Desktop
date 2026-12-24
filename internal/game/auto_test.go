@@ -1,6 +1,7 @@
 package game
 
 import (
+	"fmt"
 	"io"
 	"testing"
 	"time"
@@ -104,20 +105,30 @@ func TestSwitch(t *testing.T) {
 	if !w.auto {
 		t.Fatal("he does not begin to live by himself")
 	}
+	about := func() string {
+		h := w.hero
+		x, y := h.Px()
+		s := fmt.Sprintf("auto %v, busy %v, soft %v, does %q, plan %q, in %s at %d,%d, idle %d, %d screens, curtain %v, talk %v", w.auto, h.busy(), h.soft, h.set, w.mind.plan, w.here.ID, x, y, w.idle, len(g.stack), g.wipe != nil || g.tilt != nil, w.talk != nil)
+		if w.talk != nil {
+			s += fmt.Sprintf(" %+v", *w.talk)
+		}
+		return s
+	}
+	was := about()
 	g.press(KPeek)
 	if !w.auto {
 		t.Error("a look at his needs disturbs him")
 	}
 	g.press(KA)
 	if w.auto || w.hero.busy() {
-		t.Error("the first key does more than taking the reins")
+		t.Error("the first key does more than taking the reins:", about(), "before:", was)
 	}
 	for g.wipe != nil || g.tilt != nil { // he was just going through a door
 		g.idle(1)
 	}
 	g.press(KMenu)
 	if len(g.stack) != 2 {
-		t.Error("the menu does not open")
+		t.Error("the menu does not open:", about())
 	}
 	g.press(KMenu)
 	g.idle(3500)
@@ -126,7 +137,7 @@ func TestSwitch(t *testing.T) {
 	}
 	g.idle(4000)
 	if !w.auto {
-		t.Error("he does not go on by himself")
+		t.Error("he does not go on by himself:", about())
 	}
 	g.press(KMenu)
 	if w.auto || len(g.stack) != 1 {

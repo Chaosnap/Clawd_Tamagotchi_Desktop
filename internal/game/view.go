@@ -44,6 +44,7 @@ type View struct {
 	casters []px.Caster
 	lamps   []px.Lamp
 	far     *px.Canvas // landscape behind places that are seen from the side
+	rays    []int      // light below the surface of water
 	soft    []uint32
 	focus   int
 	blur    int
@@ -76,6 +77,7 @@ type Scene struct {
 	Actors  []Drawable
 	Fires   []Glow
 	Flat    func(v *View) // things that lie on the ground
+	Water   func(v *View) // what swims in water that is cut open
 	Front   func(v *View) // things that fly, drawn over the lit picture
 	Air     func(v *View) // rain, snow, fog, the same
 }
@@ -276,7 +278,7 @@ func (v *View) Draw(s *Scene) {
 			break
 		}
 		f := t.S.F[0]
-		if t.Hidden || t.X+f.W+90 < x0 || t.X-f.W-90 > x0+vw || t.Y-f.AY-t.Lift > y0+vh || t.Y+f.H-f.AY+90 < y0 {
+		if t.Hidden || t.Tag == "sunk" || t.X+f.W+90 < x0 || t.X-f.W-90 > x0+vw || t.Y-f.AY-t.Lift > y0+vh || t.Y+f.H-f.AY+90 < y0 {
 			continue
 		}
 		v.At(t.Y+t.Z, func() { v.thing(t, s) })
@@ -296,6 +298,9 @@ func (v *View) Draw(s *Scene) {
 		v.hangLamps(p)
 	}
 	v.C.Base = int16(ViewH)
+	if p.Spot != nil && p.Spot.Cut != nil {
+		v.inWater(p, s)
+	}
 	v.shadows(p, s)
 	for _, g := range s.Fires {
 		v.Light(g, false, p.CellAt(g.X, g.Y))
@@ -355,8 +360,13 @@ func (v *View) Draw(s *Scene) {
 	}
 	if s.Air != nil {
 		st.Only = p.House != nil
-		s.Air(v)
-		st.Only = false
+		if p.Spot != nil && p.Spot.Cut != nil { // no rain below the surface
+			st.Sink = clamp(v.SY(p.Spot.Cut.Top), 0, ViewH)
+		}
+		if st.Sink > 0 {
+			s.Air(v)
+		}
+		st.Only, st.Sink = false, ViewH
 	}
 	st.Grade(h.contrast, h.dark, h.light)
 }
