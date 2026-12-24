@@ -45,6 +45,9 @@ func (w *World) sky() {
 		return
 	}
 	inside := w.here.Inside()
+	if q := w.here.Spot; q != nil && q.Kind == "spring" && w.T%5 == 0 { // hot water
+		w.spit(fMist, 74+r.N(112), q.Line+7+r.N(15), 1, r.In(-12, 12)+a.Wind*a.Way/8, 0, r.In(12, 30), 0, r.In(110, 180), px.Grey[7], 0)
+	}
 	if w.T%4 == 0 {
 		min := w.Clock.Min()
 		stove := a.Temp < 14 || min > 1020 && min < 1330 || min > 360 && min < 500

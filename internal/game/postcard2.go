@@ -52,12 +52,12 @@ func richWorld(g *Game, name string, season Season, day, min int) *World {
 	}
 	for i, f := range Fishes {
 		if i%3 != 1 {
-			w.find("fish:"+f.ID, f.Min+(f.Max-f.Min)*r.N(100)/100)
+			w.find(f.ID, f.Min+(f.Max-f.Min)*r.N(100)/100)
 		}
 	}
 	for i, f := range Bugs {
 		if i%4 != 2 {
-			w.find("bug:"+f.ID, 0)
+			w.find(f.ID, 0)
 		}
 	}
 	for i, d := range Dishes {

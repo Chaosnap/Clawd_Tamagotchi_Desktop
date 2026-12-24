@@ -164,10 +164,9 @@ def shelf(c):
         c.rect(x, -5 - h, w, h, r[k]).rect(x + w - 2, -5 - h, 2, h, r[k - 1]).rect(x + 1, -7 - h, w - 2, 2, wood[3]).rect(x + 1, -1 - h, w - 3, 3, wood[8])
 
 
-@new("rail", 60, 22)
+@new("rail", 40, 22)
 def rail(c):
-    c.rect(-30, -21, 60, 2, grey[4])
-    c.rect(-24, -19, 1, 4, grey[4]).rect(-25, -15, 3, 6, wood[4]).rrect(-27, -9, 7, 7, grey[5], 3)
-    c.rect(-10, -19, 1, 4, grey[4]).rect(-11, -15, 3, 7, wood[4]).rect(-13, -8, 7, 8, grey[5]).rect(-11, -7, 1, 5, grey[3]).rect(-9, -7, 1, 5, grey[3])
-    c.rect(4, -19, 1, 4, grey[4]).disc(4, -8, 6, grey[2]).disc(4, -8, 4, grey[1]).rect(3, -16, 3, 3, wood[3])
-    c.rect(19, -19, 9, 14, red[4]).rect(19, -14, 9, 2, wood[8]).rect(19, -9, 9, 2, wood[8]).rect(27, -19, 1, 14, red[2])
+    c.rect(-19, -21, 38, 2, grey[4])
+    c.rect(-13, -19, 1, 4, grey[4]).rect(-14, -15, 3, 6, wood[4]).rrect(-16, -9, 7, 7, grey[5], 3)
+    c.rect(-2, -19, 1, 4, grey[4]).rect(-3, -15, 3, 7, wood[4]).rect(-5, -8, 7, 8, grey[5]).rect(-3, -7, 1, 5, grey[3]).rect(-1, -7, 1, 5, grey[3])
+    c.rect(11, -19, 1, 4, grey[4]).disc(11, -8, 6, grey[2]).disc(11, -8, 4, grey[1]).rect(10, -16, 3, 3, wood[3])

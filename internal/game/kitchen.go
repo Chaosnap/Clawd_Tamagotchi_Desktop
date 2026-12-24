@@ -364,8 +364,8 @@ func (k *kitchen) Run(g *Game, on bool) {
 		if k.word == kMiss {
 			col = px.Red[5]
 		}
-		y := 112 - (34-k.wordT)/2&^1
-		x := W/2 + 60 - px.Text12.Width(s)
+		y := 262 - min(34-k.wordT, 6)
+		x := W/2 - px.Text12.Width(s)
 		px.Text12.Big(g.C, x+2, y+2, s, px.Ink[1])
 		px.Text12.Big(g.C, x, y, s, col)
 	}
@@ -379,7 +379,10 @@ func (k *kitchen) put(g *Game, name string, x, y int, o px.Opt) {
 	g.pic(px.Get("c_"+name).At(k.t), x*4, y*4, 4, o)
 }
 
-const kTop = 52 // the row of the counter
+const (
+	kTop = 52  // the row of the counter
+	kWin = 129 // the middle of the window
+)
 
 func (k *kitchen) scene(g *Game) {
 	c, w, q := g.C, g.W, &g.view.Hour
@@ -399,25 +402,25 @@ func (k *kitchen) scene(g *Game) {
 	}
 	// window and sky
 	for y := 5; y < 36; y++ {
-		c.Box(97*4, y*4, 46*4, 4, px.Mix(q.top, q.low, (y-4)*256/36))
+		c.Box((kWin-23)*4, y*4, 46*4, 4, px.Mix(q.top, q.low, (y-4)*256/36))
 	}
 	for i := range 5 { // hills
-		k.box(g, 97+i*10, 33-(i*7)%5, 10, 6, px.Leaf[3])
+		k.box(g, kWin-23+i*46/5, 33-(i*7)%5, 10-i/4, 6, px.Leaf[3])
 	}
 	a := w.nowAir()
 	for i := range a.Rain / 12 {
 		h := hash(i, 7, 77)
 		y := (h>>8 + k.t*2) % 124
-		c.Glaze(97*4+h%184, 20+y, 2, 8, px.RGB(210, 230, 250), 130)
+		c.Glaze((kWin-23)*4+h%184, 20+y, 2, 8, px.RGB(210, 230, 250), 130)
 	}
 	for i := range a.Snow / 8 {
 		h := hash(i, 9, 77)
 		y := (h>>8 + k.t/3) % 124
-		c.Glaze(97*4+(h+px.Sin(k.t+h)>>11)%184, 20+y, 4, 4, 0xFFFFFF, 220)
+		c.Glaze((kWin-23)*4+(h+px.Sin(k.t+h)>>11)&127, 20+y, 4, 4, 0xFFFFFF, 220)
 	}
-	k.put(g, "window", 120, 38, px.Opt{})
-	k.put(g, "shelf", 32, 28, px.Opt{})
-	k.put(g, "rail", 76, 24, px.Opt{})
+	k.put(g, "window", kWin, 38, px.Opt{})
+	k.put(g, "shelf", 31, 28, px.Opt{})
+	k.put(g, "rail", 82, 24, px.Opt{})
 	if d := g.view.Dark; d > 60 { // in the evening only the lamp over the stove is on
 		c.Glaze(0, 0, W, kTop*4, px.RGB(40, 22, 60), min(110, d/2))
 		for r := 5; r > 0; r-- {
@@ -442,13 +445,17 @@ func (k *kitchen) scene(g *Game) {
 	case kHeat:
 		if clip = methods[methodOf(k.hows)].Clip; k.hows == "brew" {
 			clip = "give"
+		} else if k.hows == "bake" {
+			clip = "lookr"
 		}
 	case kDone:
 		if k.got == "burnt" {
 			clip = "facepalm"
 		}
 	}
-	g.figure(&o, x*4, kTop*4+36, 4, [4]int{0, 0, W, kTop * 4}, clip)
+	if k.step != kDone {
+		g.figure(&o, x*4, kTop*4+14, 4, [4]int{0, 0, W, kTop * 4}, clip)
+	}
 	// the counter
 	k.box(g, 0, kTop, 160, 6, px.Wood[6])
 	k.box(g, 0, kTop, 160, 1, px.Wood[7])
@@ -629,7 +636,11 @@ func (k *kitchen) idea(g *Game, w *World) {
 			k.how = i
 		}
 		if k.how == i {
-			g.C.Rect(x+4, y+16, 60, 2, px.Gold[4])
+			g.C.Rect(x+2, y, 64, 2, px.Crab[3])
+			g.C.Rect(x+2, y+18, 64, 2, px.Crab[3])
+			g.C.Rect(x, y+2, 2, 16, px.Crab[3])
+			g.C.Rect(x+66, y+2, 2, 16, px.Crab[3])
+			g.C.Rect(x+6, y+8, 4, 4, px.Crab[3])
 		}
 	}
 	left := map[string]int{}
@@ -1174,7 +1185,7 @@ func (k *kitchen) mind(g *Game, on, hold bool, in *Input) {
 		}
 		pale := clamp(150-k.st*150/long, 0, 150)
 		k.food(g, id, x, 37-k.st*3/long, px.Opt{Tint: px.Pal[px.Wood[7]], TintA: pale})
-		k.flames(g, x-17, 47, 12, 1+k.heat/160)
+		k.flames(g, x-17, 47, 12, 3+k.heat/90)
 		off()
 	case "blend":
 		col := px.Purple[4]
@@ -1297,12 +1308,43 @@ var tasteWords = []Tx{T("Edible", "能吃"), T("Home-made", "家常味道"), T("
 
 func (k *kitchen) serve(g *Game, on bool) {
 	w, c, u := g.W, g.C, &g.ui
-	k.put(g, "plate", 112, kTop+3, px.Opt{})
-	hop := max(0, 14-k.st)
-	k.food(g, k.got, 112, 45-hop*hop/14, px.Opt{})
-	if k.st%7 == 0 {
-		k.steam(112, 38, px.Grey[7])
+	c.Glaze(0, 0, W, H, px.RGB(30, 16, 44), min(k.st*8, 130))
+	const cx, cy = 370, 116
+	if k.got != "burnt" { // the light behind it turns
+		for j := range 30 {
+			for i := range 80 {
+				dx, dy := i*8+4-cx, j*8+4-cy
+				for r := range 10 {
+					a := r*256/10 + k.t/3
+					if px.Cos(a)*dy-px.Sin(a)*dx >= 0 && dx*px.Sin(a+13)-dy*px.Cos(a+13) > 0 {
+						c.Glaze(i*8, j*8, 8, 8, px.RGB(255, 214, 120), min(k.st*2, 20+k.stars*9))
+						break
+					}
+				}
+			}
+		}
 	}
+	hop := max(0, 16-k.st)
+	g.pic(px.Get("c_plate").At(0), cx, cy+82, 6, px.Opt{})
+	g.iconAt(k.got, cx, cy+8-hop*hop/2+px.Sin(k.t*2)*2>>14&^1, 8, px.Opt{})
+	if k.st%7 == 0 {
+		col := px.Grey[7]
+		if k.got == "burnt" {
+			col = px.Ink[4]
+		}
+		k.steam(cx/4, 18, col)
+	}
+	o := w.Wear
+	if l := LookOf("chef"); l != nil {
+		skin := o.Skin
+		o = l.Outfit
+		o.Skin = skin
+	}
+	clip := []string{"cheer", "proud", "heartarms"}[len(k.got)%3]
+	if k.got == "burnt" {
+		clip = "facepalm"
+	}
+	g.figure(&o, 140, 230, 5, [4]int{0, 0, W, 228}, clip)
 	k.crumbs(g)
 	if k.st == 1 {
 		if k.got == "burnt" {
@@ -1318,7 +1360,7 @@ func (k *kitchen) serve(g *Game, on bool) {
 		t := k.st - 24 - i*11
 		if i < k.stars && t == 0 {
 			g.Sound("pluck" + num([]int{0, 4, 7, 9, 12}[i]))
-			k.toss(112, 40, 5, px.Gold[4])
+			k.toss(40+i*6, 60, 5, px.Gold[4])
 		}
 		s := "j_nostar"
 		if i < k.stars && t >= 0 {

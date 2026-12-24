@@ -299,6 +299,8 @@ func (v *View) spot(p *Place, s *Scene) {
 	switch q.Kind {
 	case "lake", "sea":
 		v.edgeWater(p, s)
+	case "spring":
+		v.basin(p)
 	case "die":
 		v.S.Amb, v.S.Sun = [3]int{150, 170, 160}, [3]int{}
 		v.bloom = 330
@@ -340,6 +342,47 @@ func (v *View) damp(q *Spot, s *Scene) {
 				k = px.Mix(k, px.Pal[px.Water[2]]&0xFFFFFF, 110)
 			}
 			v.C.P[at] = k & 0xFFFFFF
+		}
+	}
+}
+
+// poolAt measures how far a point is from the middle of the hot spring: up to 256 it lies in the water. y counts from the edge of the ground.
+func poolAt(x, y int) int {
+	u, v := (x-130)*256/62, (y-15)*256/9
+	return isqrt(u*u+v*v) + (noise(x, y*3, 14, 97)-128)/9
+}
+
+func inPool(p *Place, x, y int) bool {
+	return p != nil && p.Spot != nil && p.Spot.Kind == "spring" && poolAt(x, y-p.Spot.Line) < 246
+}
+
+// basin moves the water of the hot spring.
+func (v *View) basin(p *Place) {
+	h := &v.Hour
+	sky := px.Mix(h.mid, h.low, 120)
+	pic := p.Spot.pic
+	for y := max(0, v.SY(p.Spot.Line)); y < ViewH; y++ {
+		py := ((y<<8)/v.Zoom + v.Y) >> 4
+		for x := range ViewW {
+			qx := ((x<<8)/v.Zoom + v.X) >> 4
+			if pic.Get(qx, py) != px.Water[3] {
+				continue
+			}
+			n := noise(qx+v.T/12, py*3-v.T/40, 13, 79)
+			col, k := px.Water[3], 46
+			switch {
+			case pic.Get(qx, py-1) != px.Water[3]: // the shadow of the stones
+				col, k = px.Water[1], 10
+			case n > 172:
+				col = px.Water[5]
+			case n > 142:
+				col = px.Water[4]
+			case n < 84:
+				col = px.Water[2]
+			}
+			i := y*ViewW + x
+			v.C.P[i] = px.Mix(px.Pal[col]&0xFFFFFF, sky, k) & 0xFFFFFF
+			v.S.Wet[i] = 120
 		}
 	}
 }
@@ -484,6 +527,26 @@ func paintSpot(p *Place) *px.Pic {
 		soil(0, p.W, 3, rocky)
 	case "spring":
 		soil(0, p.W, 2, rocky)
+		for y := line + 2; y < line+deep; y++ {
+			for x := 56; x < 204; x++ {
+				var c uint8
+				switch r := poolAt(x, y-line); {
+				case r < 256:
+					c = px.Water[3]
+				case r < 256+24+(y-line)*2: // stones round it
+					k := hash((x+(y-line)/3*4)/7, (y-line)/3, 98)
+					c = px.Stone[2+k%3]
+					if (x+(y-line)/3*4)%7 == 0 {
+						c = px.Stone[1]
+					} else if poolAt(x, y-line-1) < 256 {
+						c = px.Stone[5]
+					}
+				default:
+					continue
+				}
+				o.P[y*p.W+x] = c
+			}
+		}
 	case "die":
 		for x := range p.W {
 			for y := line; y < p.H; y++ {

@@ -186,10 +186,10 @@ func (p *computer) calendar(g *Game, w *World, x, y, wd, ht int) {
 		title = pick(months[m.Month()-1]+" "+num(m.Year()), num(m.Year())+" 年 "+num(int(m.Month()))+" 月")
 	}
 	px.Text12.Center(c, x+30, y+3, 304, title, cInk)
-	if u.Button("back", x, y, 28, 20, "‹") {
+	if u.Arrow("back", x, y, -1) {
 		p.month--
 	}
-	if u.Button("on", x+336, y, 28, 20, "›") {
+	if u.Arrow("on", x+336, y, 1) {
 		p.month++
 	}
 	for i := range 7 {

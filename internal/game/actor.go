@@ -44,6 +44,7 @@ type Actor struct {
 	Unseen   bool
 	Ghostly  int
 	talkingT int
+	wade     int // how deep he stands in water
 }
 
 // Px gives the place in pixels.

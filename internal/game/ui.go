@@ -99,7 +99,7 @@ func (u *UI) end() {
 		}
 	}
 	for _, w := range u.now {
-		if w.id == u.focus[u.key] && !u.mouse {
+		if w.id == u.focus[u.key] && !u.mouse && !strings.HasPrefix(w.id, "tab") {
 			u.hand(w)
 		}
 	}
@@ -210,7 +210,31 @@ func (g *Game) pic(p *px.Pic, x, y, n int, o px.Opt) {
 }
 
 // icon draws a thing in the middle of a square of 28 pixels.
-func (g *Game) icon(id string, x, y int, o px.Opt) { g.iconAt(id, x+14, y+14, 2, o) }
+func (g *Game) icon(id string, x, y int, o px.Opt) { g.fit(id, x, y, 28, 28, 2, o) }
+
+// fit draws a thing in the middle of a box, as large as it allows, at most most times.
+func (g *Game) fit(id string, x, y, w, h, most int, o px.Opt) {
+	p, m := picOf(id)
+	if p == nil {
+		return
+	}
+	n := most
+	for n > 1 && (p.W*n > w+4 || p.H*n > h+4) {
+		n--
+	}
+	if n > 1 || p.W <= w+4 && p.H <= h+4 {
+		g.iconAt(id, x+w/2, y+h/2, n, o)
+		return
+	}
+	if m != nil && o.Map == nil { // too large even so
+		o.Map = m
+	}
+	k := 2 + max(p.W/2/(w+4), p.H/2/(h+4))
+	o.W, o.H = p.W/k, p.H/k
+	q := *p
+	q.AX, q.AY = 0, 0
+	g.C.Draw(&q, x+w/2-o.W/2, y+h/2-o.H/2, o)
+}
 
 func (g *Game) iconAt(id string, x, y, n int, o px.Opt) {
 	p, m := picOf(id)
@@ -422,6 +446,19 @@ func (u *UI) Choice(id string, x, y, w int, label string, v *int, names []string
 	return false
 }
 
+// Arrow is a small button that points to the left (-1) or to the right (1).
+func (u *UI) Arrow(id string, x, y, dir int) bool {
+	hit := u.Button(id, x, y, 28, 20, "")
+	k := cInk
+	if u.focus[u.key] == id && u.on {
+		k = px.Grey[7]
+	}
+	for i := range 4 {
+		u.c.Rect(x+13+dir*(3-i*2), y+9-i*2, 2, 2+i*4, k)
+	}
+	return hit
+}
+
 // Tabs shows names in a row and changes v.
 func (u *UI) Tabs(x, y int, v *int, names ...string) bool {
 	old := *v
@@ -433,7 +470,7 @@ func (u *UI) Tabs(x, y int, v *int, names ...string) bool {
 			fill, ink = cPaper, cInk
 		}
 		if hot {
-			ink = px.Crab[2]
+			fill, ink = px.Crab[3], px.Grey[7]
 		}
 		u.c.Rect(x+2, y, w-4, 20, cEdge)
 		u.c.Rect(x, y+2, w, 18, cEdge)

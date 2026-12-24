@@ -1579,8 +1579,34 @@ func boatTrip(s *S, t *Thing) {
 
 // atWater: what he does at the edge of water.
 func (w *World) atWater(s *S, x, y int) {
+	if q := w.here.Spot; q != nil && q.Kind == "spring" {
+		w.soak(s)
+		return
+	}
 	s.FaceTo(x, y)
 	w.fish(s, x, y)
+}
+
+// soak: he sits in the hot spring with a towel on his head.
+func (w *World) soak(s *S) {
+	h, q := w.hero, w.here.Spot
+	x, _ := h.Px()
+	s.Walk(clamp(x, 92, 168), q.Line+16)
+	h.robe = &Outfit{Skin: w.Wear.Skin, Hat: "towel"}
+	h.Dir, h.quilt = Front, 3
+	defer func() { h.robe, h.quilt = nil, 0 }()
+	w.g.Sound("splash")
+	w.puff()
+	w.stat("bath")
+	s.spend("bath", "bath", -900, 60, func(i int) {
+		w.feel(0, 5, 5)
+		if i%7 == 3 {
+			h.set = One(w.rnd, []string{"bath", "bath", "sing", "nap", "stargaze"})
+		}
+		if i == 8 && w.steered() {
+			w.thinks(w.said("soak", []Tx{T("The mountain has a warm heart. I am sitting in it.", "山的心是热的，我正坐在里面。"), T("Crab soup, says the owl. I am ignoring the owl.", "猫头鹰说这是螃蟹汤。我不理它。"), T("Nothing is urgent up to here. Here is where the water ends.", "到这里为止都不急。这里是指水面。"), T("I put my to-do list under the towel. It is asleep now.", "待办清单压在毛巾底下，它睡着了。")}))
+		}
+	})
 }
 
 // choose lets the player pick one thing out of the bag; "" if there is none or he does not want to.

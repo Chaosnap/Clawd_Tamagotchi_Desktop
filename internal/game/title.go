@@ -50,7 +50,7 @@ func (t *title) scene(g *Game) {
 	case m < 330:
 		place, x, clips = "peak", 104, []string{"stargaze", "telescope", "sit", "sleepy", "nap"}
 	case winter:
-		place, x, clips = "spring", 96, []string{"bath", "sit", "lookup", "bath", "sitdrink"}
+		place, x, clips = "spring", 128, []string{"bath", "stargaze", "sing", "bath", "nap"}
 	case m < 600:
 		place, x, clips = "lake", 150, []string{"fish", "fish", "sitdrink", "stretch"}
 	case m < 1020:
@@ -61,6 +61,10 @@ func (t *title) scene(g *Game) {
 	p := w.places[place]
 	y := p.Spots["in"][1]
 	w.here = p
+	if place == "spring" {
+		y = p.Spot.Line + 16
+		w.hero.robe, w.hero.quilt = &Outfit{Skin: wear.Skin, Hat: "towel"}, 3
+	}
 	w.hero.put(p, x, y)
 	w.camTo = &[2]int{x - 30, y - 34}
 	hx, hy := w.hero.Px()
@@ -102,6 +106,7 @@ func (t *title) Run(g *Game, on bool) {
 	w.g.T++
 	w.g.Set.Simple, w.g.Set.Calm, w.g.Set.Shake = g.Set.Simple, g.Set.Calm, g.Set.Shake
 	w.tick()
+	w.air.Fog, w.airTo.Fog = min(w.air.Fog, 120), min(w.airTo.Fog, 120) // he has to be seen
 	w.g.toasts = nil
 	w.camTo[0] = t.eye + px.Sin(t.t/8)*12>>14 // the picture floats to and fro
 	w.camera()
@@ -425,7 +430,7 @@ func (t *title) register(g *Game, on bool) {
 		f.own = k == 1
 	}
 	g.para(fx, y+232, fw, [2]Tx{T("Your clock, your seasons, your festivals.", "跟着你的钟表、季节和节日走。"), T("A day is 24 minutes, a season is a week.", "一天 24 分钟，一季七天。")}[k].String(), px.Wood[4])
-	if u.Button("stamp", x+wd-134, y+ht-42, 112, 26, pick("Stamp it", "盖章入住")) {
+	if u.Button("stamp", x+wd-134, y+ht-46, 112, 26, pick("Stamp it", "盖章入住")) {
 		free := 0
 		for i := Slots; i >= 1; i-- {
 			if g.heads(false)[i] == nil {
@@ -440,7 +445,7 @@ func (t *title) register(g *Game, on bool) {
 			g.Sound("axe")
 		}
 	}
-	if u.Button("shut", x+24, y+ht-32, 60, 20, pick("Back", "返回")) {
+	if u.Button("shut", x+24, y+ht-40, 60, 20, pick("Back", "返回")) {
 		t.turn(g, "")
 	}
 	u.end()
@@ -451,7 +456,7 @@ func (t *title) register(g *Game, on bool) {
 	// the stamp comes down
 	f.stamp++
 	s := max(0, 10-f.stamp)
-	sx, sy, r := x+wd-120, y+ht-92, 34+s*8
+	sx, sy, r := x+142, y+176, 34+s*8 // over the corner of the picture
 	col := px.Pal[px.Red[3]]
 	for j := -r; j <= r; j += 2 {
 		for i := -r; i <= r; i += 2 {

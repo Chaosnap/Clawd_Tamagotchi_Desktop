@@ -672,8 +672,13 @@ func (p *computer) entry(g *Game, w *World, x, y, wd, ht, t int, e entry) {
 		fact(pick("Where", "在哪"), where)
 		fact(pick("When", "几点"), hoursText(from, to))
 		g.seasonChips(x, yy+1, seasons)
-		for i := range rare {
-			c.Rect(x+wd-8-i*8, yy+4, 6, 6, px.Purple[4])
+		px.Text10.Right(c, x+wd-44, yy+2, pick("rare", "稀有"), cDim)
+		for i := range 5 {
+			k := px.Wood[6]
+			if i < rare {
+				k = px.Purple[4]
+			}
+			c.Rect(x+wd-40+i*8, yy+5, 6, 6, k)
 		}
 		yy += 20
 	}

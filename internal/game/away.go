@@ -21,7 +21,16 @@ func (w *World) alone(day int) {
 	r, s := w.rnd, w.seasonOf(day)
 	q := planOf(w.Seed, day, s)
 	d := deed{Day: day, W: q.W}
-	get := func(id string, n, k int) { w.add(id, n, k); d.Got = append(d.Got, Stack{id, n, k}) }
+	get := func(id string, n, k int) {
+		w.add(id, n, k)
+		if fishByID(id) == nil {
+			w.find(id, k)
+		}
+		d.Got = append(d.Got, Stack{id, n, k})
+	}
+	for _, a := range w.Animals { // breakfast comes first
+		a.Fed = day
+	}
 	wet, dry := b2i(q.W == Rain || q.W == Storm), b2i(q.W != Rain && q.W != Storm && q.W != Snow)
 	type idea struct {
 		key  string
@@ -61,7 +70,7 @@ func (w *World) alone(day int) {
 		f := One(r, k)
 		n := r.In(1, 3)
 		get(f.ID, n, r.N(3))
-		w.find("fish:"+f.ID, f.Min+(f.Max-f.Min)*r.In(10, 60)/100)
+		w.find(f.ID, f.Min+(f.Max-f.Min)*r.In(10, 60)/100)
 		return f.ID, One(r, []Tx{T("Went fishing. The big one is still telling its friends about me.", "去钓鱼了。最大的那条还在跟朋友讲我。"), T("Fished until the float fell asleep.", "一直钓到浮漂睡着。")})
 	})
 	add("woods", 26, func() (string, Tx) {
@@ -137,7 +146,6 @@ func (w *World) alone(day int) {
 		}
 		b := One(r, k)
 		get(b.ID, 1, 0)
-		w.find("bug:"+b.ID, 0)
 		return b.ID, T("Caught a "+nameEn(b.ID)+". This kind of bug I like.", "抓到一只"+nameZh(b.ID)+"。这种虫我喜欢。")
 	})
 	add("snowman", 70*b2i(q.W == Snow), func() (string, Tx) {
@@ -249,7 +257,8 @@ func (a *awayCard) Run(g *Game, on bool) {
 	}
 	a.t++
 	c.Glaze(0, 0, W, H, px.RGB(22, 14, 38), min(a.t*10, 120))
-	const wd, row = 480, 34
+	const wd = 480
+	row := 34 - 4*b2i(len(a.deeds) > 5)
 	h := 48 + len(a.deeds)*row + 44
 	if a.more != "" {
 		h += 18

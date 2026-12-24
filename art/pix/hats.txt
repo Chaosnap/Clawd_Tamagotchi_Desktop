@@ -10,6 +10,12 @@ bbbbbbb|
 kkkkkkkkkk|
 kkkkkkkkkkk|
 
+towel n=1
+55555|
+66666|
+RRRRR|
+66666|
+
 toque
 ......66666.6666........
 ....66666666666666......

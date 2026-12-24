@@ -73,6 +73,16 @@ func (h *Hero) tick(w *World) {
 	if h.holdT > 0 {
 		h.holdT--
 	}
+	deep := 0
+	if x, y := h.Px(); inPool(w.here, x, y) {
+		if deep = 5; h.wade == 0 {
+			w.g.Sound("splash")
+		}
+		if h.moved > 0 && w.T%16 == 0 {
+			w.spit(fRing, x, y, 0, 0, 0, 0, 0, 40, px.Water[5], 0)
+		}
+	}
+	h.wade += sgn(deep - h.wade)
 	h.gear = ""
 	switch {
 	case h.board && !w.here.Inside():
@@ -123,6 +133,16 @@ func (h *Hero) Draw(v *View) {
 	}
 	x, y := h.Px()
 	low := max(h.pose.Low, h.quilt)
+	if h.wade > 0 && h.morph == nil { // what is under water cannot be seen
+		off := v.C.Clip(0, 0, ViewW, v.SY(y))
+		v.Put(h.pic, x+h.px, y+h.py+h.wade+low, px.Opt{Flip: h.flip, Lit: 160})
+		off()
+		r := 9 + v.T/14&3
+		v.Dot(x-r-1, y, 3, 1, px.Water[5])
+		v.Dot(x+r-2, y, 3, 1, px.Water[5])
+		v.Dot(x-7, y+1, 14, 1, px.Water[2])
+		return
+	}
 	if low == 0 && !h.Place.onLadder(x, y) {
 		v.Blot(x, y-1, max(4, 11-h.Z/8), 2, 70)
 	}
@@ -807,7 +827,7 @@ func (w *World) spotWater(x int) bool {
 	case "sea":
 		return x >= 144
 	case "spring":
-		return x >= 70 && x <= 190
+		return x >= 72 && x <= 188
 	}
 	return false
 }
