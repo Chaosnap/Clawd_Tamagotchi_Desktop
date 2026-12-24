@@ -329,8 +329,8 @@ type nail struct {
 	X, Y  int // from the corner of the room and from its floor
 }
 
-var nails = map[string]nail{"moss": {"moss", 142, 42}, "pagu": {"shop", 68, 48}, "pip": {"post", 50, 50}, "otto": {"otto", 64, 36}, "hoot": {"library", 124, 50},
-	"bolt": {"workshop", 140, 34}, "fern": {"herbs", 58, 48}, "kernel": {"teahouse", 92, 34}, "lumi": {"tailor", 192, 50}, "null": {"arcade", 246, 46}}
+var nails = map[string]nail{"moss": {"moss", 179, 32}, "pagu": {"shop", 188, 33}, "pip": {"post", 142, 32}, "otto": {"otto", 34, 34}, "hoot": {"library", 248, 32},
+	"bolt": {"workshop", 146, 32}, "fern": {"herbs", 178, 32}, "kernel": {"teahouse", 64, 32}, "lumi": {"tailor", 194, 32}, "null": {"arcade", 283, 32}}
 
 // hang puts up what somebody has got from him.
 func (w *World) hang(who string) {

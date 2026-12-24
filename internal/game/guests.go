@@ -127,7 +127,7 @@ func (q *guest) dress(w *World) {
 	}
 	q.flip = false
 	if p.Side < 0 && q.mirrored(&p) {
-		p.Side, q.flip = -p.Side, true
+		p.Side, p.Over, q.flip = -p.Side, true, true
 	}
 	q.pic = q.doll.Draw(&p, &q.o, w.T)
 	q.px, q.py = p.X, p.Y

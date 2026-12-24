@@ -129,7 +129,7 @@ func (h *Hero) tick(w *World) {
 func (h *Hero) pose2(w *World, p *Pose, o *Outfit) {
 	h.flip = false
 	if p.Side < 0 && h.mirrored(p) {
-		p.Side, h.flip = -p.Side, true
+		p.Side, p.Over, h.flip = -p.Side, true, true
 	}
 	h.pic = h.doll.Draw(p, o, w.T)
 	h.px, h.py = p.X, p.Y

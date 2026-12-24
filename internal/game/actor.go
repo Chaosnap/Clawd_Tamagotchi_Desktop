@@ -235,12 +235,6 @@ func (c *Clip) handed() bool {
 
 var handedness = map[*Clip]bool{}
 
-func init() {
-	for _, c := range Clips {
-		handedness[c] = c.handed()
-	}
-}
-
 // ---- scripts
 
 // S is what a script works with: somebody it moves and the world around.

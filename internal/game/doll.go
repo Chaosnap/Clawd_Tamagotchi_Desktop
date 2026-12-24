@@ -33,6 +33,7 @@ type Pose struct {
 	TX, TY, TTurn int
 	Back          bool // seen from behind
 	Low           int  // rows at the bottom that are hidden (in water, in bed)
+	Over          bool // the picture will be shown the other way round, so signs must be drawn so
 }
 
 var legX = [4]int{-8, -4, 2, 6}
@@ -301,7 +302,7 @@ func (d *Doll) Draw(p *Pose, o *Outfit, t int) *px.Pic {
 		}
 	}
 	if p.Sign != "" {
-		d.pic.Put(px.Get("x_"+p.Sign).At(t), p.BX, g.up(-16), px.Opt{Map: g.tint})
+		d.pic.Put(px.Get("x_"+p.Sign).At(t), p.BX, g.up(-16), px.Opt{Map: g.tint, Flip: p.Over})
 	}
 	q := d.pic
 	if p.Low > 0 {

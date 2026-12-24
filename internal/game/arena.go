@@ -246,7 +246,7 @@ func (q *puppet) act(a *arena, name string, moved int) {
 	}
 	q.flip = false
 	if p.Side < 0 && q.mirrored(&p) {
-		p.Side, q.flip = -p.Side, true
+		p.Side, p.Over, q.flip = -p.Side, true, true
 	}
 	q.pic = q.doll.Draw(&p, &q.o, a.T)
 	q.px, q.py = p.X, p.Y

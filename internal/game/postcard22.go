@@ -204,6 +204,21 @@ func (g *Game) easelPictures(shot func(string)) (l []Postcard) {
 	w.hero.stop()
 	g.wait(40)
 	shot("1017_easel_hung")
+	// a look at the walls of all others
+	sheet := px.NewCanvas(W, H)
+	for i, d := range folkDefs[:10] {
+		q := nails[d.ID]
+		w.Flags["hung:"+d.ID] = 1 + i%len(w.Pictures)
+		w.hang(d.ID)
+		w.goTo(q.House, 48+q.X, w.places[q.House].Spots["folk"][1], Away)
+		w.hero.stop()
+		g.wait(30)
+		t := shrink(g.C, 0, 0, W, H, W/4-2, H/4-2)
+		for y := range t.H {
+			copy(sheet.P[(i/4*H/4+y)*W+i%4*W/4:], t.P[y*t.W:(y+1)*t.W])
+		}
+	}
+	l = append(l, Postcard{"1019_easel_walls", sheet})
 	p := newComputer(g, "diary").(*computer)
 	p.tab["diary"] = 2
 	g.Push(p)

@@ -716,7 +716,7 @@ func (q *framed) Run(g *Game, on bool) {
 		q.other++
 		p.Name = titleFor(p.P, q.other)
 	}
-	g.bigStars(x+16, y+80, p.Star, q.t-16)
+	g.bigStars(x+88, y+80, p.Star, q.t-16)
 	px.Text10.Right(c, x+wd-16, y+82, w.Clock.dateOf(p.Day).String(), cDim)
 	yy := y + 104
 	px.Text10.Text(c, x+16, yy, pick("Framed. It lies with the furniture.", "已经裱好，和家具放在一起。"), cDim, -1)

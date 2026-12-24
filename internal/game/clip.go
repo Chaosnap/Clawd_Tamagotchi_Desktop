@@ -203,6 +203,7 @@ func init() {
 		if Clips[name] != nil {
 			panic("two clips " + name)
 		}
-		Clips[name] = makeClip(name, src, loop)
+		c := makeClip(name, src, loop)
+		Clips[name], handedness[c] = c, c.handed()
 	}
 }

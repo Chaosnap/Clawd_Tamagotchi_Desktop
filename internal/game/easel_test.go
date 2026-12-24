@@ -369,3 +369,25 @@ func TestDoodles(t *testing.T) {
 	}
 	t.Logf("%d different names", len(names))
 }
+
+// Who looks to the left with something in his hand is drawn the other way round, also when he has turned while he did it.
+func TestMirroredFigure(t *testing.T) {
+	g, w := playing(t)
+	g.Blind = false
+	h := w.hero
+	for _, n := range []string{"paint", "rodhold", "read", "hammer"} {
+		if !handedness[Clips[n]] {
+			t.Errorf("%s: nothing in his hand", n)
+		}
+		h.Dir, h.set = Left, n
+		g.wait(3)
+		if !h.flip {
+			t.Errorf("%s: he holds it on the wrong side", n)
+		}
+		h.Dir = Right
+		if g.wait(3); h.flip {
+			t.Errorf("%s: he is the wrong way round", n)
+		}
+	}
+	h.set = ""
+}

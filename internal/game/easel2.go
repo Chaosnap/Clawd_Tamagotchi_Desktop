@@ -115,7 +115,7 @@ func (m *easeling) begin(p []uint8) {
 	*m = easeling{g: m.g, w: w, a: m.a, info: m.info, hush: true, p: p, was: slices.Clone(p), due: make([]int, ptN), col: 17, tool: toBrush, x: 32 << 8, y: 22 << 8, tip: -1,
 		stamp: "me", inside: w.here.Inside(), order: w.paintOrder(), r: NewRand(uint64(w.Clock.Civ)*17 + uint64(m.g.T))}
 	o := w.Wear
-	if k := LookOf("painter"); k != nil && !w.festiveNow() {
+	if k := LookOf("painter"); k != nil && (!w.festiveNow() || o.Hat == "" && o.Suit == "") { // for a feast he keeps on what he wears
 		o = k.Outfit
 		o.Skin = w.Wear.Skin
 	}

@@ -10,7 +10,7 @@ func through(g *Game, w *World, n int) bool {
 			q.shown = q.total
 			g.press(KA)
 		}
-		if i > 5 && w.talk == nil && !w.hero.busy() && g.tilt == nil && g.wipe == nil {
+		if i > 5 && w.talk == nil && !w.hero.busy() && g.tilt == nil && g.wipe == nil && g.dive == nil {
 			return true
 		}
 	}

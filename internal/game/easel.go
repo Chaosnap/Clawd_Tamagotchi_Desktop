@@ -153,9 +153,23 @@ func calm(p []uint8, times int) {
 // fromPhoto turns a photograph into large flat areas.
 func fromPhoto(c *px.Canvas) []uint8 {
 	t := shrink(c, 0, 0, c.W, c.H, ptW, ptH)
+	var sum, gain [3]int
+	for _, v := range t.P {
+		for k := range sum {
+			sum[k] += int(v >> (8 * k) & 255)
+		}
+	}
+	grey := (sum[0] + sum[1] + sum[2]) / 3
+	for k := range gain { // evening light and moonlight go away by half, or everything would be of one colour
+		gain[k] = clamp((256+grey*256/max(sum[k], 1))/2, 200, 340)
+	}
 	p := make([]uint8, ptN)
 	for i, v := range t.P {
-		p[i] = nearest(v & 0xFFFFFF)
+		var q [3]int
+		for k := range q {
+			q[k] = min(int(v>>(8*k)&255)*gain[k]>>8, 255)
+		}
+		p[i] = nearest(px.RGB(q[0], q[1], q[2]))
 	}
 	calm(p, 2)
 	return p
@@ -193,20 +207,24 @@ func bookPage(id string) (q *pageOf, p []uint8) {
 	for i := range q.area {
 		q.area[i] = -2
 	}
-	used := map[uint8]int{}
-	for _, k := range src {
-		used[k]++
+	var lots [][]int
+	used := map[uint8]bool{}
+	for i := range src {
+		if q.area[i] == -2 {
+			l := patchOf(src, i)
+			for _, k := range l {
+				q.area[k] = -1
+			}
+			lots = append(lots, l)
+			used[src[i]] = used[src[i]] || len(l) > 3
+		}
 	}
 	for _, k := range paints { // the numbers go along the tin
-		if used[k] > 3 {
+		if used[k] {
 			q.keys = append(q.keys, k)
 		}
 	}
-	for i := range src {
-		if q.area[i] != -2 {
-			continue
-		}
-		l := patchOf(src, i)
+	for _, l := range lots {
 		no := int16(len(q.want))
 		if len(l) < 4 {
 			no = -1
@@ -219,7 +237,7 @@ func bookPage(id string) (q *pageOf, p []uint8) {
 		if no < 0 {
 			continue
 		}
-		q.want = append(q.want, uint8(slices.Index(q.keys, src[i])))
+		q.want = append(q.want, uint8(slices.Index(q.keys, src[l[0]])))
 		q.size = append(q.size, len(l))
 		x, y, room := middle(l)
 		q.at = append(q.at, [2]int{x, y})
