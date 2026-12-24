@@ -7,6 +7,7 @@
 //	jukebox folder -sounds    every effect, one after the other
 //	jukebox folder -air       rain, wind, birds...
 //	jukebox folder -jam home  everybody who can play along, with a tune or alone
+//	jukebox folder -record    all of it for listening, each in a file of its own (see tools/record.py)
 package main
 
 import (
@@ -28,7 +29,7 @@ import (
 
 func main() {
 	if len(os.Args) < 2 {
-		fmt.Println("jukebox folder [tunes | -sounds | -air]")
+		fmt.Println("jukebox folder [tunes | -sounds | -air | -jam | -gain | -mix | -record]")
 		os.Exit(2)
 	}
 	dir, l := os.Args[1], os.Args[2:]
@@ -36,6 +37,9 @@ func main() {
 		panic(err)
 	}
 	switch {
+	case len(l) > 0 && l[0] == "-record":
+		record(dir)
+		return
 	case len(l) > 0 && l[0] == "-sounds":
 		effects(dir, l[1:])
 		return
@@ -128,6 +132,52 @@ func loud(o []float32) float64 {
 	return 10*math.Log10(s/float64(len(o))+1e-12) + 3
 }
 
+// record writes what one can listen to without the game: every tune once round and a little farther, every effect and every weather.
+func record(dir string) {
+	var all sync.WaitGroup
+	gate := make(chan bool, 7)
+	each := func(sub, before string, l []string, play func(n string) []float32) {
+		if err := os.MkdirAll(filepath.Join(dir, sub), 0o755); err != nil {
+			panic(err)
+		}
+		for _, n := range l {
+			all.Go(func() {
+				gate <- true
+				defer func() { <-gate }()
+				wav(filepath.Join(dir, sub, before+n+".wav"), play(n))
+			})
+		}
+	}
+	each("music", "", snd.Songs(), func(n string) []float32 {
+		return fade(snd.NewStudy(n, snd.NewStudy(n, 0).Seconds+5).Samples, 5)
+	})
+	each("sounds", "", snd.Sounds(), func(n string) []float32 {
+		o := snd.Try(n, 0)
+		return fade(o[:min(len(o), heard(o)+snd.Rate/5)&^1], 0.05)
+	})
+	each("sounds", "air_", snd.AirNames(), func(n string) []float32 { return fade(snd.TryAir(n, 20), 2) })
+	all.Wait()
+}
+
+// fade lets the last seconds become silent.
+func fade(o []float32, seconds float32) []float32 {
+	n := min(int(seconds*snd.Rate)*2, len(o))
+	for i := range n {
+		o[len(o)-1-i] *= float32(i) / float32(n)
+	}
+	return o
+}
+
+// heard tells where the last sample is that can be heard.
+func heard(o []float32) (end int) {
+	for i, x := range o {
+		if x > 0.004 || x < -0.004 {
+			end = i
+		}
+	}
+	return
+}
+
 func effects(dir string, l []string) {
 	if len(l) == 0 {
 		l = snd.Sounds()
@@ -136,13 +186,7 @@ func effects(dir string, l []string) {
 	var all []float32
 	for _, n := range l {
 		o := snd.Try(n, 0)
-		// how long it can be heard
-		end := 0
-		for i, x := range o {
-			if x > 0.004 || x < -0.004 {
-				end = i
-			}
-		}
+		end := heard(o)
 		best := float32(-99)
 		for i := 0; i+9600 <= len(o); i += 2400 {
 			best = max(best, snd.Ear(o[i:i+9600]))

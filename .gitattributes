@@ -2,5 +2,5 @@
 *.png binary
 *.bin binary
 *.ico binary
-*.ogg binary
+*.m4a binary
 tools/pack/README-windows.txt text eol=crlf
