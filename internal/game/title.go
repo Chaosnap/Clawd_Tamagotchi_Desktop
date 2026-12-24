@@ -471,9 +471,9 @@ func (t *title) register(g *Game, on bool) {
 	}
 	px.Text10.Text(c, fx+6, y+214, [2]Tx{T("Your clock, your seasons, your festivals.", "跟着你的钟表、季节和节日走。"), T("A day is 24 minutes, a season is a week.", "一天 24 分钟，一季七天。")}[k].String(), cDim, -1)
 	g.dim(fx, y+236, pick("And when nobody steers?", "没人操作的时候呢？"))
-	on := !f.stay
-	if u.Toggle("alone", fx, y+254, fw, pick("He lives by himself", "它自己过日子"), &on) {
-		f.stay = !on
+	alone := !f.stay
+	if u.Toggle("alone", fx, y+254, fw, pick("He lives by himself", "它自己过日子"), &alone) {
+		f.stay = !alone
 	}
 	px.Text10.Text(c, fx+6, y+276, [2]Tx{T("He is up to something. Any key takes over.", "自己吃饭、出门、串门，你一操作就换你来。"), T("He stays where he is and waits for you.", "待在原地，等你回来。")}[b2i(f.stay)].String(), cDim, -1)
 	if u.Button("stamp", x+wd-136, y+ht-42, 112, 26, pick("Stamp it", "盖章入住")) {
