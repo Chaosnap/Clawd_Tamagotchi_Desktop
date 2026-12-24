@@ -256,8 +256,8 @@ func (w *World) score() string {
 	if w.song != "" && w.songT > 0 && (w.songAt == "" || w.songAt == w.here.ID) {
 		return w.song
 	}
-	min, a := w.skyNow()
-	night, evening, wet := min < 290 || min >= 1290, min >= 1050 && min < 1290, a.Rain > 40
+	hm, a := w.skyNow()
+	night, evening, wet := hm < 290 || hm >= 1290, hm >= 1050 && hm < 1290, a.Rain > 40
 	id := w.here.ID
 	if w.feast != nil && w.festiveNow() && (id == "fair" || id == "land" && w.zone == 1 || id == "home" && w.feast.ID == "birthday") {
 		if q := feastTunes[w.feast.ID]; q != "" {
@@ -270,7 +270,7 @@ func (w *World) score() string {
 		switch {
 		case wet || a.Snow > 120:
 			return "rainy"
-		case night || min >= 1230:
+		case night || hm >= 1230:
 			return "home@night"
 		}
 		return "home"
@@ -303,7 +303,7 @@ func (w *World) score() string {
 		return z.Tune
 	case evening:
 		return "evening"
-	case min < 560:
+	case hm < 560:
 		return "morning"
 	}
 	return []string{"spring", "summer", "autumn", "winter"}[w.season()&3]
@@ -337,7 +337,7 @@ func (w *World) zoneNow() *zone {
 
 // around writes down what is in the air where he is.
 func (w *World) around(h *hearing) {
-	min, a := w.skyNow()
+	hm, a := w.skyNow()
 	x, y := w.hero.Px()
 	s, id := w.season(), w.here.ID
 	inside := w.here.House != nil
@@ -347,7 +347,7 @@ func (w *World) around(h *hearing) {
 	}
 	h[hRain], h[hSnow] = part(a.Rain, 6, 236), part(a.Snow, 10, 200)
 	h[hWind] = part(a.Wind, 50, 240)
-	day, dusk, night := min >= 300 && min < 1110, min >= 1110 && min < 1200, min < 280 || min >= 1170
+	day, dusk, night := hm >= 300 && hm < 1110, hm >= 1110 && hm < 1200, hm < 280 || hm >= 1170
 	dry := 100 - min(h[hRain]*3, 100, 100)
 	if id == "die" || id == "water:wafer" { // there is no sky
 		*h = hearing{hPace: 100, hLayer: 1, hMachine: 80, hRoof: 100, hMuffle: h[hMuffle]}
@@ -355,7 +355,7 @@ func (w *World) around(h *hearing) {
 	}
 	if day || dusk {
 		q := [4]int{90, 66, 44, 16}[s&3]
-		if min < 540 {
+		if hm < 540 {
 			q += 20
 		}
 		if dusk {
@@ -366,7 +366,7 @@ func (w *World) around(h *hearing) {
 	if night {
 		h[hCrickets] = [4]int{45, 100, 72, 0}[s&3] * dry / 100
 	}
-	if s == 1 && min >= 560 && min < 1090 {
+	if s == 1 && hm >= 560 && hm < 1090 {
 		h[hCicada] = 70 * dry / 100 * (256 - clamp(a.Cloud-80, 0, 176)) >> 8
 	}
 	if inside {
