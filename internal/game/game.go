@@ -78,6 +78,7 @@ type Game struct {
 	backAt    int
 	head      *[Slots + 1]*Head // what the list of worlds shows
 	tilt      *tilt             // the camera turns
+	dive      *dive             // into a game or out of it
 	wantPhoto string            // name under which the picture of this tick is kept
 	toastY    int               // where messages begin
 	prints    prints            // photographs that are at hand
