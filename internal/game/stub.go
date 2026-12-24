@@ -4,8 +4,6 @@ package game
 
 func (w *World) music() {}
 
-func paintPicture(s *S, t *Thing) { s.spend("paint", "paint", 300, 60, nil) }
-
 type song struct {
 	ID   string
 	Name Tx

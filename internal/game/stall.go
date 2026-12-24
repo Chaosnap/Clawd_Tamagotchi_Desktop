@@ -1070,7 +1070,7 @@ func (m *stalling) mind(q *diner) bool {
 // pay: coins jump over the counter, and what a guest thinks goes round.
 func (m *stalling) pay(q *diner) {
 	d, p := q.def, q.got
-	n := p.d.Price * (100 + p.part.q*12) / 100 * [5]int{0, 50, 85, 115, 150}[q.mood] / 100 * d.Pay / 100 * (80 + 12*m.level()) / 100 // a famous stall may ask for more
+	n := p.d.Price * (100 + p.part.q*12) / 100 * [5]int{0, 50, 85, 115, 150}[q.mood] / 100 * d.Pay / 100 * (70 + 14*m.level()) / 100 // a famous stall may ask for more
 	if q.mood >= 3 {
 		n += n * min(m.chain*4, 25) / 100
 	}
@@ -1436,7 +1436,7 @@ func (m *stalling) think() (h stallHands) {
 		}
 		most := 1
 		for i := range m.slips {
-			if s := &m.slips[i]; len(s.l) > 0 {
+			if s := &m.slips[i]; len(s.l) > 0 && m.apart(cookers[s.d.How].Done+24) {
 				if n := m.suits(q, s.d, s.taste); n > most {
 					most, h.pick = n, i+1
 				}
@@ -1447,6 +1447,16 @@ func (m *stalling) think() (h stallHands) {
 		}
 	}
 	return
+}
+
+// apart: would a dish that is done in t ticks come at a time when nothing else has to be taken off?
+func (m *stalling) apart(t int) bool {
+	for i := range m.fire {
+		if b := &m.fire[i]; b.dish != nil && b.wide > 0 && abs(b.c.Done-b.t-t) < 130 {
+			return false
+		}
+	}
+	return true
 }
 
 // act moves him.

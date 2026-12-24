@@ -27,5 +27,6 @@ func init() {
 	setTankScenes()
 	setDarts()
 	setStall()
+	setEasel()
 	setGames()
 }

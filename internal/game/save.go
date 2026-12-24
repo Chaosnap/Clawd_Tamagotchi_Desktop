@@ -76,6 +76,8 @@ type Painting struct {
 	Day  int
 	Star int
 	P    []byte
+	Own  bool   `json:",omitempty"` // painted when nobody was looking
+	For  string `json:",omitempty"` // who has it now
 }
 
 // OutfitSet is a combination that the player has put together.
@@ -131,6 +133,7 @@ type World struct {
 	Best       map[string]int
 	Recipes    map[string]int // how often a dish was cooked; 0: known, never cooked
 	Pictures   []Painting
+	Draft      *draft      // stands on the easel, not finished
 	Tank       []byte      // what is in the particle tank, see tank4.go
 	Tonight    []stallPlan // the board of the night stall as it was the last time
 	Lent       []Stack     // what lies ready behind its counter

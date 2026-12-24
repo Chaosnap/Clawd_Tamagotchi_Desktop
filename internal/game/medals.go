@@ -74,7 +74,7 @@ var medals = []medal{
 	{"photos", T("Photographer", "摄影师"), T("Take twenty pictures", "拍二十张照片"), "photo", 20, func(w *World) int { return w.Photos }},
 	{"motifs", T("Has seen it all", "什么都拍过"), T("Catch twenty motifs with the camera", "用相机拍到二十种题材"), "photo", 20, func(w *World) int { return w.motifCount() }},
 	{"themes", T("On the notice board", "上了公告栏"), T("Be chosen for the theme of the week five times", "五次入选本周摄影题目"), "ticket", 5, counted("themes")},
-	{"painter", T("On the wall", "挂上墙了"), T("Finish ten paintings", "画完十幅画"), "paint", 10, func(w *World) int { return len(w.Pictures) }},
+	{"painter", T("On the wall", "挂上墙了"), T("Finish ten paintings", "画完十幅画"), "paint", 10, func(w *World) int { return w.works() }},
 	{"bath", T("Very clean", "非常干净"), T("Take twenty baths", "泡二十次澡"), "clam", 20, counted("bath")},
 	{"slept", T("Well rested", "睡得很好"), T("Sleep thirty times", "睡三十觉"), "feather", 30, counted("slept")},
 	{"strokes", T("Good hands", "好爪子"), T("Get stroked a hundred times", "被摸一百次"), "gift", 100, counted("stroked")},

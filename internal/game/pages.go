@@ -124,6 +124,10 @@ func (w *World) todos() (l []todo) {
 			add(q.Wish, "folk", T(f.Name.En+" would like "+nameEn(q.Wish), f.Name.Zh+"想要"+nameZh(q.Wish)))
 		}
 	}
+	if o := w.paintOrder(); o != nil {
+		f := folkByID(o.Who)
+		add("u:easel", "folk", T(f.Name.En+" would like a picture", f.Name.Zh+"想要一幅画，条子贴在画架上"))
+	}
 	return
 }
 

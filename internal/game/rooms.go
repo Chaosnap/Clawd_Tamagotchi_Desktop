@@ -314,6 +314,9 @@ func (w *World) buildPlaces() {
 	for _, r := range otherPlan {
 		w.places[r.ID] = w.buildHouse(r)
 	}
+	for who := range nails {
+		w.hang(who)
+	}
 	for _, r := range spotPlans {
 		w.places[r.ID] = w.buildSpot(r)
 	}

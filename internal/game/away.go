@@ -1,6 +1,8 @@
 package game
 
 import (
+	"strings"
+
 	"github.com/Chaosnap/Clawd_Tamagotchi_Desktop/internal/px"
 )
 
@@ -163,8 +165,11 @@ func (w *World) alone(day int) {
 	add("sleep", 10+8*wet, func() (string, Tx) {
 		return "u:bed_patch", T("Slept until the afternoon. The bed did not mind either.", "睡到下午，床也没有意见。")
 	})
-	add("paint", 12, func() (string, Tx) {
-		return "u:easel", T("Painted the sea. It did not come to look.", "画了海，海没有来看。")
+	add("paint", 14, func() (string, Tx) {
+		if t := w.paintsHimself(r, day, r.In(9, 22), q.W); t.En != "" {
+			return "u:easel", T("Painted something. It is called “"+strings.TrimSuffix(t.En, ".")+"”.", "画了一幅画，叫《"+t.Zh+"》。")
+		}
+		return "u:easel", T("Washed all the brushes. The water is a picture now.", "把画笔都洗了一遍，洗笔水成了一幅画。")
 	})
 	add("miss", 14, func() (string, Tx) {
 		return "u:clock", One(r, []Tx{T("Practised the wave for when you come back.", "练了练挥手，等你回来用。"), T("Put a second pair of slippers at the door. Not my size.", "门口多摆了一双拖鞋，不是我的尺寸。"), T("Left the light on. Good light.", "灯一直开着。好灯。")})

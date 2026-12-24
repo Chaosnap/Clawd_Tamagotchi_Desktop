@@ -96,6 +96,11 @@ func (w *World) fits(f *Folk, c string, m *moment) (bool, int) {
 		return "look:"+w.Look == f.def.Present, 8
 	case "dog":
 		return len(w.pets) > 0, 2
+	case "wants": // a picture for the wall
+		o := w.paintOrder()
+		return o != nil && o.Who == f.def.ID, 12
+	case "hung": // and there it hangs
+		return w.Flags["hung:"+f.def.ID] > 0 && f.Place != nil && f.Place.ID == nails[f.def.ID].House, 5
 	}
 	return false, 0
 }
@@ -338,6 +343,10 @@ oracle|look:hologram|Now we are both made of light. You are better at walking.|�
 *|back|You were away. The place kept your place.|你出门了一阵子。你的位子一直给你留着。
 *|back|There you are! It was too quiet. Even for those who like it quiet.|你回来啦！太安静了，连喜欢安静的都觉得太安静。
 *|back|We told each other stories about you. In most of them you win.|这几天我们都在讲你的故事，大多数是你赢。
+*|wants|There is a bare spot on my wall. What should go there I have written down. The note hangs at your easel.|我家墙上空着一块。想要什么样的画，我写了张条子，贴在你的画架上了。
+*|hung|Do you see it? Your picture. I straighten it every morning. It was straight already.|看见了吗？你的画。我每天早上都扶正一遍，虽然它本来就是正的。
+*|hung|Somebody asked who painted that. I said: a friend. That sounded good.|有人问这画是谁画的。我说，一个朋友。说出来真好听。
+*|hung|I have moved everything a little, so that I can see your picture from here.|我把东西都挪了挪，这样坐着就能看见你的画。
 *|bday|Today is my birthday. I was not going to mention it. I am only mentioning that I was not going to.|今天是我生日。本来不想提的，我只是提一下我不想提。
 *|yours|Happy birthday, @! I practised saying it since this morning. Was it good?|生日快乐，@！我从早上就开始练这句了，说得还行吗？
 *|yours|It is your day! I have reserved the sun for you. With clouds I can't promise.|今天是你的日子！太阳我替你订好了，云不归我管。

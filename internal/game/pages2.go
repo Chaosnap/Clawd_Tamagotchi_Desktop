@@ -398,12 +398,25 @@ func (p *computer) diary(g *Game, w *World, x, y, wd, ht int) {
 			g.box(dx+16, y+2, 212, 152, px.Wood[4])
 			c.Rect(dx+22, y+8, 200, 140, px.Wood[8])
 			g.painting(q, dx+26, y+12, 3)
-			g.text(dx+16, y+162, q.Name)
-			g.stars(dx+16, y+182, q.Star)
-			px.Text10.Right(c, dx+228, y+164, w.Clock.dateOf(q.Day).String(), cDim)
-			if g.ui.Button("hang", dx+16, y+200, 212, 24, pick("Hang it on a wall", "拿去挂起来")) {
-				w.Store["painting:"+num(n-1-k)] = 1
-				g.Toast("paint", pick("Put with the furniture", "放进家具里了，去布置页挂上"))
+			g.text(dx+16, y+160, fitted(px.Text12, q.Name, 212))
+			g.stars(dx+16, y+180, q.Star)
+			px.Text10.Right(c, dx+228, y+181, w.Clock.dateOf(q.Day).String()+[2]string{"", pick(" · by himself", " · 他自己画的")}[b2i(q.Own)], cDim)
+			if d := folkByID(q.For); d != nil {
+				off := c.Clip(dx+16, y+198, 28, 28)
+				g.face(d, dx+30, y+224, 1, true)
+				off()
+				px.Text10.Text(c, dx+50, y+208, pick("Hangs at "+d.Name.En+"'s now", "现在挂在"+d.Name.Zh+"家"), cDim, -1)
+				break
+			}
+			if g.ui.Button("hang", dx+16, y+200, 104, 24, pick("Hang it", "挂在家里")) {
+				if w.Store["painting:"+num(n-1-k)] == 0 && !w.hangsAtHome("painting:"+num(n-1-k)) {
+					w.Store["painting:"+num(n-1-k)] = 1
+				}
+				g.Toast("paint", pick("It lies with the furniture", "和家具放在一起，去布置页挂上"))
+			}
+			if g.ui.Button("give", dx+124, y+200, 104, 24, pick("Give it away", "送给谁……")) {
+				g.Push(&handing{n: n - 1 - k})
+				g.Sound("tab")
 			}
 		}
 	case 3:

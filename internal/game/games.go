@@ -87,6 +87,13 @@ func setGames() {
 				T("Every word that fits counts. What somebody does not like is written in the book about the guests.", "对上的口味越多越好。谁不吃什么，客人册里都会记下来。"),
 				T("Good evenings get about, and then others come, too.", "口碑传开了，会有不一样的客人来。")},
 			New: newStalling},
+		{ID: "easel", Name: T("At the Easel", "画画"), Unit: func(n int) string { return num(n) + pick(" pictures", " 幅") }, Medals: [3]int{3, 10, 25}, At: "paint",
+			Help: []Tx{T("{o}E{} or the left button paints, {o}X{} or the right one takes the paint off again. {o}Z{} takes a step back.", "{o}E{} 或左键画，{o}X{} 或右键擦掉。画错了按 {o}Z{} 退一步。"),
+				T("{o}Q{} and {o}R{} change the colour, {o}F{} takes one out of the picture. {o}1–9{} are the tools.", "{o}Q{}、{o}R{} 换颜色，{o}F{} 从画上取色，{o}1–9{} 换工具。"),
+				T("{o}Tab{} leads to the tin and back. With the mouse one simply clicks.", "{o}Tab{} 跳到颜料盒，再按跳回来。用鼠标就直接点。"),
+				T("In the colouring book every number has its paint. Whoever knows better takes another one.", "填色本里，一个数字配一种颜色。有自己的主意，换别的也行。"),
+				T("Neighbours order pictures. Their wishes stand beside the tin and tick themselves off.", "街坊会来约画。要求写在颜料盒下面，画到了会自己打勾。")},
+			New: newEaseling},
 	}
 }
 

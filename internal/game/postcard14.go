@@ -18,6 +18,7 @@ func GameCards() (l []Postcard) {
 	l = append(l, g.dartPictures(shot)...)
 	l = append(l, g.clawPictures(shot)...)
 	l = append(l, g.stallPictures(shot)...)
+	l = append(l, g.easelPictures(shot)...)
 	return
 }
 

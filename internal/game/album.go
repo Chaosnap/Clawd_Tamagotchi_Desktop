@@ -438,63 +438,30 @@ var photoThanks = map[string]Tx{
 
 // Run shows the friends that he can give it to.
 func (q *giver) Run(g *Game, on bool) {
-	w, u, c := g.W, &g.ui, g.C
+	w := g.W
 	q.t++
-	c.Glaze(0, 0, W, H, px.RGB(22, 14, 38), min(q.t*16, 90))
-	const x, y, wd, ht = 150, 92, 340, 172
-	g.Window(x, y, wd, ht, pick("Who gets this picture?", "这张送给谁？"), 0)
-	u.begin("giver", on)
 	s := w.snapOf(q.name)
-	i := 0
-	said := ""
-	for _, d := range folkDefs {
-		f := w.Friends[d.ID]
-		if f == nil || !f.Met {
-			continue
-		}
-		bx, by := x+16+i%6*52, y+36+i/6*52
-		i++
-		hot, hit := u.Area("to"+d.ID, bx, by, 48, 48)
-		fill := px.Wood[7]
-		if hot {
-			fill = px.Grey[7]
-			said = d.Name.String()
-			if slices.Contains(s.Who, d.ID) {
-				said += pick(" is on it. That counts double.", "也在照片里，会特别高兴。")
-			}
-		}
-		g.block(bx, by, 48, 48, fill, 1)
-		g.face(d, bx+24, by+42, 2, true)
+	d := g.among(q, "giver", pick("Who gets this picture?", "这张送给谁？"), q.t, on, func(d *folkDef) (string, bool) {
 		if slices.Contains(s.Who, d.ID) {
-			g.sprite("j_heart", bx+40, by+8, px.Opt{})
+			return d.Name.String() + pick(" is on it. That counts double.", "也在照片里，会特别高兴。"), true
 		}
-		if !hit {
-			continue
-		}
-		key := "gave:" + q.name + ":" + d.ID
-		if w.Flags[key] > 0 || w.Daily["photo:"+d.ID] > 0 {
-			g.Toast("", d.Name.String()+pick(" already has one today.", "今天已经收到过一张了。"))
-			g.Sound("no")
-			continue
-		}
-		w.Flags[key], w.Daily["photo:"+d.ID] = 1, 1
-		n := 3 + 6*b2i(slices.Contains(s.Who, d.ID))
-		f.P = min(100, f.P+n)
-		w.Count["photogifts"]++
-		g.Pop()
-		g.Sound("happy")
-		g.Toast("heart", d.Name.String()+pick(": ", "：")+photoThanks[d.ID].String())
-		break
+		return d.Name.String(), false
+	})
+	if d == nil {
+		return
 	}
-	if i == 0 {
-		g.para(x+20, y+50, wd-40, pick("He does not know anybody yet. Go and say hello first.", "还不认识谁呢。先去打个招呼吧。"), cDim)
+	key, f := "gave:"+q.name+":"+d.ID, w.Friends[d.ID]
+	if w.Flags[key] > 0 || w.Daily["photo:"+d.ID] > 0 {
+		g.Toast("", d.Name.String()+pick(" already has one today.", "今天已经收到过一张了。"))
+		g.Sound("no")
+		return
 	}
-	px.Text12.Center(c, x, y+ht-28, wd, said, cInk)
-	u.end()
-	if on && g.Top() == Screen(q) && (g.In.Press(KB) || g.In.Press(KMenu)) {
-		g.Pop()
-		g.Sound("back")
-	}
+	w.Flags[key], w.Daily["photo:"+d.ID] = 1, 1
+	f.P = min(100, f.P+3+6*b2i(slices.Contains(s.Who, d.ID)))
+	w.Count["photogifts"]++
+	g.Pop()
+	g.Sound("happy")
+	g.Toast("heart", d.Name.String()+pick(": ", "：")+photoThanks[d.ID].String())
 }
 
 // ---- on the wall
