@@ -354,11 +354,11 @@ func (g *Game) screened(q *tilt, out []uint32, k int) {
 	if q.back {
 		hall, game, glass, k = q.old, q.now, q.glass, 256-k
 	}
-	into(hall, game, out, glass, k)
+	into(hall, game, out, glass, k, true)
 }
 
-// into: k = 0: the picture game fills everything, 256: it is a small screen (glass) in the picture hall.
-func into(hall, game, out []uint32, glass [4]int, k int) {
+// into: k = 0: the picture game fills everything, 256: it is a small screen (glass) in the picture hall. crt: it looks like one.
+func into(hall, game, out []uint32, glass [4]int, k int, crt bool) {
 	w0 := glass[2]
 	h0 := w0 * H / W
 	x0, y0 := glass[0], glass[1]+(glass[3]-h0)/2 // the game on the glass; bars above and below it
@@ -367,6 +367,9 @@ func into(hall, game, out []uint32, glass [4]int, k int) {
 	left, top := x0*(65536-u), y0*(65536-u)
 	step := (w0*(65536-u) + W*u) / W
 	lines, dissolve := clamp(min(k*2, (200-k)*3), 0, 80), (k-206)*6
+	if !crt {
+		lines = 0
+	}
 	tint := px.RGB(120, 255, 210)
 	for y := range H {
 		row := out[y*W : (y+1)*W]
@@ -387,7 +390,7 @@ func into(hall, game, out []uint32, glass [4]int, k int) {
 						c = px.Mix(c, 0x100808, lines)
 					}
 				}
-				if d := hx - glass[0] + hy - glass[1]; k > 40 && d > 34 && d < 44 { // light on the glass
+				if d := hx - glass[0] + hy - glass[1]; crt && k > 40 && d > 34 && d < 44 { // light on the glass
 					c = px.Mix(c, 0xFFFFFF, 26)
 				}
 				row[x] = c

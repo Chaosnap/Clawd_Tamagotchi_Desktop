@@ -209,7 +209,7 @@ func (g *Game) Tick(in *Input) {
 	l := g.stack
 	g.ui.point = false
 	for i := from; i < n && i < len(l); i++ {
-		on := i == n-1 && g.wipe == nil
+		on := i == n-1 && g.wipe == nil && g.dive == nil
 		if !on {
 			g.In = &Input{Now: in.Now, MX: -1, MY: -1, any: in.any}
 		} else {
@@ -218,6 +218,9 @@ func (g *Game) Tick(in *Input) {
 		l[i].Run(g, on)
 	}
 	g.In = &real
+	if g.dive != nil {
+		g.drawDive()
+	}
 	if g.wantPhoto != "" {
 		g.Photo(g.wantPhoto)
 		g.wantPhoto = ""

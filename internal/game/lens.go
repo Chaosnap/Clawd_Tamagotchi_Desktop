@@ -789,6 +789,7 @@ func (l *lens) look(g *Game) *Snap {
 	for _, q := range []string{"lake", "seaside", "peak", "glade", "spring", "campfire", "home", "die"} {
 		tag(id == q, q)
 	}
+	tag(id == "fair", "plaza")
 	if w.here == w.land {
 		for _, q := range [][2]string{{"farm", "farm"}, {"pasture", "farm"}, {"plaza", "plaza"}, {"lake", "lake"}, {"door:home", "garden"}} {
 			if p, ok := w.land.Spots[q[0]]; ok && dist(hx-p[0], hy-p[1]) < 200 {

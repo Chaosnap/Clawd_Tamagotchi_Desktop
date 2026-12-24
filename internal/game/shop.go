@@ -125,6 +125,12 @@ func setShops() {
 			Sold:  []Tx{T("Good. The soil is glad. You can tell by the smell.", "好。土很高兴，闻味道就知道。")},
 			Poor:  T("Not today. The land will not run away. I would know.", "今天先不了。地不会跑的，这个我清楚。"),
 			Stock: stockFarm},
+		"mole": {Name: T("The mole's branch", "鼹鼠分店"), Cloth: [2]uint8{px.Gold[3], px.Ink[2]}, Wall: "wood", Tabs: []Tx{T("For down there", "下矿用的"), T("Better things", "升级")}, Buys: kinds(map[string]int{"gem": 100, "stone": 100, "old": 100, "metal": 100, "fuel": 110}),
+			Hi:    []Tx{T("Ladders! Rope! Things that go bang! And sandwiches, my wife makes them.", "梯子！绳子！会响的东西！还有三明治，我太太做的。"), T("I have forty branches down here. Business is … deep.", "我在下面有四十家分店。生意嘛……很深。"), T("Is it day up there? No, do not tell me.", "上面是白天吗？算了，别告诉我。")},
+			Sold:  []Tx{T("Good choice. Come up again with it, will you.", "好眼光。记得带着它一起上来。"), T("Sold. No exchange below level ten.", "卖了。十层以下概不退换。")},
+			Paid:  []Tx{T("Nice stone. I knew its mother.", "好石头，我认识它妈妈。"), T("I bite into it, then I know. … Yes.", "我咬一口就知道。……嗯，真的。")},
+			Poor:  T("Less than that? Down here everything is dearer. The air, too.", "这点不够。下面什么都贵，空气也贵。"),
+			Stock: stockMole},
 	}
 }
 
@@ -272,6 +278,7 @@ var toolDeals = map[string]Tx{
 	"hoe": T("Digs {o}@{} beds with one stroke.", "一锄头挖 {o}@{} 格地。"), "can": T("Waters {o}@{} beds at once.", "一次浇 {o}@{} 格地。"), "axe": T("Every tree gives more wood: {o}+@{}.", "砍树多得木头：{o}+@{}。"), "pick": T("Every rock gives more: {o}+@{}. The mine is easier, too.", "敲石头多得矿：{o}+@{}，下矿也省力。"),
 	"net": T("Reaches further. Insects hate it.", "够得更远，虫子很讨厌它。"), "rod": T("A stronger line: the big ones get away less often.", "线更结实，大鱼没那么容易跑。"), "wand": T("Turns him into something. It decides.", "把他变成别的东西，变什么由它定。"), "camera": T("Takes real photographs. They lie in a folder beside the saves.", "真的能拍照，照片存在存档旁边的文件夹里。"),
 	"guitar": T("Six strings, two claws, many neighbours.", "六根弦，两只爪，很多邻居。"), "skateboard": T("Faster than walking, louder than thinking.", "比走路快，比思考响。"), "bubblewand": T("Blows bubbles of every size. None of them is a risk.", "吹大大小小的泡泡，都没有风险。"), "kite": T("Wants wind. On a calm day it is a hat.", "要有风。没风的日子它是一顶帽子。"),
+	"lamp": T("Shines further and burns longer. For the mine.", "照得更远，烧得更久。下矿用的。"), "pack": T("Room for more stones. The back has not been asked.", "能装更多石头。背没有发表意见。"), "boots": T("He jumps higher in them and falls more softly.", "跳得更高，摔得更轻。"),
 }
 
 func stockBolt(w *World, r *Rand, add func(q good)) {

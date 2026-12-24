@@ -21,4 +21,5 @@ func init() {
 	setChances()
 	setFair()
 	setRevels()
+	setGames()
 }

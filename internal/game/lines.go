@@ -77,6 +77,9 @@ func (w *World) fits(f *Folk, c string, m *moment) (bool, int) {
 		return w.Rest < 220, 4
 	case "hungry":
 		return w.Food < 200, 4
+	case "beaten": // he was better in a game, yesterday
+		d := w.Clock.Day() - w.Flags["lost:"+f.def.ID]
+		return w.Flags["lost:"+f.def.ID] > 0 && d >= 0 && d < 2, 8
 	case "rich":
 		return w.Coins >= 3000, 2
 	case "poor":
@@ -169,6 +172,16 @@ var thanks = map[string][3]Tx{
 }
 
 const linesText = `
+moss|beaten|You beat me at the game. I noticed this morning.|你游戏赢了我。我是今天早上才发现的。
+pagu|beaten|My record is gone. I was fond of it. Records, unlike shells, do not grow back.|我的纪录没了，还挺喜欢它的。纪录不像壳，不会再长。
+pip|beaten|You got further than me! ME! I demand a race! Tomorrow! No, now!|你比我厉害！比我！我要求再比一场！明天！不，现在！
+otto|beaten|I saw the list. Second place floats just as well.|排行榜我看了。第二名漂起来也一样舒服。
+hoot|beaten|Your name now stands above mine. Mine has the better view of yours.|你的名字排在我上面了。我的名字正好能看见你的背影。
+bolt|beaten|Record overwritten. Backup of my pride: none found. Congratulations.|纪录已被覆盖。未找到自尊心的备份。恭喜。
+fern|beaten|You won. The frogs in the choir all said oh.|你赢了。合唱团的青蛙一起说了声哦。
+kernel|beaten|You have beaten me. I let you. I lay on the buttons.|你赢了我。我让的，我当时躺在按键上。
+lumi|beaten|Your score shines. I flew round it twice.|你的分数在发光，我绕着它飞了两圈。
+null|beaten|You passed me on the list … I did not know I was on one. Thank you.|你在榜上超过我了……我都不知道自己在榜上。谢谢。
 moss|any|I am on my way to the pond. Since spring.|我在去池塘的路上，从春天就出发了。
 moss|any|Crops want water every day. Rain counts.|庄稼天天要喝水，下雨也算。
 moss|any|If a plant looks sad, do not talk about it in front of it.|植物看起来难过的时候，别当着它的面说。

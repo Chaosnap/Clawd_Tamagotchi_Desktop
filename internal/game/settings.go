@@ -142,6 +142,9 @@ func (g *Game) settingsPage(tab *int, w *World, x, y, wd, ht int) {
 			g.text(x+i/7*(wd/2+8)+118, ky+1, q.do)
 		}
 		g.line(x, y+206, wd)
+		if u.Button("credits", x+wd-110, y+ht-26, 110, 24, pick("Who made this", "制作名单")) {
+			g.Wipe(curtainClawd, func() { g.Push(newCredits(g)) })
+		}
 		g.para(x, y+214, wd, pick("The mouse works everywhere: click on the ground to walk, on things to use them. Gamepads work, too.", "鼠标哪里都能用：点地面走过去，点东西就使用。也支持手柄。"), cDim)
 	}
 	if *tab != 3 { // what the chosen setting means
@@ -342,6 +345,11 @@ func (g *Game) Snap() {
 
 func (g *Game) leaveGame() {
 	if w := g.W; w != nil {
+		for _, s := range g.stack { // whoever is in the mine has his pack with him
+			if q, ok := s.(interface{ Stow() }); ok {
+				q.Stow()
+			}
+		}
 		w.save(g, w.slot)
 	}
 	g.SaveSettings()

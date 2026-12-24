@@ -218,6 +218,9 @@ func (w *World) afterBreak(n, real int) {
 		l = append(l, T(num(m)+" letters in the box.", "信箱里有 "+num(m)+" 封信。"))
 	}
 	days := max(1, (real+720)/1440)
+	if days >= 3 {
+		w.Flags["back"] = w.Clock.Day() + 1 // the neighbours have noticed
+	}
 	a := &awayCard{deeds: w.deeds, title: T(num(days)+" days without you", "你不在的这 "+num(days)+" 天")}
 	if days == 1 {
 		a.title = T("A day without you", "你不在的这一天")

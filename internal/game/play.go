@@ -311,10 +311,10 @@ func (w *World) beltName(id string) string {
 	}
 }
 
-var toolNames = map[string]Tx{"rod": T("Fishing rod", "钓竿"), "net": T("Net", "捕虫网"), "hoe": T("Hoe", "锄头"), "can": T("Watering can", "水壶"), "axe": T("Axe", "斧头"), "pick": T("Pickaxe", "镐子"), "wand": T("Wand", "魔杖"), "camera": T("Camera", "相机"), "guitar": T("Guitar", "吉他"), "skateboard": T("Skateboard", "滑板"), "kite": T("Kite", "风筝"), "bubblewand": T("Bubble wand", "泡泡棒")}
+var toolNames = map[string]Tx{"rod": T("Fishing rod", "钓竿"), "net": T("Net", "捕虫网"), "hoe": T("Hoe", "锄头"), "can": T("Watering can", "水壶"), "axe": T("Axe", "斧头"), "pick": T("Pickaxe", "镐子"), "wand": T("Wand", "魔杖"), "camera": T("Camera", "相机"), "guitar": T("Guitar", "吉他"), "skateboard": T("Skateboard", "滑板"), "kite": T("Kite", "风筝"), "bubblewand": T("Bubble wand", "泡泡棒"), "lamp": T("Miner's lamp", "矿灯"), "pack": T("Miner's pack", "矿工背包"), "boots": T("Miner's boots", "矿工靴")}
 
 // toolPics: which picture a tool has in the belt.
-var toolPics = map[string]string{"rod": "t_rod", "net": "t_net", "hoe": "t_hoe", "can": "t_can", "axe": "t_axe", "pick": "t_pick", "wand": "t_wand", "camera": "t_camera", "guitar": "t_guitar", "skateboard": "t_skateboard", "bubblewand": "t_bubblewand", "kite": "z_kite"}
+var toolPics = map[string]string{"rod": "t_rod", "net": "t_net", "hoe": "t_hoe", "can": "t_can", "axe": "t_axe", "pick": "t_pick", "wand": "t_wand", "camera": "t_camera", "guitar": "t_guitar", "skateboard": "t_skateboard", "bubblewand": "t_bubblewand", "kite": "z_kite", "lamp": "i_minelamp", "pack": "i_pack", "boots": "i_boots"}
 
 func (w *World) hotIcon(g *Game, id string, x, y int) {
 	switch {

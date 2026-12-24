@@ -181,6 +181,9 @@ magnet|Magnet|磁铁||18|0|metal|Finds the screws under the stove.|能找到灶�
 battery|Battery|电池||30|0|power|Someone's breakfast.|某人的早餐。
 led|LED|发光管||26|0|light|Small, and very sure of itself.|很小，但很有自信。
 chip|Chip|芯片||48|0|chip|He feels watched by it. Kindly.|感觉它在看着他，很温和地。
+ladder|Ladder|梯子||1|0||One up, one down.|一格上去，一格下来。
+bomb|Small bomb|小炸弹||1|0||Polite enough to wait two seconds.|很有礼貌，会先等两秒。
+lampoil|Lamp oil|灯油||1|0||Two minutes of light, bottled.|两分钟的光，装在罐子里。
 `)
 	loadItems("gem", `
 copper|Copper ore|铜矿||8|0|ore|The river has been polishing it.|河水替它抛过光。

@@ -141,6 +141,8 @@ type World struct {
 	Photos     int
 	Album      []string // names of the photographs
 	Snaps      map[string]*Snap
+	Dug        string // what is dug out of the mine today, see miner.go
+	DugDay     int
 
 	live
 }

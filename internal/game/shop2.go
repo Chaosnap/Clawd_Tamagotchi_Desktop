@@ -201,8 +201,15 @@ func (s *shop) keeper(g *Game, w *World) {
 		c.Rect(x+2, y+2, 80, 56, px.Wood[3])
 		c.Rect(x+2, y+58, 80, 20, px.Wood[4])
 		c.Glaze(x+22, y+70, 42, 4, 0, 90)
-		q := *px.Get("u_jars").F[0]
-		c.Draw(&q, x+42, y+72, px.Opt{W: q.W * 3, H: q.H * 3})
+		if s.id == "mole" {
+			off := c.Clip(x+2, y+2, 80, 76)
+			q := px.Get("q_bigmole").F[g.T/40%2]
+			c.Draw(q, x+42, y+80, px.Opt{W: q.W * 2, H: q.H * 2})
+			off()
+		} else {
+			q := *px.Get("u_jars").F[0]
+			c.Draw(&q, x+42, y+72, px.Opt{W: q.W * 3, H: q.H * 3})
+		}
 	} else {
 		g.portrait(w, t, d, x, y)
 	}

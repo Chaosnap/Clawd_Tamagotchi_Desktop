@@ -153,6 +153,11 @@ tug: 10 by3 h=low eyes=squeeze | 14 tilt-1 sign=sweat | 10 tilt0 by3 | 14 tilt-2
 scythe: 10 h=reach tool=t_sickle ta-60 | 8 h=front ta60 bx-2 ~swish !leaf | 8 0
 axe: 14 r=high a=up tool=t_axe ta-60 eyes=squeeze | 5 r=stir1 a=front ta50 bx-1 ~axe !chips | 12 | 6 0
 mine: 14 r=high a=up tool=t_pick ta-60 eyes=squeeze | 5 r=stir1 a=front ta60 by2 ~pick !spark | 12 | 6 0
+pickside*: 5 r=high a=up tool=t_pick ta-60 eyes=squeeze | 8 r=stir1 a=front ta60 by2 bx1
+pickdown*: 5 r=high a=up tool=t_pick ta-40 by-1 eyes=down | 8 r=low a=front ta110 by3 eyes=squeeze
+pickup*: 5 r=low a=front tool=t_pick ta20 by2 eyes=up | 8 r=high a=up ta-70 by-2 eyes=squeeze
+minejump*: 12 l=air h=out eyes=up
+minefall*: 7 l=air h=fly eyes=wide | 7 l=air2 h=flap eyes=wide
 dig: 12 h=hold tool=t_shovel by2 | 8 by3 ty2 ~dig | 12 by0 h=reach ty0 ta-40 !dirt | 8 0
 shaketree: 6 h=reach bx2 eyes=squeeze | 6 bx3 ~rustle | 6 bx2 | 6 bx3 ~rustle | 6 bx2 | 6 bx3 | 6 0
 netswing: 12 r=high tool=t_net ta-50 eyes=side | 6 r=point ta70 bx2 ~swish | 20 by2 | 8 0
