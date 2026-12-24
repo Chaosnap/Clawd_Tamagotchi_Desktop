@@ -406,7 +406,7 @@ func (p *stallPrep) suggest() {
 				continue
 			}
 			f := savourOf(d)
-			n := bits(f&^have)*7 + bits(f&p.trend)*6 + min(p.alone[d.ID], 5)*3 + min(d.Price/12, 6)
+			n := ones(f&^have)*7 + ones(f&p.trend)*6 + min(p.alone[d.ID], 5)*3 + min(d.Price/12, 6)
 			if !how[d.How] {
 				n += 4
 			}

@@ -561,7 +561,7 @@ func (m *stalling) speech(q *diner) {
 			}
 			high = len(small)*13 + 4
 		default:
-			row = bits(q.wish)*20 - 2
+			row = ones(q.wish)*20 - 2
 		}
 	}
 	wd := row

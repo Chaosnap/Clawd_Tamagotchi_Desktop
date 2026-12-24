@@ -30,7 +30,7 @@ func TestStallSavours(t *testing.T) {
 	rich := 0
 	for _, d := range Dishes {
 		m := savourOf(d)
-		if n := bits(m); n < 1 || n > 4 {
+		if n := ones(m); n < 1 || n > 4 {
 			t.Errorf("%s: %s", d.ID, savourWords(m))
 		} else {
 			rich += b2i(n > 2)

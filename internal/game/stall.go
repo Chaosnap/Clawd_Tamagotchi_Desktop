@@ -1,6 +1,7 @@
 package game
 
 import (
+	"math/bits"
 	"slices"
 	"strings"
 
@@ -93,19 +94,14 @@ func savourOf(d *Dish) (m int) {
 		m = fvRich
 	}
 	for _, f := range [...]int{fvBig, fvMild, fvRich, fvHot} { // no more than four
-		if bits(m) > 4 {
+		if ones(m) > 4 {
 			m &^= f
 		}
 	}
 	return
 }
 
-func bits(m int) (n int) {
-	for ; m != 0; m &= m - 1 {
-		n++
-	}
-	return
-}
+func ones(m int) int { return bits.OnesCount(uint(m)) }
 
 // ---- the fire
 
@@ -776,7 +772,7 @@ func (m *stalling) judge(q *diner) {
 	}
 	q.st, q.t, q.nap = dsEat, 0, 0
 	m.a.sound("clink", m.seats[q.seat])
-	hit, all := bits(q.wish&d.taste), bits(q.wish)
+	hit, all := ones(q.wish&d.taste), ones(q.wish)
 	switch {
 	case d.state == ckBurnt && q.def.Habit != "any":
 		q.mood = 0
@@ -973,7 +969,7 @@ func (m *stalling) want(q *diner) {
 	if f := pool & m.trend; f != 0 && q.wish == 0 && m.r.P(60) {
 		q.wish = f & -f
 	}
-	for k := 0; bits(q.wish) < min(n, bits(pool)) && k < 200; k++ {
+	for k := 0; ones(q.wish) < min(n, ones(pool)) && k < 200; k++ {
 		q.wish |= pool & (1 << m.r.N(len(flavours)))
 	}
 }
@@ -1357,8 +1353,8 @@ func (m *stalling) suits(q *diner, d *Dish, taste int) int {
 	case taste&q.def.Hate != 0:
 		return 0
 	}
-	hit := bits(q.wish & taste)
-	if hit == bits(q.wish) {
+	hit := ones(q.wish & taste)
+	if hit == ones(q.wish) {
 		return 3
 	}
 	return b2i(hit > 0) * 2
