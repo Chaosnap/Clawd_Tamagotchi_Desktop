@@ -112,6 +112,9 @@ func TestSwitch(t *testing.T) {
 	if w.auto || w.hero.busy() {
 		t.Error("the first key does more than taking the reins")
 	}
+	for g.wipe != nil || g.tilt != nil { // he was just going through a door
+		g.idle(1)
+	}
 	g.press(KMenu)
 	if len(g.stack) != 2 {
 		t.Error("the menu does not open")

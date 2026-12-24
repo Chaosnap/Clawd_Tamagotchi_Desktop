@@ -2,6 +2,7 @@ package game
 
 import (
 	"slices"
+	"strings"
 
 	"github.com/Chaosnap/Clawd_Tamagotchi_Desktop/internal/px"
 )
@@ -53,13 +54,15 @@ type lensFace struct {
 
 var lensFaces = []lensFace{{"", "", "", T("As it comes", "随动作")}, {"happy", "smile", "", T("Happy", "开心")}, {"open", "grin", "", T("Grin", "咧嘴笑")}, {"wince", "laugh", "", T("Laughing", "大笑")}, {"sparkle", "o", "", T("Sparkling", "闪闪发光")}, {"star", "smile", "", T("Starry", "星星眼")}, {"heart", "smile", "heart", T("In love", "爱心眼")},
 	{"blink", "smile", "", T("Content", "眯眼笑")}, {"sly", "smirk", "", T("Sly", "坏笑")}, {"wide", "o", "bang", T("Surprised", "惊讶")}, {"tear", "wavy", "tear", T("In tears", "含泪")}, {"sad", "frown", "gloom", T("Sad", "难过")}, {"angry", "pout", "anger", T("Angry", "生气")}, {"tired", "flat", "sweat", T("Tired", "累了")},
-	{"sleep", "drool", "zzz", T("Asleep", "睡着")}, {"wink", "tongue", "", T("Cheeky", "吐舌头")}, {"cool", "smirk", "", T("Unmoved", "淡定")}, {"money", "grin", "", T("Rich", "发财")}, {"hypno", "wavy", "query", T("Confused", "迷糊")}, {"cat", "cat", "", T("Cat", "猫猫脸")}, {"caret", "smile", "", T("^_^", "^_^")}, {"lowbat", "flat", "", T("Low battery", "没电了")}}
+	{"sleep", "drool", "zzz", T("Asleep", "睡着")}, {"open/blink", "tongue", "", T("Cheeky", "吐舌头")}, {"half", "smirk", "", T("Unmoved", "淡定")}, {"money", "grin", "", T("Rich", "发财")}, {"hypno", "wavy", "query", T("Confused", "迷糊")}, {"cat", "cat", "", T("Cat", "猫猫脸")}, {"caret", "smile", "", T("^_^", "^_^")}, {"lowbat", "flat", "", T("Low battery", "没电了")}}
 
 // setLens leaves out what the art does not know.
 func setLens() {
 	keep := func(kind, s string) string {
-		if s != "" && !px.Has(kind+s) {
-			return ""
+		for _, q := range strings.Split(s, "/") {
+			if s != "" && !px.Has(kind+q) {
+				return ""
+			}
 		}
 		return s
 	}

@@ -613,7 +613,7 @@ func setIdeas() {
 				s.Do("melt")
 			}
 		}, []Tx{T("The night stall is lit. My legs decided on their own.", "夜宵摊亮灯了，我的腿自己做了决定。")}},
-		{"feast", "", 40, func(w *World, m *moment) int {
+		{"feast", "", 200, func(w *World, m *moment) int {
 			if q := w.feast; q != nil && w.Clock.Min() >= q.From && w.Clock.Min() < q.To {
 				return 900
 			}

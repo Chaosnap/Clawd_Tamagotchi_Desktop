@@ -421,7 +421,7 @@ func (f *form) wear() Outfit {
 
 func (t *title) register(g *Game, on bool) {
 	c, u, f := g.C, &g.ui, &t.form
-	x, y, wd, ht := 92, 14, 456, 332
+	x, y, wd, ht := 92, 10, 456, 340
 	slide := max(0, 12-t.m)
 	y += slide * slide * 2
 	// the paper

@@ -350,7 +350,18 @@ func goToBed(s *S, t *Thing) {
 	defer w.wearing("pajama")()
 	defer w.seat(s, t)()
 	h := w.hero
-	wake := w.rnd.In(200, 420) // alone he gets up once in the night: a snack, the stars, a look at the fridge
+	alone := !w.steered()
+	// Alone he gets up once in the night: a snack, the stars, a look into the fridge. Where a day has only 24 minutes he mostly sleeps through.
+	wake := w.rnd.In(200, 420)
+	if w.Clock.Own {
+		if wake = 1 << 30; w.rnd.P(35) {
+			wake = w.rnd.In(130, 260)
+		}
+	}
+	if alone && min > 1080 {
+		night = true
+	}
+	wakeUp := w.rnd.N(90) // minutes after six
 	h.quilt = 5
 	if len(t.S.Seat) == 2 && t.S.Seat[1] > -8 { // no blanket on a mat
 		h.quilt = 2
@@ -373,7 +384,19 @@ func goToBed(s *S, t *Thing) {
 		}
 		min := w.Clock.Min()
 		up := min >= 360 && min < 1200
-		if w.Rest >= 1000 && (up || !w.steered() && (!night || i > wake)) || !w.steered() && up && w.Rest > 700 {
+		if w.steered() {
+			if w.Rest >= 1000 && up {
+				break
+			}
+			continue
+		}
+		if up && w.Rest > 700 && (min >= 360+wakeUp || !night) || !night && w.Rest >= 1000 {
+			break
+		}
+		if night && i > wake && w.Rest > 600 {
+			if w.mind.last != nil && w.Clock.Own { // and soon back to bed
+				w.mind.last["bed"] = w.T - 330*60
+			}
 			break
 		}
 	}

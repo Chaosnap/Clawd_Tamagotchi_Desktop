@@ -374,5 +374,8 @@ func (w *World) rank(skill int) int {
 }
 
 func (w *World) feel(food, rest, fun int) {
+	if !w.steered() && fun > 0 { // together it is more fun
+		fun = (fun + 1) / 2
+	}
 	w.Food, w.Rest, w.Fun = clamp(w.Food+food, 0, 1000), clamp(w.Rest+rest, 0, 1000), clamp(w.Fun+fun, 0, 1000)
 }

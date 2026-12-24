@@ -34,12 +34,17 @@ func (p *play) Run(g *Game, on bool) {
 		}
 		if g.tilt == nil {
 			w.control(&in)
+		} else if auto && in.any == 0 {
+			w.takeOver()
 		}
 		w.tick()
 		w.camera()
 		if g.W != w || g.Top() != Screen(p) {
 			busy = true
 		}
+	}
+	if !on && auto && g.In.any == 0 && g.Top() == Screen(p) { // also behind a curtain
+		w.takeOver()
 	}
 	g.paintWorld(w)
 	if l := w.selfie; l != nil {
