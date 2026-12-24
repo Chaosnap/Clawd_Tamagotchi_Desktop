@@ -72,8 +72,9 @@ Keyboard, mouse and gamepad all work; the settings show every key. If you touch 
 | `E` / Space / Enter | use what is in front of you, talk |
 | `Esc` | the little computer: bag, seeds, collections, wardrobe, calendar, diary, settings, worlds |
 | `Tab` · `M` | bag · map |
-| `1`–`9` · `Q` `R` | choose what to hold |
-| `F` · `H` | change the tool · have a look at how things are |
+| `1`–`8` / `Q` `R` / wheel | choose what to hold |
+| `F` | use what you hold |
+| `H` | a look at Clawd's needs, the date and the small map |
 | `F11` · `F12` · `N` | full screen · screenshot · mute |
 
 The window has six sizes. It can also shrink to a small one that stays on top and keeps you company in a corner.

@@ -309,7 +309,7 @@ func (a *awayCard) Run(g *Game, on bool) {
 			right -= 34
 			g.icon(s.ID, right, ry+1, px.Opt{})
 			if s.N > 1 {
-				px.Text10.Outlined(c, right+26-px.Text10.Width(num(s.N)), ry+18, num(s.N), px.Grey[7], cEdge)
+				px.Text10.Outlined(c, right+26-px.Text10.Width(num(s.N)), ry+18-4*close, num(s.N), px.Grey[7], cEdge)
 			}
 		}
 		l := px.Text12.Wrap(d.Text.String(), right-x-140)

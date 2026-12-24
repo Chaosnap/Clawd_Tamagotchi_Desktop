@@ -14,5 +14,7 @@ for _ in $(seq 1 150); do
   s=; sleep 6
 done
 [ -z "$s" ] && { echo "no report for $want"; exit 1; }
+# only the newest report matters: the older ones may go the next time git cleans up (at once: git gc --prune=now)
+git reflog expire --expire=now --expire-unreachable=now "refs/remotes/origin/$branch" 2>/dev/null
 rm -rf "$to" && mkdir "$to" && git archive "origin/$branch" | tar -x -C "$to"
 echo "$s"; cat "$to/summary.txt"

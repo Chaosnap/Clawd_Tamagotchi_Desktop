@@ -21,6 +21,8 @@ tools/ci.sh          # 等当前提交的检查跑完，把报告取到 .ci/（�
 tools/ci.sh build    # 等三个平台的包打好，把日志和窗口截图取到 .build/
 ```
 
+每份报告有几十兆，旧的会留在 `.git/` 里；占地方了就跑一次 `git gc --prune=now`。
+
 `.ci/summary.txt` 先看；`.ci/build.log` 是编译错误；`.ci/test.log` 是没过的测试；`.ci/shots/` 是游戏截图；`.ci/sheets/` 是素材总表；`.ci/music/` 是乐曲分析；`.ci/play.log` 是小克自己过日子的流水账。
 
 发正式版：改 `VERSION`（≥ 1.0.0），推送，`build` 成功后会自动创建 `v<VERSION>` 的 Release，说明写在 `tools/pack/release.md`。
