@@ -10,14 +10,11 @@ func (w *World) feastHint() string { return pick("Join in", "参加活动") }
 func (w *World) joinFeast(s *S)    {}
 
 func (w *World) music()                        {}
-func (w *World) autopilot()                    {}
 func (w *World) chat(s *S, f *Folk)            { s.Do("wave") }
-func (w *World) fish(s *S, x, y int)           { s.Do("cast") }
 func (w *World) rocket(x, y int, shape string) {}
 func (w *World) skyLantern(x, y int)           {}
 
 func nightStall(s *S, t *Thing)   { s.Do("shrug") }
-func stargazing(s *S, t *Thing)   { s.spend("stars", "telescope", 300, 60, nil) }
 func paintPicture(s *S, t *Thing) { s.spend("paint", "paint", 300, 60, nil) }
 func roundDoor(s *S, t *Thing)    { s.Do("think") }
 

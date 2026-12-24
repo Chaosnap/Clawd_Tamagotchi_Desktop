@@ -99,6 +99,7 @@ type World struct {
 	Clock   Clock
 	Seconds int   // played
 	Seen    int64 // minute of the calendar when it was saved
+	Stay    bool  // he waits where he is when nobody steers; otherwise he lives by himself
 
 	Food, Rest, Fun  int // 0..1000
 	Coins, XP, Level int

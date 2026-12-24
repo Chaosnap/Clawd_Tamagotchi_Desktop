@@ -205,7 +205,7 @@ func (p *play) wants(g *Game, w *World, on bool) (l [3]bool) {
 			p.wake[gBelt] = max(p.wake[gBelt], 40)
 		}
 	}
-	if w.auto || w.hideHud > 0 || g.tilt != nil {
+	if w.auto && p.peek == 0 || w.hideHud > 0 || g.tilt != nil {
 		return
 	}
 	for i := range l {

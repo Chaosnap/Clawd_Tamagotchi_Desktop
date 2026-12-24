@@ -34,7 +34,7 @@ type Settings struct {
 	Shake   bool // the picture may shake and flash
 	Scan    bool // lines like an old screen
 	Hints   bool
-	AutoMin int // after so many minutes he lives by himself; 0: never
+	AutoMin int // after so many minutes without the player he lives by himself; 0: never (only in pictures)
 	Mini    bool
 	Last    int  // slot that was played last
 	South   bool // the southern half of the world: seasons turned round
@@ -103,6 +103,7 @@ func New(files Store, snd Speaker, now time.Time) *Game {
 	g.Set = Settings{Size: 2, Music: 6, Sfx: 7, Shake: true, Hints: true, AutoMin: 2, Names: true}
 	if b := files.Read("settings.json"); b != nil {
 		_ = json.Unmarshal(b, &g.Set)
+		g.Set.AutoMin = max(1, g.Set.AutoMin)
 	}
 	g.ui = UI{g: g, c: g.C, focus: map[string]string{}}
 	SetEnglish(g.Set.English)

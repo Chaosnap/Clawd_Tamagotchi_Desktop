@@ -4,6 +4,7 @@ import "github.com/Chaosnap/Clawd_Tamagotchi_Desktop/internal/px"
 
 // The words that sometimes float over his head while he works, after a turning star: what he is up to.
 var verbs = map[string]Tx{
+	"build": T("Building", "搭东西中"), "sing": T("Humming", "哼歌中"), "phone": T("On the phone", "打电话中"),
 	"read": T("Reading", "看书中"), "code": T("Vibing", "写代码中"), "debug": T("Debugging", "捉虫中"), "bake": T("Baking", "烘焙中"), "cook": T("Cooking", "做饭中"), "eat": T("Munching", "吃饭中"), "drink": T("Sipping", "喝茶中"), "sleep": T("Dreaming", "做梦中"), "nap": T("Napping", "打盹中"),
 	"fish": T("Fishing", "垂钓中"), "paint": T("Painting", "画画中"), "piano": T("Composing", "弹琴中"), "guitar": T("Strumming", "弹吉他中"), "drums": T("Drumming", "打鼓中"), "dance": T("Grooving", "跳舞中"), "bath": T("Soaking", "泡澡中"), "sit": T("Vibing", "放空中"), "sun": T("Basking", "晒太阳中"), "stars": T("Stargazing", "看星星中"),
 	"fire": T("Toasting", "烤火中"), "water": T("Watering", "浇水中"), "farm": T("Farming", "种地中"), "craft": T("Tinkering", "做手工中"), "wash": T("Scrubbing", "洗洗中"), "sweep": T("Sweeping", "扫地中"), "tv": T("Watching", "看电视中"), "game": T("Gaming", "打游戏中"), "write": T("Scribbling", "写日记中"), "think": T("Pondering", "思考中"),

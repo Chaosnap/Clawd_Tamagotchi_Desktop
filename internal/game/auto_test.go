@@ -1,0 +1,143 @@
+package game
+
+import (
+	"io"
+	"testing"
+	"time"
+)
+
+// Whatever comes into his mind he can do, and it comes to an end.
+func TestIdeas(t *testing.T) {
+	fits := []struct {
+		s   Season
+		min int
+		q   Weather
+	}{{0, 600, Sunny}, {1, 1290, Sunny}, {2, 1000, Rain}, {3, 780, Snow}, {2, 900, Windy}, {1, 1130, Sunny}, {1, 700, Storm}}
+	left := map[string]*idea{}
+	for _, q := range ideas {
+		if left[q.Key] != nil {
+			t.Errorf("two ideas are called %s", q.Key)
+		}
+		left[q.Key] = q
+	}
+	for i, f := range fits {
+		g := New(memStore{}, noSpeaker{}, time.Date(2026, 4, 12, 10, 0, 0, 0, time.UTC))
+		w := stageWorld(g, f.s, 3, f.min, f.q)
+		for id, k := range w.Friends {
+			k.Met = id != "null"
+		}
+		for _, k := range []string{"guitar", "kite", "skateboard", "bubblewand"} {
+			w.Tools[k] = 1
+		}
+		w.Wear = LookOf("farmer").Outfit
+		for k, c := range []string{"radish", "carrot", "potato"} {
+			p := w.dig("land", fieldSizes[0][0]+k, fieldSizes[0][1])
+			p.Crop, p.Gene = c, [3]int{1, 1, 1}
+		}
+		w.newAnimal("chicken", 2)
+		w.newAnimal("sheep", 1)
+		w.add("hay", 5, 0)
+		g.Swap(&play{})
+		g.wait(5)
+		w.auto = true
+		start := w.Clock.Civ
+		for _, q := range ideas {
+			w.Clock.Civ, w.Food, w.Rest, w.Fun = start, 500, 500, 500
+			if left[q.Key] == nil || i < len(fits)-1 && q.Odds(w, w.moment()) <= 0 {
+				continue
+			}
+			delete(left, q.Key)
+			w.follow(q)
+			n := 0
+			for ; n < 60*600 && w.hero.script != nil; n++ {
+				g.idle(1)
+			}
+			if w.hero.script != nil {
+				x, y := w.hero.Px()
+				t.Errorf("%s does not come to an end; he is in %s at %d,%d and does %q", q.Key, w.here.ID, x, y, w.hero.set)
+				w.hero.stop()
+			}
+			if !w.auto {
+				t.Fatalf("%s: he does not live by himself any more", q.Key)
+			}
+			if w.hero.Unseen || w.hero.robe != nil || w.hero.quilt != 0 || w.hero.Z != 0 || w.hero.board {
+				t.Errorf("%s leaves something behind", q.Key)
+				w.hero.Unseen, w.hero.robe, w.hero.quilt, w.hero.Z, w.hero.board = false, nil, 0, 0, false
+			}
+			for _, k := range w.folk {
+				if k.talking {
+					t.Errorf("%s: %s goes on talking", q.Key, k.def.ID)
+					k.talking = false
+				}
+			}
+		}
+		w.leave()
+	}
+}
+
+// A day by himself: he does many things, sees places and looks after himself.
+func TestAlone(t *testing.T) {
+	for _, f := range []struct {
+		s Season
+		q Weather
+	}{{0, Sunny}, {3, Snow}} {
+		l := Watch(io.Discard, f.s, 360, f.q, 24*60)
+		if len(l.Ideas) < 14 || len(l.Places) < 5 || l.Low[0] < 100 || l.Low[1] < 40 || l.Low[2] < 100 || l.Longest > 700 || l.Idle > 400 {
+			t.Errorf("season %d: %+v", f.s, l)
+		}
+	}
+}
+
+// The switch: on for every world that does not say otherwise, also for old ones; any key takes the reins; it is saved.
+func TestSwitch(t *testing.T) {
+	files := memStore{}
+	now := time.Date(2026, 4, 12, 10, 0, 0, 0, time.UTC)
+	g := New(files, noSpeaker{}, now)
+	w := newWorld("小克", [2]int{}, true, 11)
+	g.enter(w, 1)
+	g.Swap(&play{})
+	g.idle(230)
+	if w.auto {
+		t.Error("he does not wait for the player at all")
+	}
+	g.idle(60)
+	if !w.auto {
+		t.Fatal("he does not begin to live by himself")
+	}
+	g.press(KPeek)
+	if !w.auto {
+		t.Error("a look at his needs disturbs him")
+	}
+	g.press(KA)
+	if w.auto || w.hero.busy() {
+		t.Error("the first key does more than taking the reins")
+	}
+	g.press(KMenu)
+	if len(g.stack) != 2 {
+		t.Error("the menu does not open")
+	}
+	g.press(KMenu)
+	g.idle(3500)
+	if w.auto {
+		t.Error("he takes the reins again too early")
+	}
+	g.idle(4000)
+	if !w.auto {
+		t.Error("he does not go on by himself")
+	}
+	g.press(KMenu)
+	if w.auto || len(g.stack) != 1 {
+		t.Error("the key for the menu does more than taking the reins")
+	}
+	w.Stay = true
+	g.idle(9000)
+	if w.auto {
+		t.Error("he does not stay although he should")
+	}
+	w.save(g, 1)
+	w.leave()
+	g = New(files, noSpeaker{}, now)
+	if w = readWorld(g, 1); w == nil || !w.Stay {
+		t.Error("the switch is not saved")
+	}
+}

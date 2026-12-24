@@ -75,7 +75,8 @@ func (i *Input) tick(old *Input) {
 			i.rep[k] = 0
 		}
 	}
-	if i.Held != 0 || i.Hit != 0 || i.MHeld != 0 || i.MHit != 0 || i.Wheel != 0 || i.Text != "" {
+	const looks = 1<<KPeek | 1<<KMute // whoever only looks does not steer
+	if (i.Held|i.Hit)&^looks != 0 || i.MHeld != 0 || i.MHit != 0 || i.Wheel != 0 || i.Text != "" {
 		i.any = 0
 	}
 }

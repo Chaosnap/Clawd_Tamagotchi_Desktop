@@ -405,6 +405,7 @@ type form struct {
 	name       string
 	month, day int // of the player's birthday; month 0: not told
 	own        bool
+	stay       bool // he waits when nobody steers
 	skin, look int
 	stamp      int // ticks since it was stamped
 }
@@ -420,7 +421,7 @@ func (f *form) wear() Outfit {
 
 func (t *title) register(g *Game, on bool) {
 	c, u, f := g.C, &g.ui, &t.form
-	x, y, wd, ht := 92, 30, 456, 292
+	x, y, wd, ht := 92, 14, 456, 332
 	slide := max(0, 12-t.m)
 	y += slide * slide * 2
 	// the paper
@@ -445,14 +446,14 @@ func (t *title) register(g *Game, on bool) {
 	}
 	// the questions
 	fx, fw := x+180, wd-204
-	g.dim(fx, y+72, pick("What is he called?", "它叫什么名字？"))
-	u.Field("name", fx, y+90, fw, &f.name, 12)
-	g.dim(fx, y+122, pick("When is your birthday? He would like to know.", "你的生日是哪天？它想知道。"))
+	g.dim(fx, y+56, pick("What is he called?", "它叫什么名字？"))
+	u.Field("name", fx, y+74, fw, &f.name, 12)
+	g.dim(fx, y+104, pick("When is your birthday? He would like to know.", "你的生日是哪天？它想知道。"))
 	m := []string{pick("not telling", "先不说")}
 	for i := range 12 {
 		m = append(m, pick(months[i], num(i+1)+" 月"))
 	}
-	u.Choice("month", fx, y+140, fw, pick("Month", "月份"), &f.month, m)
+	u.Choice("month", fx, y+122, fw, pick("Month", "月份"), &f.month, m)
 	if f.month > 0 {
 		n := [12]int{31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31}[f.month-1]
 		var d []string
@@ -460,16 +461,22 @@ func (t *title) register(g *Game, on bool) {
 			d = append(d, num(i+1)+pick("", " 日"))
 		}
 		k := clamp(f.day, 1, n) - 1
-		u.Choice("day", fx, y+162, fw, pick("Day", "日子"), &k, d)
+		u.Choice("day", fx, y+144, fw, pick("Day", "日子"), &k, d)
 		f.day = k + 1
 	}
-	g.dim(fx, y+192, pick("How does time go by?", "时间怎么走？"))
+	g.dim(fx, y+174, pick("How does time go by?", "时间怎么走？"))
 	k := b2i(f.own)
-	if u.Choice("clock", fx, y+210, fw, pick("Time", "时间"), &k, []string{pick("like here", "和现实同步"), pick("his own", "小克的时间")}) {
+	if u.Choice("clock", fx, y+192, fw, pick("Time", "时间"), &k, []string{pick("like here", "和现实同步"), pick("his own", "小克的时间")}) {
 		f.own = k == 1
 	}
-	g.para(fx, y+232, fw, [2]Tx{T("Your clock, your seasons, your festivals.", "跟着你的钟表、季节和节日走。"), T("A day is 24 minutes, a season is a week.", "一天 24 分钟，一季七天。")}[k].String(), cDim)
-	if u.Button("stamp", x+wd-134, y+ht-46, 112, 26, pick("Stamp it", "盖章入住")) {
+	px.Text10.Text(c, fx+6, y+214, [2]Tx{T("Your clock, your seasons, your festivals.", "跟着你的钟表、季节和节日走。"), T("A day is 24 minutes, a season is a week.", "一天 24 分钟，一季七天。")}[k].String(), cDim, -1)
+	g.dim(fx, y+236, pick("And when nobody steers?", "没人操作的时候呢？"))
+	on := !f.stay
+	if u.Toggle("alone", fx, y+254, fw, pick("He lives by himself", "它自己过日子"), &on) {
+		f.stay = !on
+	}
+	px.Text10.Text(c, fx+6, y+276, [2]Tx{T("He is up to something. Any key takes over.", "自己吃饭、出门、串门，你一操作就换你来。"), T("He stays where he is and waits for you.", "待在原地，等你回来。")}[b2i(f.stay)].String(), cDim, -1)
+	if u.Button("stamp", x+wd-136, y+ht-42, 112, 26, pick("Stamp it", "盖章入住")) {
 		free := 0
 		for i := Slots; i >= 1; i-- {
 			if g.heads(false)[i] == nil {
@@ -484,7 +491,7 @@ func (t *title) register(g *Game, on bool) {
 			g.Sound("axe")
 		}
 	}
-	if u.Button("shut", x+24, y+ht-40, 60, 20, pick("Back", "返回")) {
+	if u.Button("shut", x+24, y+ht-42, 72, 26, pick("Back", "返回")) {
 		t.turn(g, "")
 	}
 	u.end()
@@ -536,6 +543,7 @@ func (t *title) begin(g *Game) {
 		b = [2]int{}
 	}
 	w := newWorld(name, b, f.own, int(civil(g.In.Now)*7919+int64(g.T))&0x7FFFFFF)
+	w.Stay = f.stay
 	t.w.leave()
 	g.toasts = nil
 	w.Wear, w.Look = f.wear(), firstLooks[f.look]

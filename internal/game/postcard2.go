@@ -37,6 +37,15 @@ func (g *Game) ticks(n int, in func() *Input) {
 // wait lets n ticks go by without any key.
 func (g *Game) wait(n int) { g.ticks(n, func() *Input { return &Input{MX: -1, MY: -1} }) }
 
+// idle lets n ticks go by without any key and without a picture.
+func (g *Game) idle(n int) {
+	for range n {
+		g.skip = true
+		g.Tick(&Input{Now: g.In.Now, MX: -1, MY: -1})
+	}
+	g.skip = false
+}
+
 // hold lets n ticks go by with keys held down.
 func (g *Game) hold(n int, keys ...Btn) {
 	bits := uint32(0)

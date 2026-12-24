@@ -10,7 +10,7 @@ import (
 
 var setTabs = []Tx{T("Picture", "画面"), T("Sound", "声音"), T("Game", "玩法"), T("Keys", "按键")}
 
-var autoMinutes = []int{0, 1, 2, 5, 10, 30}
+var autoMinutes = []int{1, 2, 5, 10, 30}
 
 func (p *computer) settings(g *Game, w *World, x, y, wd, ht int) {
 	t := p.tab["set"]
@@ -98,16 +98,6 @@ func (g *Game) settingsPage(tab *int, w *World, x, y, wd, ht int) {
 		two("lang", "语言 / Language", &s.English, "中文", "English")
 		u.Toggle("hints", x, row(), cw, pick("Hints for keys", "按键提示"), &s.Hints)
 		u.Toggle("names", x, row(), cw, pick("Names over heads", "头上显示名字"), &s.Names)
-		k := 0
-		for i, m := range autoMinutes {
-			if m <= s.AutoMin {
-				k = i
-			}
-		}
-		if u.Choice("auto", x, row(), cw, pick("Lives alone after", "多久没人管就自理"), &k, []string{pick("never", "从不"), pick("1 minute", "1 分钟"), pick("2 minutes", "2 分钟"), pick("5 minutes", "5 分钟"), pick("10 minutes", "10 分钟"), pick("30 minutes", "30 分钟")}) {
-			s.AutoMin = autoMinutes[k]
-		}
-		hint("auto", T("If you do not touch anything for so long, he goes on living by himself. Any key takes the reins again.", "这么久没人操作，他就自己过日子。按任意键随时接手。"))
 		u.Toggle("south", x, row(), cw, pick("Southern half of the world", "我在南半球"), &s.South)
 		hint("south", T("Turns the seasons round.", "季节会反过来。"))
 		if w != nil && w.g == g {
@@ -117,6 +107,27 @@ func (g *Game) settingsPage(tab *int, w *World, x, y, wd, ht int) {
 			if own != w.Clock.Own {
 				g.Ask(pick("Change how time goes by? Plants and animals keep their age, dates in the diary shift.", "要换一种时间走法吗？作物和动物的年龄不变，日记里的日期会跟着挪。"), pick("Change it", "换"), false, func() { w.reclock(own) })
 			}
+			on := !w.Stay
+			if u.Toggle("alone", x, row(), cw, w.Name+pick(" lives by himself", "自己过日子"), &on) {
+				w.Stay, w.idle = !on, 0
+			}
+			hint("alone", [2]Tx{T("Nobody steers? Then he eats, goes out, visits people, and things happen to him. Any key or click, and he is yours again.", "没人操作的时候，他自己吃饭、出门、串门，还会遇到各种小事。按任意键或点一下鼠标，就换你来。"), T("He stays where he is and waits until you come back.", "没人操作的时候，他就待在原地等你回来。")}[b2i(w.Stay)])
+		}
+		if w == nil || w.g != g || !w.Stay {
+			k := 0
+			for i, m := range autoMinutes {
+				if m <= s.AutoMin {
+					k = i
+				}
+			}
+			name := pick("He lives by himself after", "多久没人操作就自己过日子")
+			if w != nil && w.g == g {
+				name = pick("   when nobody steers for", "　没人操作多久以后开始")
+			}
+			if u.Choice("auto", x, row(), cw, name, &k, []string{pick("1 minute", "1 分钟"), pick("2 minutes", "2 分钟"), pick("5 minutes", "5 分钟"), pick("10 minutes", "10 分钟"), pick("30 minutes", "30 分钟")}) {
+				s.AutoMin = autoMinutes[k]
+			}
+			hint("auto", T("When you open a world he is up to something at once. After you have steered he waits this long before he goes on by himself.", "打开存档时他马上就有自己的事做。你操作过以后，停手这么久他才接着自己过。"))
 		}
 	case 3:
 		k := []struct{ key, do string }{

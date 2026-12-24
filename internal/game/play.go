@@ -26,7 +26,7 @@ func (p *play) Run(g *Game, on bool) {
 		return
 	}
 	p.t++
-	busy := false
+	busy, auto := false, w.auto
 	if on {
 		in := *g.In
 		if p.over(g, &in) {
@@ -68,8 +68,7 @@ func (p *play) Run(g *Game, on bool) {
 	in := g.In
 	switch {
 	case in.Press(KMenu) || in.Press(KB) && !w.hero.busy():
-		if w.auto {
-			w.takeOver()
+		if auto { // this key has only taken the reins
 			break
 		}
 		g.Push(newComputer(g, ""))
@@ -256,18 +255,18 @@ func weatherIcon(c *px.Canvas, x, y int, q Weather, min, t int) {
 	}
 }
 
-// quiet is all that can be seen while he lives by himself.
+// quiet is all that can be seen while he lives by himself: the hour, and now and then how to steer again.
 func (p *play) quiet(g *Game, w *World) {
-	if w.hideHud > 0 {
+	if w.hideHud > 0 || p.in[gCard] > 0 || g.tilt != nil {
 		return
 	}
-	s := clockText(w.Clock.Min())
-	c := g.C
-	if g.Set.Hud != hudNone {
+	c, none := g.C, g.Set.Hud == hudNone
+	if !none {
+		s := clockText(w.Clock.Min())
 		px.Text12.Outlined(c, W-10-px.Text12.Width(s), 7, s, px.Wood[8], px.Ink[1])
 	}
-	if (g.T/60)%30 < 5 {
-		s = pick("He lives by himself · any key to steer", "他在自己过日子 · 按任意键接手")
+	if t := w.autoT; t < 8*60 || !none && t%(120*60) < 5*60 {
+		s := pick(w.Name+" lives by himself · any key to steer", w.Name+"在自己过日子 · 按任意键接手")
 		px.Text10.Outlined(c, W-10-px.Text10.Width(s), 23, s, px.Wood[7], px.Ink[1])
 	}
 }

@@ -39,8 +39,10 @@ type live struct {
 	thunder    int   // ticks until it can be heard
 	specks     int
 	painted    int
-	idle       int // ticks without steering
-	auto       bool
+	idle       int  // ticks without steering
+	auto       bool // he lives by himself at the moment
+	autoT      int  // ticks since he began to
+	mind       mind
 	plotAt     map[plotKey]*Plot
 	mini       *px.Canvas
 	miniKey    int
@@ -196,6 +198,7 @@ func (g *Game) enter(w *World, slot int) {
 	w.makePets()
 	w.setDay()
 	w.colours()
+	w.idle = max(0, g.Set.AutoMin*3600-4*60) // whoever only wants to look does not have to wait
 }
 
 // stow writes the live things back into the fields that are saved.

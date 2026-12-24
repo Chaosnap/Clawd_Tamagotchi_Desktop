@@ -350,6 +350,7 @@ func goToBed(s *S, t *Thing) {
 	defer w.wearing("pajama")()
 	defer w.seat(s, t)()
 	h := w.hero
+	wake := w.rnd.In(200, 420) // alone he gets up once in the night: a snack, the stars, a look at the fridge
 	h.quilt = 5
 	if len(t.S.Seat) == 2 && t.S.Seat[1] > -8 { // no blanket on a mat
 		h.quilt = 2
@@ -372,7 +373,7 @@ func goToBed(s *S, t *Thing) {
 		}
 		min := w.Clock.Min()
 		up := min >= 360 && min < 1200
-		if w.Rest >= 1000 && (up || !w.steered() && !night) || !w.steered() && up && w.Rest > 700 {
+		if w.Rest >= 1000 && (up || !w.steered() && (!night || i > wake)) || !w.steered() && up && w.Rest > 700 {
 			break
 		}
 	}
@@ -1559,7 +1560,28 @@ func (w *World) atWater(s *S, x, y int) {
 		return
 	}
 	s.FaceTo(x, y)
+	if q := w.sightOf(x, y); q != "" {
+		w.visit(q)
+		s.Wait(2)
+		return
+	}
 	w.fish(s, x, y)
+}
+
+// sightOf names the sight that belongs to a point in the water, where he stands at one of the piers or at the hot spring.
+func (w *World) sightOf(x, y int) string {
+	if w.here != w.land {
+		return ""
+	}
+	for _, q := range [3]struct {
+		place string
+		r     int
+	}{{"spring", 110}, {"lake", 70}, {"seaside", 90}} {
+		if at := w.land.Spots[gate[q.place]]; dist(x-at[0], y-at[1]) < q.r {
+			return q.place
+		}
+	}
+	return ""
 }
 
 // soak: he sits in the hot spring with a towel on his head.
@@ -1858,6 +1880,10 @@ func (w *World) nudge() {
 	case w.unread() > 0 && w.rnd.P(50):
 		w.thinks(T("There is mail in the box, I think. The sparrow looked pleased.", "信箱里好像有信，那只麻雀看起来很得意。"))
 	default:
-		w.thinks(w.said("still", []Tx{T("Still here? Me too.", "还在呀？我也在。"), T("I like it when nothing is urgent.", "没有急事的时候真好。"), T("Take your time. I brought some.", "慢慢来，时间我带着呢。"), T("If you do not steer I will walk about on my own. I know the way.", "你不带我走，我就自己走走。路我认识。")}))
+		last := T("If you do not steer I will walk about on my own. I know the way.", "你不带我走，我就自己走走。路我认识。")
+		if w.Stay {
+			last = T("I will stay right here. Moss says that is an adventure, too.", "我就待在这儿。小苔说这也算一种冒险。")
+		}
+		w.thinks(w.said("still", []Tx{T("Still here? Me too.", "还在呀？我也在。"), T("I like it when nothing is urgent.", "没有急事的时候真好。"), T("Take your time. I brought some.", "慢慢来，时间我带着呢。"), last}))
 	}
 }

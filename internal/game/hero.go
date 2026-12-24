@@ -268,15 +268,23 @@ const reach = 15
 func (w *World) control(in *Input) {
 	h := w.hero
 	if in.any == 0 {
+		w.idle = 0
 		if w.auto {
 			w.takeOver()
+			if dx, dy := in.Dir(); dx == 0 && dy == 0 && in.MHit == 0 { // the first key only takes the reins
+				return
+			}
 		}
-		w.idle = 0
 	} else {
 		w.idle++
-		if m := w.g.Set.AutoMin; m > 0 && w.idle > m*3600 && !w.auto && !h.busy() && w.talk == nil {
-			w.auto = true
+		if m := w.g.Set.AutoMin; !w.Stay && m > 0 && w.idle > m*3600 && !w.auto && !h.busy() && !h.lifted && w.talk == nil {
+			w.auto, w.autoT = true, 0
+			w.near = nil
 		}
+	}
+	if w.auto {
+		w.autoT++
+		return
 	}
 	if w.talk != nil || h.lifted {
 		return
@@ -665,11 +673,11 @@ func (w *World) findTarget() *target {
 			wy += (fy - hy + 2) / 2
 		}
 		if wet(w.here.G.At(wx/T8, wy/T8)) {
-			return &target{water: true, x: wx, y: wy, hint: w.waterHint(), x0: wx, y0: wy - 4}
+			return &target{water: true, x: wx, y: wy, hint: w.waterHint(wx, wy), x0: wx, y0: wy - 4}
 		}
 	}
 	if best == nil && w.spotWater(hx) {
-		return &target{water: true, x: hx, y: w.here.Spot.Line + w.here.Spot.Deep + 6, hint: w.waterHint(), x0: hx, y0: hy + 14}
+		return &target{water: true, x: hx, y: w.here.Spot.Line + w.here.Spot.Deep + 6, hint: w.waterHint(hx, hy), x0: hx, y0: hy + 14}
 	}
 	return best
 }
@@ -881,9 +889,12 @@ func (w *World) spotWater(x int) bool {
 	return false
 }
 
-func (w *World) waterHint() string {
+func (w *World) waterHint(x, y int) string {
 	if q := w.here.Spot; q != nil && q.Kind == "spring" {
 		return pick("Get into the hot water", "泡温泉")
+	}
+	if w.sightOf(x, y) == "spring" {
+		return pick("To the hot spring", "去泡温泉")
 	}
 	return pick("Fish", "钓鱼")
 }

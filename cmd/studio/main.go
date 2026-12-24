@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/Chaosnap/Clawd_Tamagotchi_Desktop/internal/game"
 	"github.com/Chaosnap/Clawd_Tamagotchi_Desktop/internal/px"
 )
 
@@ -43,5 +44,17 @@ func save(dir, name string, c *px.Canvas, n int) {
 	}
 }
 
-func play()        {}
+// play lets him live by himself and writes down what he does.
+func play() {
+	for _, q := range []struct {
+		name string
+		s    game.Season
+		min  int
+		w    game.Weather
+	}{{"spring, sunny, his own time", 0, 360, game.Sunny}, {"autumn, rain", 2, 360, game.Rain}, {"winter, snow, from the evening on", 3, 1200, game.Snow}} {
+		fmt.Println("==", q.name)
+		game.Watch(os.Stdout, q.s, q.min, q.w, 24*60)
+	}
+}
+
 func music(string) {}

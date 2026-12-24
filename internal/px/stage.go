@@ -277,6 +277,7 @@ func (s *Stage) SunShadow(k Caster, skew, flat int) {
 	ay, lift := p.AY*s.Zoom>>4, k.Lift*s.Zoom>>4
 	fl := max(abs(flat), 1)
 	s.shady = true
+	end := 2 * min(s.Until, s.C.H)
 	for j := -2; j <= 2*ay*fl>>8; j++ {
 		up := max(0, j) * 128 / fl
 		sy := (ay - 1 - up) * 16 / s.Zoom
@@ -284,7 +285,7 @@ func (s *Stage) SunShadow(k Caster, skew, flat int) {
 		if flat < 0 {
 			y = 2*k.Y + j + 2*lift*fl>>8
 		}
-		if ay-1-up < 0 || sy >= p.H || y < 0 || y >= 2*s.Until {
+		if ay-1-up < 0 || sy >= p.H || y < 0 || y >= end {
 			continue
 		}
 		row := p.P[sy*p.Stride : sy*p.Stride+p.W]
