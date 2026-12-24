@@ -57,8 +57,11 @@ type View struct {
 	sunlit  int                                  // how much sun there is, 0..256
 	hung    func(id string, w, h int) *px.Canvas // gives the pictures in frames
 	place   *Place
-	found   int    // which pieces of the round door he has, a bit for each
-	gauge   [4]int // what the gauges in the die show
+	found   int      // which pieces of the round door he has, a bit for each
+	gauge   [4]int   // what the gauges in the die show
+	hats    []string // what the neighbours wear today
+	led     string   // what the boards of lights say
+	minute  int
 }
 
 type drawn struct {

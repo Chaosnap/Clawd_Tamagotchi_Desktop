@@ -9,7 +9,7 @@ import (
 
 // albums are the pictures in parts that can be taken side by side.
 var albums = map[string]func() []game.Postcard{
-	"places": game.Postcards, "menus": game.MenuCards, "work": game.WorkCards, "shops": game.ShopCards, "moves": game.MoveCards, "lens": game.LensCards, "alone": game.AloneCards, "water": game.WaterCards, "doors": game.DoorCards, "folk": game.FolkCards, "story": game.StoryCards, "chance": game.ChanceCards,
+	"places": game.Postcards, "menus": game.MenuCards, "work": game.WorkCards, "shops": game.ShopCards, "moves": game.MoveCards, "lens": game.LensCards, "alone": game.AloneCards, "water": game.WaterCards, "doors": game.DoorCards, "folk": game.FolkCards, "story": game.StoryCards, "chance": game.ChanceCards, "feasts": game.FeastCards,
 	"land": func() []game.Postcard { return []game.Postcard{{Name: "land", Pic: game.LandPicture(4)}} },
 }
 

@@ -49,7 +49,8 @@ func (w *World) mailDawn(first bool) {
 			w.post(f.ID, T("It is my birthday today. I am telling you by letter so that it does not look like a hint. "+f.Name.En, "今天是我生日。写信告诉你，这样看起来就不像暗示了。——"+f.Name.Zh), "", 0)
 		}
 	}
-	if w.birthdayToday() && w.Flags["birthday"] != d.Y {
+	if w.birthdayToday() && w.Flags["cards"] != d.Y {
+		w.Flags["cards"] = d.Y
 		w.birthdayMail()
 		return
 	}

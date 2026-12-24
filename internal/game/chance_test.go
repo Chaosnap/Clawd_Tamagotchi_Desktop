@@ -55,6 +55,7 @@ func TestChances(t *testing.T) {
 			}
 			w.auto = alone
 			w.happens(q)
+			w.chanceT = 1 << 30 // and nothing else after it
 			n := 0
 			for ; n < 60*620 && w.event != ""; n++ {
 				g.idle(1)

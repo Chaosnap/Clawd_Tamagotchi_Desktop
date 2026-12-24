@@ -629,6 +629,7 @@ func (w *World) rebuildHome() {
 	for _, q := range w.pets {
 		move(&q.Actor)
 	}
+	w.partyRoom()
 }
 
 // furnishHouse puts a till into the house of whoever sells something.

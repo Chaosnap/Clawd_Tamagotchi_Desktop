@@ -46,12 +46,12 @@ var ideas []*idea
 // ---- getting about
 
 // gate names the spot of the land from which a sight is seen.
-var gate = map[string]string{"lake": "pier", "seaside": "seapier", "peak": "lookout", "glade": "glade", "spring": "spring", "campfire": "camp"}
+var gate = map[string]string{"lake": "pier", "seaside": "seapier", "peak": "lookout", "glade": "glade", "spring": "spring", "campfire": "camp", "fair": "stage"}
 
 // quarters says which part of the valley a spot or a place belongs to.
 var quarters = map[string]string{
 	"home": "home", "garden": "home", "farm": "farm", "pasture": "farm", "greenhouse": "farm", "barn": "farm", "coop": "farm", "seedhouse": "farm",
-	"plaza": "plaza", "stall": "plaza", "stage": "plaza", "shop": "plaza", "post": "plaza", "tailor": "plaza", "teahouse": "plaza", "workshop": "plaza", "library": "plaza", "moss": "plaza",
+	"plaza": "plaza", "stall": "plaza", "stage": "plaza", "fair": "plaza", "shop": "plaza", "post": "plaza", "tailor": "plaza", "teahouse": "plaza", "workshop": "plaza", "library": "plaza", "moss": "plaza",
 	"pier": "lake", "lotus": "lake", "lake": "lake", "otto": "lake", "beach": "beach", "seapier": "beach", "seaside": "beach", "lighthouse": "beach",
 	"glade": "forest", "owl": "forest", "camp": "forest", "graves": "forest", "campfire": "forest", "herbs": "forest", "lookout": "mountain", "peak": "mountain", "spring": "mountain",
 	"windmill": "east", "station": "east", "orchard": "east", "arcade": "east",
@@ -616,13 +616,18 @@ func setIdeas() {
 			}
 		}, []Tx{T("The night stall is lit. My legs decided on their own.", "夜宵摊亮灯了，我的腿自己做了决定。")}},
 		{"feast", "", 200, func(w *World, m *moment) int {
-			if q := w.feast; q != nil && w.Clock.Min() >= q.From && w.Clock.Min() < q.To {
-				return 900
+			if w.feast != nil && w.feast.ID == "birthday" && w.Clock.Min() < 1140 && w.Clock.Min() > 300 { // he waits for the player as long as he can
+				return 0
 			}
-			return 0
+			return 900 * b2i(w.festiveNow())
 		}, func(s *S) {
 			w := s.W
-			if !s.stroll("stage", 44) {
+			if w.here.ID != "fair" && !s.stroll("stage", 30) {
+				return
+			}
+			if l := w.here.having("feast"); len(l) > 0 && w.Daily["revels"] < 3 {
+				w.day("revels")
+				s.use(l[0])
 				return
 			}
 			s.A.Dir = Front

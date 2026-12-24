@@ -84,12 +84,14 @@ type Folk struct {
 	greeted int
 	greets  int // when he last came for a photograph
 	hop     int
+	n       int  // his place in the list
+	staged  bool // plays a part at a feast
 }
 
 func (w *World) makeFolk() {
 	w.folk = nil
-	for _, d := range folkDefs {
-		f := &Folk{Actor: Actor{ID: d.ID, Speed: d.Speed, Wide: d.Wide, Dir: Left}, def: d, greeted: -1}
+	for i, d := range folkDefs {
+		f := &Folk{Actor: Actor{ID: d.ID, Speed: d.Speed, Wide: d.Wide, Dir: Left}, def: d, greeted: -1, n: i}
 		w.folk = append(w.folk, f)
 		w.run(&f.Actor, true, f.live)
 	}
@@ -106,16 +108,8 @@ func (w *World) folkOf(id string) *Folk {
 
 // now tells where the plan of the day wants somebody.
 func (f *Folk) now(w *World) stay {
-	if w.feast != nil && f.def.ID != "oracle" {
-		if m := w.Clock.Min(); m >= w.feast.From && m < w.feast.To {
-			i := 0
-			for k, d := range folkDefs {
-				if d == f.def {
-					i = k
-				}
-			}
-			return stay{0, "land", "stage", (i%5-2)*30 + 6, 40 + i/5*20, "feast"}
-		}
+	if f.def.ID != "oracle" && w.festiveNow() && w.partying == 0 {
+		return w.fairPlace(f.def.ID)
 	}
 	if g := w.Daily["guest:"+f.def.ID]; g > 0 && w.Clock.Min()+1 >= g && w.Clock.Min() < g+100 { // he was asked
 		k := 0
@@ -214,6 +208,8 @@ func (f *Folk) travel(s *S, st stay, x, y int) {
 			f.goTo(s, q[0], q[1])
 		} else if f.Place.House != nil {
 			f.goTo(s, 46, f.Place.House.Cells[0].Floorline()+14)
+		} else if f.Place.Spot != nil {
+			f.goTo(s, 6, fy)
 		}
 	}
 	if f.Place != p {
@@ -418,6 +414,7 @@ func (f *Folk) Draw(v *View) {
 	case f.t%190 < 7 && (d.ID == "hoot"):
 		k = 1
 	}
+	z += f.Z
 	if f.moved > 0 && d.Hops > 0 {
 		z += abs(px.Sin(f.t*5)) * d.Hops >> 14
 	} else if f.moved > 0 && !d.Flies && d.ID != "moss" && d.ID != "bolt" {
@@ -434,6 +431,9 @@ func (f *Folk) Draw(v *View) {
 	flip := f.Dir == Left
 	v.Blot(x, y-1, max(3, p.W/2-3-z/4), 1, 50)
 	v.Body(p, x, y-z, y, px.Opt{Flip: flip, Alpha: f.Ghostly, Lit: 112})
+	if n := len(v.hats); n > 0 && !f.rest {
+		v.hat(s, v.hats[f.n%n], x, y-z, px.Opt{Flip: flip, Alpha: f.Ghostly})
+	}
 	if f.Ghostly == 0 {
 		v.Shadow(p, x, y, z, 6, flip)
 	}

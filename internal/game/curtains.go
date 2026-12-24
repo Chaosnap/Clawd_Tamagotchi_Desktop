@@ -21,14 +21,15 @@ const (
 	turnZip           // a zip is opened
 	turnTea           // rings on a cup of tea
 	turnTunnel        // the round door
+	turnPull          // the camera steps back until twice as much is in the picture
 )
 
 // turns: the houses with a way of their own.
 var turns = map[string]int{"home": turnTilt, "greenhouse": turnTilt, "barn": turnTilt, "moss": turnTilt, "library": turnPage, "lighthouse": turnLift, "arcade": turnScreen, "workshop": turnPlan, "tailor": turnZip, "teahouse": turnTea}
 
 // how long each of them takes, and how it sounds.
-var passTicks = [...]int{30, 46, 46, 46, 56, 64, 60, 54, 92}
-var passSounds = [...]string{"door", "swish", "page", "step", "coin", "tick", "zip", "drip", "tunnel"}
+var passTicks = [...]int{30, 46, 46, 46, 56, 64, 60, 54, 92, 40}
+var passSounds = [...]string{"door", "swish", "page", "step", "coin", "tick", "zip", "drip", "tunnel", "swish"}
 
 // tilt leads from one picture to another.
 type tilt struct {
@@ -105,6 +106,31 @@ func (g *Game) drawTilt() {
 		g.rippled(q, out, e)
 	case turnTunnel:
 		g.tunnelled(q, out, t)
+	case turnPull:
+		pulled(q.old, q.now, out, e, q.back)
+	}
+}
+
+// pulled: the wide picture is the large one, twice as far away; it grows or shrinks between the two.
+func pulled(old, now, out []uint32, k int, back bool) {
+	near, wide := old, now
+	if back {
+		near, wide, k = now, old, 256-k
+	}
+	z := spread(256-k, 2) // how large the wide picture is: 2 .. 1
+	step := int(65536 / z)
+	mix := clamp((70-k)*4, 0, 256) // at the near end the true picture takes over
+	for y := range H {
+		v := clamp(((y-H/2)*step>>16)+H/2, 0, H-1) * W
+		u := (-W/2)*step + W/2<<16
+		for x := range W {
+			c := wide[v+clamp(u>>16, 0, W-1)]
+			u += step
+			if mix > 0 {
+				c = px.Mix(c, near[y*W+x], mix)
+			}
+			out[y*W+x] = c
+		}
 	}
 }
 

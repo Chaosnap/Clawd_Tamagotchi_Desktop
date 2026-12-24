@@ -25,7 +25,7 @@ if then_ build go build -gcflags='github.com/Chaosnap/...=-e' -o /tmp/studio ./c
   also vet go vet ./internal/... ./assets ./cmd/studio
   also test go test ./internal/...
   also sheets /tmp/studio sheets report/sheets
-  for a in land places menus work shops moves lens alone water doors folk story chance; do also "$a" /tmp/studio shots report/shots "$a"; done
+  for a in land places menus work shops moves lens alone water doors folk story chance feasts; do also "$a" /tmp/studio shots report/shots "$a"; done
   also play /tmp/studio play
   also music /tmp/studio music report/music
   wait

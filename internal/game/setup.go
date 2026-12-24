@@ -19,4 +19,6 @@ func init() {
 	setTales()
 	setStory()
 	setChances()
+	setFair()
+	setRevels()
 }

@@ -253,6 +253,7 @@ var spotPlans = []*spotPlan{
 	{"spring", T("Hot spring", "温泉"), "spring", 240, 132, 78, 26, "n_rock1 30 4; n_rock3 48 7; n_boulder 206 5; n_rock2 226 9; n_fern 18 16; y_lamp_red 58 3; y_lamp_red 202 3", 20, "spring"},
 	{"campfire", T("Campfire", "营地"), "camp", 240, 134, 84, 20, "y_tent 58 6; n_log 100 9; y_campfire 128 12; n_log 158 9; n_stump 184 7; n_fern 214 5; n_bush 24 5", 24, "camp"},
 	{"die", T("The die", "晶片"), "die", 316, 126, 76, 18, "u_roundopen 24 2; u_rack 66 3; u_gauge 98 4; u_gauge 112 4; y_bench 146 6; u_gauge 232 4; u_gauge 246 4; u_rack 278 3", 38, "glade"},
+	{"fair", T("Plaza", "广场"), "fair", 360, 176, 128, 25, "", 40, "stage"},
 }
 
 func (w *World) buildSpot(r *spotPlan) *Place {
@@ -267,6 +268,9 @@ func (w *World) buildSpot(r *spotPlan) *Place {
 	}
 	for _, s := range strings.Split(r.Things, ";") {
 		f := strings.Fields(s)
+		if len(f) < 3 {
+			continue
+		}
 		x, _ := strconv.Atoi(f[1])
 		y, _ := strconv.Atoi(f[2])
 		t := &Thing{S: px.Get(f[0]), X: x, Y: r.Line + y, Phase: x & 255}
@@ -294,6 +298,9 @@ func (w *World) buildSpot(r *spotPlan) *Place {
 	}
 	p.Spots["in"] = [2]int{r.In, r.Line + r.Deep*2/3}
 	p.Spots["back"] = w.land.Spots[r.Back]
+	if r.Kind == "fair" {
+		p.Spots["folk"] = [2]int{0, r.Line}
+	}
 	if r.Kind == "die" {
 		p.Spots["folk"] = [2]int{190, r.Line + 9}
 	}

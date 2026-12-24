@@ -48,6 +48,16 @@ type live struct {
 	mini       *px.Canvas
 	miniKey    int
 	feast      *Feast
+	festal     *Feast        // the one for which the plaza is decorated, today or in some days
+	board      func(g *Game) // what a game at a feast paints over the world
+	bot        int           // the key that he touches in it when he plays by himself, from 1 on
+	cue        string        // the tune that a scene asks for
+	led        string        // what is written on the boards at the plaza
+	partying   int           // they have come to his house for the birthday
+	tiles      [4][4]int     // places on the screen that stand for the four arrows in a play
+	afar       bool          // the camera has stepped back from a sight
+	toGo       int           // the last ten seconds of the year
+	toGoT      int
 	feastDay   int
 	since      int // ticks since the last autosave
 	near       *target
@@ -260,7 +270,9 @@ func (w *World) setDay() {
 		return
 	}
 	w.feastDay = d
-	w.feast = w.feastOf(w.Clock.Today())
+	if w.feast = w.feastOf(w.Clock.Today()); w.feast == nil && w.birthdayToday() { // it is made up for in the week after
+		w.feast = feastByID("birthday")
+	}
 	w.decorate()
 }
 
@@ -339,9 +351,13 @@ func (w *World) tick() {
 	if w.quake > 0 {
 		w.quake--
 	}
+	if w.board != nil {
+		w.hideHud = max(w.hideHud, 2)
+	}
 	if w.hideHud > 0 {
 		w.hideHud--
 	}
+	w.tickFeast()
 	for _, t := range w.here.Things {
 		if t.Shake > 0 {
 			t.Shake--
@@ -495,7 +511,7 @@ func (w *World) goTo(place string, x, y, dir int) {
 	if p == nil {
 		return
 	}
-	h := w.hero
+	h, from := w.hero, w.here
 	h.put(p, x, y)
 	h.Dir = dir
 	w.here = p
@@ -504,8 +520,10 @@ func (w *World) goTo(place string, x, y, dir int) {
 		w.camY = y - 28
 	}
 	w.bits, w.dust, w.fires, w.prints, w.rockets = nil, nil, nil, nil, nil
-	w.near = nil
+	w.near, w.afar = nil, false
 	w.seedBits()
+	w.assemble()
+	w.comesHome(from)
 }
 
 func clampL(v, a, b int64) int64 { return max(a, min(b, v)) }

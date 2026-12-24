@@ -16,9 +16,12 @@ type rocket struct {
 // rocket sends one up. shape: "" a ball, or ring, heart, star, crab, willow, palm, smile, or "text:…" for letters.
 func (w *World) rocket(x, y int, shape string) {
 	r := w.rnd
-	vz, wide := r.In(380, 420), 180 // seen from above it must not leave the picture
+	vz, wide := r.In(340, 372), 250 // seen from above it must not leave the picture
 	if w.here.Side() != nil {
 		vz, wide = r.In(370, 430), 132
+		if w.afar {
+			vz, wide = r.In(470, 540), 230
+		}
 	}
 	w.rockets = append(w.rockets, rocket{x << 8, y << 8, 8 << 8, vz, wide, shape, r.N(1 << 20)})
 	w.g.Sound("rocket")

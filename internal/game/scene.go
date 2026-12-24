@@ -79,6 +79,12 @@ func (w *World) paint(c *px.Canvas) {
 func (w *World) aim() {
 	v := w.g.view
 	v.Zoom, v.day, v.hung, v.place = Wide, w.Clock.Day(), w.hung, w.here
+	v.hats, v.led, v.minute = nil, w.led, w.Clock.Min()
+	if w.feast != nil {
+		v.hats = fineries[w.feast.ID].Hats
+	} else if w.partying > 0 {
+		v.hats = fineries["birthday"].Hats
+	}
 	v.found = 0
 	for i, f := range fragPieces {
 		v.found |= b2i(w.Flags["frag:"+f.ID] != 0) << i
@@ -87,6 +93,9 @@ func (w *World) aim() {
 	v.gauge = [4]int{n[0] * 20, n[1] * 2, n[2] * 20, n[3] * 1000 / 1440}
 	if w.here.Side() != nil {
 		v.Zoom = Near
+		if w.afar {
+			v.Zoom = Wide
+		}
 	}
 	if h := w.here.House; h != nil && w.here.ID == "home" {
 		for _, c := range h.Cells {

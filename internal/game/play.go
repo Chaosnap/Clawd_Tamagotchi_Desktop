@@ -57,7 +57,13 @@ func (p *play) Run(g *Game, on bool) {
 	}
 	w.overlay(g, busy)
 	p.instruments(g, w, on)
-	if w.auto {
+	if w.board != nil && w.talk == nil && g.tilt == nil {
+		w.board(g)
+	}
+	if w.toGo > 0 && g.tilt == nil {
+		g.countdown(w)
+	}
+	if w.auto && w.board == nil {
 		p.quiet(g, w)
 	}
 	if w.talk != nil {
@@ -72,6 +78,7 @@ func (p *play) Run(g *Game, on bool) {
 	}
 	in := g.In
 	switch {
+	case w.board != nil: // these keys belong to the play at the feast
 	case in.Press(KMenu) || in.Press(KB) && !w.hero.busy():
 		if auto { // this key has only taken the reins
 			break

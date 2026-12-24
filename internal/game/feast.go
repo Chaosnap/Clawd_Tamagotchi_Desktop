@@ -21,7 +21,7 @@ type Feast struct {
 
 // feasts: if two fall on one day the first one counts.
 var feasts = []*Feast{
-	{"birthday", T("Your birthday", "你的生日"), T("He has a plan. Look surprised.", "他有个计划，到时候记得装作很惊讶。"), "cake_birthday", "birthday", 0, 600, 1380, 2, "birthday"},
+	{"birthday", T("Your birthday", "你的生日"), T("He has a plan. Look surprised.", "他有个计划，到时候记得装作很惊讶。"), "cake_birthday", "birthday", 0, 600, 1440, 2, "birthday"},
 	{"eve", T("Chinese New Year's Eve", "除夕"), T("Dumplings, red paper, and nobody goes to bed. One dumpling hides a coin.", "包饺子，贴春联，谁也不睡觉。有一个饺子里藏着硬币。"), "dumplings", "eve", 0, 1080, 1440, 9, "newyear"},
 	{"spring", T("Spring Festival", "春节"), T("New clothes, red envelopes, a lion with six legs. The best wishes are the loud ones.", "新衣服，红包，还有一头六条腿的狮子。祝福越大声越灵。"), "redpacket", "spring", 11, 540, 1320, 8, "newyear"},
 	{"lantern", T("Lantern Festival", "元宵节"), T("Lanterns with riddles on them, and round things in sweet soup.", "灯笼上挂着谜语，甜汤里泡着圆圆的东西。"), "lantern", "lantern", 12, 1080, 1410, 2, "newyear"},
@@ -37,7 +37,7 @@ var feasts = []*Feast{
 	{"kite", T("Kite Day", "风筝节"), T("Good wind, long string. Bring back the kite, or at least the string.", "风正好，线够长。风筝要带回来，至少把线带回来。"), "kite", "405", 17, 540, 1080, 0, ""},
 	{"rest", T("Day Off", "劳动节"), T("Nobody works today. Everybody works very hard at it.", "今天谁都不干活，而且都很努力地不干活。"), "coffee", "501", 0, 540, 1260, 0, ""},
 	{"children", T("Children's Day", "儿童节"), T("Balloons, bubbles, and one rule: nobody over the age of zero has to be serious.", "气球，泡泡，一条规矩：零岁以上的都不用太正经。"), "candy", "601", 21, 540, 1200, 1, ""},
-	{"summer", T("Midsummer Night", "仲夏夜"), T("The shortest night. A fire on the beach, music, nobody counts the songs.", "最短的一夜。海边点起篝火，有音乐，没人数唱了几首。"), "sunflower", "621", 25, 1140, 1435, 1, ""},
+	{"summer", T("Midsummer Night", "仲夏夜"), T("The shortest night. A fire on the plaza, music, nobody counts the songs.", "最短的一夜。广场上点起篝火，有音乐，没人数唱了几首。"), "sunflower", "621", 25, 1140, 1435, 1, ""},
 	{"cat", T("Cat Day", "猫猫节"), T("Kernel is the mayor today. The programme: naps.", "今天内核当镇长。议程：打盹。"), "milk", "808", 0, 600, 1260, 0, ""},
 	{"harvest", T("Harvest Feast", "丰收节"), T("Bring what you have grown. It is weighed, praised, and eaten.", "把种出来的带来：先称重，再夸奖，然后吃掉。"), "pumpkin", "923", 34, 600, 1260, 2, ""},
 	{"code", T("Programmers' Day", "程序员节"), T("1024. Bring a bug, get a coffee. The jar is large.", "1024。带一只虫子来，换一杯咖啡。罐子很大。"), "chip", "1024", 0, 600, 1320, 0, ""},

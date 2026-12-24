@@ -68,6 +68,10 @@ func (v *View) landscape(s *Scene, kind string, line int) {
 		v.ridge(c, h, s, off/6, base-26, 10, 50, 12, 90, px.Pine[2], true)
 		v.roofs(c, h, off/4, base-12)
 		v.farWater(c, h, s, off, base-12, base+34)
+	case "fair":
+		v.ridge(c, h, s, off/9, base-48, 22, 120, 10, 160, px.Pine[3], false)
+		v.ridge(c, h, s, off/6, base-26, 10, 50, 12, 90, px.Pine[2], true)
+		v.roofs(c, h, off/3, base+1)
 	case "fall":
 		v.ridge(c, h, s, off/9, base-34, 60, 64, 8, 140, px.Stone[3], false)
 		v.ridge(c, h, s, off/5, base-16, 34, 34, 9, 60, px.Stone[2], false)
@@ -636,6 +640,8 @@ func paintSpot(p *Place) *px.Pic {
 				o.P[y*p.W+x] = c
 			}
 		}
+	case "fair":
+		pavement(o, p.W, p.H, line, deep)
 	case "die":
 		for x := range p.W {
 			for y := line; y < p.H; y++ {
