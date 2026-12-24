@@ -137,6 +137,7 @@ type World struct {
 	Crate      []Stack // to be sold tonight
 	LastDay    int
 	Photos     int
+	Album      []string // names of the photographs
 
 	live
 }

@@ -10,7 +10,7 @@ import (
 func shots(dir string) {
 	m := game.LandPicture(4)
 	save(dir, "land", m, 1)
-	for _, s := range game.Postcards() {
+	for _, s := range append(game.Postcards(), game.MenuCards()...) {
 		save(dir, s.Name, s.Pic, 1)
 	}
 	fmt.Println("ok", px.Pal[1] != 0)

@@ -71,10 +71,12 @@ type Game struct {
 	tune      string
 	cursor    int
 	doll      *Doll      // for pictures of him in the interface
+	pc        *computer  // its little computer remembers the page
 	back      *px.Canvas // the world of the last tick, see Settings.Calm
 	backAt    int
-	tilt      *tilt  // the camera turns
-	wantPhoto string // name under which the picture of this tick is kept
+	head      *[Slots + 1]*Head // what the list of worlds shows
+	tilt      *tilt             // the camera turns
+	wantPhoto string            // name under which the picture of this tick is kept
 }
 
 type toast struct {

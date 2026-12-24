@@ -6,8 +6,10 @@ func (w *World) folkDawn() {}
 
 // Feast is a special day.
 type Feast struct {
-	ID       string
-	From, To int
+	ID         string
+	Name, Note Tx
+	Icon       string
+	From, To   int
 }
 
 type tag struct{}
@@ -57,25 +59,12 @@ func (e *empty) Run(g *Game, on bool) {
 	}
 }
 
-func newComputer(g *Game, page string) Screen { return &empty{} }
-func newCrate(g *Game) Screen                 { return &empty{} }
-func newShop(g *Game, id string) Screen       { return &empty{} }
-func newNotice(g *Game) Screen                { return &empty{} }
-func newCraft(g *Game) Screen                 { return &empty{} }
-func newKitchen(g *Game, t *Thing) Screen     { return &empty{} }
+func newCrate(g *Game) Screen             { return &empty{} }
+func newShop(g *Game, id string) Screen   { return &empty{} }
+func newNotice(g *Game) Screen            { return &empty{} }
+func newCraft(g *Game) Screen             { return &empty{} }
+func newKitchen(g *Game, t *Thing) Screen { return &empty{} }
 
-type picker struct {
-	empty
-	title string
-	ok    func(i *Item) bool
-	got   string
-}
+func (p *computer) arrange(g *Game, w *World, x, y, wd, ht int) {}
 
-type title struct{}
-
-func newTitle(g *Game) Screen { return &title{} }
-
-func (t *title) Run(g *Game, on bool) {}
-
-// titled tells whether the title is shown.
-func (g *Game) titled() bool { _, ok := g.stack[0].(*title); return ok }
+func (w *World) intro() {}

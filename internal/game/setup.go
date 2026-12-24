@@ -8,4 +8,5 @@ func init() {
 	setCrops()
 	setFurniture()
 	setUses()
+	setApps()
 }

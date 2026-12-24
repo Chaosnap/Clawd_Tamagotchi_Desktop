@@ -242,6 +242,8 @@ func picOf(id string) (*px.Pic, *px.Map) {
 			v = iconByName(i.Icon)
 		} else if px.Has("i_" + id) {
 			v = iconByName(id)
+		} else if px.Has("z_" + id) {
+			v.p = px.Get("z_" + id).F[0]
 		}
 	case kind == "seed":
 		p := *px.Get("i_seeds").F[0]
@@ -253,8 +255,10 @@ func picOf(id string) (*px.Pic, *px.Map) {
 			q.Put(&px.Pic{W: f.W, H: f.H, Stride: f.Stride, P: f.P}, p.W/2-4, p.H/2-2, px.Opt{Map: m, W: 8, H: 8})
 		}
 		v.p = q
-	case kind == "u" && px.Has("u_"+name):
-		v.p = px.Get("u_" + name).F[0]
+	case kind == "u":
+		if q := Furnitures[name]; q != nil {
+			v.p = q.S.F[0]
+		}
 	case kind == "look":
 		v.p = lookPic(name)
 	}

@@ -1,0 +1,322 @@
+package game
+
+import (
+	"github.com/Chaosnap/Clawd_Tamagotchi_Desktop/internal/px"
+)
+
+// Settings and saves; the title shows the same pages as the little computer.
+
+var setTabs = []Tx{T("Picture", "画面"), T("Sound", "声音"), T("Game", "玩法"), T("Keys", "按键")}
+
+var autoMinutes = []int{0, 1, 2, 5, 10, 30}
+
+func (p *computer) settings(g *Game, w *World, x, y, wd, ht int) {
+	t := p.tab["set"]
+	g.settingsPage(&t, w, x, y, wd, ht)
+	p.tab["set"], p.tabbed = t, true
+}
+
+// settingsPage changes the settings; everything takes effect at once. Left and right change what the claw points at.
+func (g *Game) settingsPage(tab *int, w *World, x, y, wd, ht int) {
+	c, u, s := g.C, &g.ui, &g.Set
+	names := make([]string, len(setTabs))
+	for i, t := range setTabs {
+		names[i] = t.String()
+	}
+	*tab = clamp(*tab, 0, len(names)-1)
+	u.Tabs(x, y, tab, names...)
+	c.Rect(x, y+20, wd, 2, cEdge)
+	old := *s
+	const cw = 304
+	n := 0
+	row := func() int { n++; return y + 9 + n*23 }
+	help := ""
+	hint := func(id string, t Tx) {
+		if u.Focused() == id {
+			help = t.String()
+		}
+	}
+	two := func(id, label string, v *bool, a, b string) {
+		k := b2i(*v)
+		if u.Choice(id, x, row(), cw, label, &k, []string{a, b}) {
+			*v = k == 1
+		}
+	}
+	switch *tab {
+	case 0:
+		sizes := []string{pick("as fits", "自动"), "640×360", "1280×720", "1920×1080", "2560×1440", "3200×1800", "3840×2160"}
+		u.Choice("size", x, row(), cw, pick("Window", "窗口大小"), &s.Size, sizes)
+		hint("size", T("Every pixel stays a square, so the window grows in whole steps. You can also pull at its edge.", "每个像素都保持正方形，所以窗口按整数倍放大。也可以直接拖窗口的边。"))
+		u.Toggle("full", x, row(), cw, pick("Full screen", "全屏"), &s.Full)
+		hint("full", T("F11 switches at any time, Alt+Enter too.", "随时可以按 F11 或 Alt+回车切换。"))
+		u.Toggle("mini", x, row(), cw, pick("Mini window", "迷你窗口"), &s.Mini)
+		hint("mini", T("A small window above all others, for the corner of the desktop. He lives in it while you work.", "一个总在最前面的小窗口，摆在桌面角落。你干活，他在里面过日子。"))
+		two("light", pick("Light", "光影"), &s.Simple, pick("fine", "精致"), pick("simple", "简单"))
+		hint("light", T("Simple light has no shadows of lamps, no glow and no layers of fog.", "简单模式没有灯影、泛光和层层的雾，更省电。"))
+		two("rate", pick("Pictures a second", "每秒画面"), &s.Calm, "60", "30")
+		hint("rate", T("Thirty pictures a second keep a laptop cool.", "30 帧能让笔记本更凉快。"))
+		u.Toggle("scan", x, row(), cw, pick("Scan lines", "扫描线"), &s.Scan)
+		hint("scan", T("Like a television from the year in which pixels were born.", "像像素刚出生那年的电视机。"))
+		u.Toggle("shake", x, row(), cw, pick("Shaking and flashes", "震动和闪光"), &s.Shake)
+		hint("shake", T("Switch this off if flashes are unpleasant for you. Lightning stays dark then.", "如果闪光让你不舒服，就关掉它，闪电也不会再闪。"))
+	case 1:
+		u.Slider("music", x, row(), cw, pick("Music", "音乐"), &s.Music, 10)
+		hint("music", T("Every place has its tune. In the rain it sounds as if through a window.", "每个地方都有自己的曲子。下雨的时候，听起来像隔着一扇窗。"))
+		if u.Slider("sfx", x, row(), cw, pick("Sounds", "音效"), &s.Sfx, 10) {
+			g.Volume()
+			g.Sound("coin")
+		}
+		u.Toggle("mute", x, row(), cw, pick("Mute", "静音"), &s.Mute)
+		hint("mute", T("N switches at any time.", "随时可以按 N 切换。"))
+		if w != nil && w.g == g {
+			g.dim(x+6, row()+6, pick("His records", "他的唱片"))
+			top, k := row(), 0
+			for _, q := range songList {
+				if !q.Free && w.Flags["song:"+q.ID] == 0 || k > 11 {
+					continue
+				}
+				right := ""
+				if w.song == q.ID {
+					right = "♪"
+				}
+				if _, hit := u.Row("song"+q.ID, x+k%2*152, top+k/2*20, 150, 20, fitted(px.Text12, q.Name.String(), 120), right, false); hit {
+					if w.song == q.ID {
+						w.song, w.songT = "", 0
+					} else {
+						w.song, w.songT = q.ID, 60*180
+					}
+				}
+				k++
+			}
+		}
+	case 2:
+		two("lang", "语言 / Language", &s.English, "中文", "English")
+		u.Toggle("hints", x, row(), cw, pick("Hints for keys", "按键提示"), &s.Hints)
+		u.Toggle("names", x, row(), cw, pick("Names over heads", "头上显示名字"), &s.Names)
+		k := 0
+		for i, m := range autoMinutes {
+			if m <= s.AutoMin {
+				k = i
+			}
+		}
+		if u.Choice("auto", x, row(), cw, pick("Lives alone after", "多久没人管就自理"), &k, []string{pick("never", "从不"), pick("1 minute", "1 分钟"), pick("2 minutes", "2 分钟"), pick("5 minutes", "5 分钟"), pick("10 minutes", "10 分钟"), pick("30 minutes", "30 分钟")}) {
+			s.AutoMin = autoMinutes[k]
+		}
+		hint("auto", T("If you do not touch anything for so long, he goes on living by himself. Any key takes the reins again.", "这么久没人操作，他就自己过日子。按任意键随时接手。"))
+		u.Toggle("south", x, row(), cw, pick("Southern half of the world", "我在南半球"), &s.South)
+		hint("south", T("Turns the seasons round.", "季节会反过来。"))
+		if w != nil && w.g == g {
+			own := w.Clock.Own
+			two("clock", pick("Time", "时间"), &own, pick("like here", "现实同步"), pick("his own", "小克的时间"))
+			hint("clock", T("Like here: his day is your day, with your season and your festivals. His own: a day takes 24 minutes, a season seven days.", "现实同步：他的今天就是你的今天，季节和节日都一样。小克的时间：一天 24 分钟，一季七天。"))
+			if own != w.Clock.Own {
+				g.Ask(pick("Change how time goes by? Plants and animals keep their age, dates in the diary shift.", "要换一种时间走法吗？作物和动物的年龄不变，日记里的日期会跟着挪。"), pick("Change it", "换"), false, func() { w.reclock(own) })
+			}
+		}
+	case 3:
+		k := []struct{ key, do string }{
+			{pick("WASD  arrows", "WASD  方向键"), pick("walk", "走路")}, {"Shift", pick("run", "跑")}, {pick("E  Space  Enter", "E  空格  回车"), pick("use, talk, confirm", "使用、说话、确定")}, {pick("Esc  X", "Esc  X"), pick("back, this computer", "返回、打开小电脑")}, {"F", pick("use what he holds", "用手里的东西")}, {"1 – 8   " + pick("wheel", "滚轮"), pick("choose from the belt", "换腰带上的东西")},
+			{"Tab  I", pick("bag", "背包")}, {"M", pick("map", "地图")}, {"Q  R", pick("turn pages, choose", "翻页、左右调")}, {"N", pick("mute", "静音")}, {"F11", pick("full screen", "全屏")}, {"F12", pick("screenshot", "截图")},
+		}
+		for i, q := range k {
+			kx, ky := x+i/6*(wd/2+8), y+34+i%6*24
+			kw := px.Text10.Width(q.key) + 12
+			g.box(kx, ky, kw, 18, px.Wood[7])
+			px.Text10.Text(c, kx+6, ky+3, q.key, cInk, -1)
+			g.text(kx+114, ky+2, q.do)
+		}
+		g.line(x, y+190, wd)
+		g.para(x, y+198, wd, pick("The mouse works everywhere: click on the ground to walk, on things to use them. Gamepads work, too.", "鼠标哪里都能用：点地面走过去，点东西就使用。也支持手柄。"), cDim)
+	}
+	if *tab != 3 { // what the setting under the claw means
+		hx, hw := x+cw+22, wd-cw-22
+		g.block(hx, y+32, hw, 160, px.Wood[7], 1)
+		o := Outfit{}
+		if w != nil {
+			o = w.Wear
+		}
+		g.figure(&o, hx+hw/2, y+82, 2, [4]int{hx + 2, y + 34, hw - 4, 156}, "point")
+		if help == "" {
+			help = pick("Left and right change a value.", "用左右键调整。")
+		}
+		g.para(hx+12, y+96, hw-24, help, cInk)
+	}
+	if *s != old {
+		g.SaveSettings()
+		if s.South != old.South && w != nil && w.g == g {
+			w.setDay()
+			w.colours()
+		}
+	}
+}
+
+// reclock changes the way in which time goes by. All days that are written down somewhere move along.
+func (w *World) reclock(own bool) {
+	c := &w.Clock
+	if c.Own == own {
+		return
+	}
+	was, min, s := c.Day(), c.Min(), w.season()
+	c.Own, c.sub = own, 0
+	if own {
+		d := (int(c.Age/1440)/28+1)*28 + int(s)*7 + 2
+		c.Civ = int64(d)*1440 + dawn + int64((min-dawn+1440)%1440)
+	} else {
+		c.Civ = civil(w.g.In.Now)
+	}
+	k := c.Day() - was
+	w.LastDay += k
+	for i := range w.Trees {
+		w.Trees[i] += k
+	}
+	for _, a := range w.Animals {
+		a.Born, a.Fed, a.Got, a.Pat = a.Born+k, a.Fed+k, a.Got+k, a.Pat+k
+	}
+	for _, f := range w.Friends {
+		if f.Day >= 0 {
+			f.Day += k
+		}
+		if f.Gifted >= 0 {
+			f.Gifted += k
+		}
+	}
+	for i := range w.Mail {
+		w.Mail[i].Day += k
+	}
+	for i := range w.Diary {
+		w.Diary[i].Day += k
+	}
+	for i := range w.Pictures {
+		w.Pictures[i].Day += k
+	}
+	for _, f := range w.Found {
+		f.Day += k
+	}
+	w.feastDay = -1
+	w.setDay()
+	w.colours()
+}
+
+// ---- saves
+
+// heads reads what the list of worlds shows; fresh: again from the disk.
+func (g *Game) heads(fresh bool) *[Slots + 1]*Head {
+	if g.head == nil || fresh {
+		g.head = &[Slots + 1]*Head{}
+		for i := 1; i <= Slots; i++ {
+			g.head[i] = readHead(g, i)
+		}
+	}
+	return g.head
+}
+
+const cardW, cardH = 168, 92
+
+// card of a world: he stands in its light.
+func (g *Game) slotCard(id string, x, y, slot int, now bool) (hot, hit bool) {
+	c, u := g.C, &g.ui
+	h := g.heads(false)[slot]
+	hot, hit = u.Area(id, x, y, cardW, cardH)
+	edge := px.Wood[4]
+	switch {
+	case hot:
+		edge = px.Crab[3]
+	case now:
+		edge = px.Gold[3]
+	}
+	g.block(x, y, cardW, cardH, edge, 1)
+	if h == nil {
+		g.block(x+2, y+2, cardW-4, cardH-4, px.Wood[7], 1)
+		c.Rect(x+cardW/2-8, y+34, 16, 4, px.Wood[5])
+		c.Rect(x+cardW/2-2, y+28, 4, 16, px.Wood[5])
+		px.Text12.Center(c, x, y+58, cardW, pick("empty", "空位"), px.Wood[4])
+		return
+	}
+	q := hourOf(h.Clock.Min(), &Air{})
+	for j := 2; j < cardH-2; j += 2 {
+		c.Box(x+2, y+j, cardW-4, 2, px.Mix(q.top, q.mid, j*256/cardH))
+	}
+	ground := [4]uint8{px.Green[4], px.Green[3], px.Orange[2], px.Grey[6]}[h.Clock.Today().Season()]
+	c.Rect(x+2, y+50, cardW-4, 12, ground)
+	c.Rect(x+2, y+60, cardW-4, cardH-62, cPaper)
+	c.Glaze(x+18, y+55, 40, 4, 0, 60)
+	pose := Pose{}
+	if hot {
+		if k := Clips["walk"]; k != nil {
+			pose = k.At(g.T, nil)
+		}
+	}
+	pic := g.faceDoll().Draw(&pose, &h.Wear, g.T)
+	c.X0, c.Y0, c.X1, c.Y1 = x+2, y+2, x+cardW-2, y+60
+	c.Draw(pic, x+38+pose.X*2, y+58+pose.Y*2, px.Opt{W: pic.W * 2, H: pic.H * 2})
+	c.X0, c.Y0, c.X1, c.Y1 = 0, 0, W, H
+	px.Text12.Outlined(c, x+cardW-8-px.Text12.Width(clockText(h.Clock.Min())), y+6, clockText(h.Clock.Min()), px.Grey[7], px.Ink[1])
+	px.Text10.Outlined(c, x+cardW-8-px.Text10.Width(num(slot)), y+44, num(slot), px.Grey[7], px.Ink[1])
+	g.text(x+8, y+63, fitted(px.Text12, h.Name, 90))
+	px.Text10.Right(c, x+cardW-8, y+65, pick("Lv ", "等级 ")+num(h.Level), px.Crab[2])
+	d := h.Clock.Today()
+	px.Text10.Text(c, x+8, y+78, d.String()+pick(", day ", "，第 ")+num(int(h.Clock.Age/1440)+1)+pick("", " 天"), cDim, -1)
+	px.Text10.Right(c, x+cardW-8, y+78, num(h.Seconds/3600)+":"+num(h.Seconds/60%60/10)+num(h.Seconds/60%60%10), cDim)
+	return
+}
+
+func (p *computer) saves(g *Game, w *World, x, y, wd, ht int) {
+	u := &g.ui
+	if p.since == 1 {
+		g.heads(true)
+	}
+	g.dim(x, y, pick("Saved by itself every minute. Choose another place to put a copy there.", "每分钟自动存一次。选别的位置可以存一份副本。"))
+	for i := 1; i <= Slots; i++ {
+		_, hit := g.slotCard("slot"+num(i), x+(i-1)%3*(cardW+7), y+22+(i-1)/3*(cardH+6), i, i == w.slot)
+		if !hit {
+			continue
+		}
+		if i == w.slot {
+			w.save(g, i)
+			g.heads(true)
+			g.Toast("", pick("Saved", "存好了"))
+			continue
+		}
+		put := func() {
+			w.save(g, i)
+			g.heads(true)
+			g.Toast("", pick("A copy lies in place ", "副本放在第 ")+num(i)+pick("", " 格了"))
+		}
+		if g.heads(false)[i] != nil {
+			g.Ask(pick("There is a world in this place. Replace it with a copy of this one?", "这一格已经有一个世界了。用现在这个的副本盖掉它吗？"), pick("Replace", "盖掉"), true, put)
+		} else {
+			put()
+		}
+	}
+	by := y + ht - 32
+	if u.Button("now", x, by, 122, 26, pick("Save now", "现在存一次")) {
+		w.save(g, w.slot)
+		g.heads(true)
+		g.Toast("", pick("Saved", "存好了"))
+	}
+	if u.Button("title", x+wd-252, by, 122, 26, pick("To the title", "回到标题")) {
+		g.Wipe(0, g.toTitle)
+	}
+	if u.Button("quit", x+wd-122, by, 122, 26, pick("Leave the game", "离开游戏")) {
+		g.Ask(pick("Close the game? Everything is saved.", "要关掉游戏吗？进度会存好。"), pick("Good night", "晚安"), false, g.leaveGame)
+	}
+}
+
+// toTitle saves and shows the title.
+func (g *Game) toTitle() {
+	if w := g.W; w != nil {
+		w.save(g, w.slot)
+		w.leave()
+	}
+	g.W, g.pc = nil, nil
+	g.toasts = nil
+	g.Swap(newTitle(g))
+}
+
+func (g *Game) leaveGame() {
+	if w := g.W; w != nil {
+		w.save(g, w.slot)
+	}
+	g.SaveSettings()
+	g.Quit = true
+}

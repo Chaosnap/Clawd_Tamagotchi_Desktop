@@ -141,6 +141,28 @@ func (f *Font) letter(c *Canvas, x, y int, r rune, col uint8) int {
 	return g.adv
 }
 
+// Big draws a line twice as large.
+func (f *Font) Big(c *Canvas, x, y int, s string, col uint8) int {
+	for _, r := range Strip(s) {
+		g, o := f.glyph(r), f
+		if g.off >= 1<<30 {
+			g.off -= 1 << 30
+			o = Text12
+		}
+		n := (g.w + 7) / 8
+		for j := range g.h {
+			row := o.bits[g.off+j*n:]
+			for i := range g.w {
+				if row[i>>3]&(0x80>>(i&7)) != 0 {
+					c.Rect(x+(g.left+i)*2, y+(o.Ascent-g.top+j)*2, 2, 2, col)
+				}
+			}
+		}
+		x += g.adv * 2
+	}
+	return x
+}
+
 // Center draws a line in the middle of x..x+w.
 func (f *Font) Center(c *Canvas, x, y, w int, s string, col uint8) {
 	f.Text(c, x+(w-f.Width(s))/2, y, s, col, -1)

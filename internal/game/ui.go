@@ -23,6 +23,7 @@ type UI struct {
 	tipY  int
 	grab  string // the slider that the mouse holds
 	field string
+	still bool // a list has moved the claw already
 }
 
 type widget struct {
@@ -40,7 +41,7 @@ func init() {
 }
 
 func (u *UI) begin(key string, on bool) {
-	u.on, u.key, u.now, u.tip = on, key, nil, ""
+	u.on, u.key, u.now, u.tip, u.still = on, key, nil, "", false
 }
 
 func (u *UI) end() {
@@ -73,7 +74,7 @@ func (u *UI) end() {
 	case in.Rep(KDown):
 		dy = 1
 	}
-	if (dx != 0 || dy != 0) && u.field == "" {
+	if (dx != 0 || dy != 0) && u.field == "" && !u.still {
 		u.mouse = false
 		a, best, score := u.now[at], -1, 1<<30
 		for i, b := range u.now {
@@ -369,11 +370,11 @@ func (u *UI) Slider(id string, x, y, w int, label string, v *int, top int) bool 
 			*v = clamp((in.MX-bx)*top*2/bw+1, 0, top*2) / 2
 		}
 		if hot && !u.mouse {
-			if in.Rep(KPrev) || in.Press(KB) && false {
-				*v = max(0, *v-1)
+			if in.Rep(KLeft) {
+				*v, u.still = max(0, *v-1), true
 			}
-			if in.Rep(KNext) {
-				*v = min(top, *v+1)
+			if in.Rep(KRight) {
+				*v, u.still = min(top, *v+1), true
 			}
 			if in.Press(KA) {
 				*v = (*v + max(1, top/5)) % (top + max(1, top/5))
@@ -394,9 +395,9 @@ func (u *UI) Choice(id string, x, y, w int, label string, v *int, names []string
 	s := names[clamp(*v, 0, len(names)-1)]
 	sw := 104
 	px.Text12.Center(u.c, x+w-sw-14, y+3, sw, s, ink)
-	for i := range 4 {
-		u.c.Rect(x+w-sw-18-i*2, y+10-i, 2, 1+i*2-i, ink)
-		u.c.Rect(x+w-18+4+i*2, y+7+i, 2, 7-i*2+1-1, ink)
+	for i := range 3 {
+		u.c.Rect(x+w-sw-22+i*2, y+9-i*2, 2, 2+i*4, ink)
+		u.c.Rect(x+w-10-i*2, y+9-i*2, 2, 2+i*4, ink)
 	}
 	if hit {
 		if u.mouse && u.g.In.MX < x+w-sw/2-14 {
@@ -407,12 +408,14 @@ func (u *UI) Choice(id string, x, y, w int, label string, v *int, names []string
 		return true
 	}
 	if hot && u.on && !u.mouse {
-		if u.g.In.Rep(KPrev) {
-			*v = (*v + len(names) - 1) % len(names)
+		if u.g.In.Rep(KLeft) {
+			*v, u.still = (*v+len(names)-1)%len(names), true
+			u.g.Sound("tick")
 			return true
 		}
-		if u.g.In.Rep(KNext) {
-			*v = (*v + 1) % len(names)
+		if u.g.In.Rep(KRight) {
+			*v, u.still = (*v+1)%len(names), true
+			u.g.Sound("tick")
 			return true
 		}
 	}

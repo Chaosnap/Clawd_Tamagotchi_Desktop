@@ -1,0 +1,168 @@
+package game
+
+import (
+	"time"
+
+	"github.com/Chaosnap/Clawd_Tamagotchi_Desktop/internal/px"
+)
+
+// Pictures of the title and of everything that is shown in windows.
+
+type memStore map[string][]byte
+
+func (m memStore) Read(n string) []byte { return m[n] }
+func (m memStore) Write(n string, b []byte) error {
+	m[n] = append([]byte(nil), b...)
+	return nil
+}
+func (m memStore) Remove(n string) { delete(m, n) }
+
+func (g *Game) snap(name string) Postcard {
+	c := px.NewCanvas(W, H)
+	copy(c.P, g.C.P)
+	return Postcard{name, c}
+}
+
+// wait lets n ticks go by without any key.
+func (g *Game) wait(n int) {
+	for range n {
+		g.Tick(&Input{Now: g.In.Now, MX: -1, MY: -1})
+	}
+}
+
+// press touches a key for one tick.
+func (g *Game) press(k uint32) {
+	g.Tick(&Input{Now: g.In.Now, MX: -1, MY: -1, Held: k})
+	g.Tick(&Input{Now: g.In.Now, MX: -1, MY: -1})
+}
+
+// richWorld is a life of some weeks, for pictures.
+func richWorld(g *Game, name string, season Season, day, min int) *World {
+	w := stageWorld(g, season, day, min, Sunny)
+	w.Name = name
+	r := NewRand(5)
+	i := 0
+	for _, id := range itemOrder {
+		if i++; i%3 == 0 {
+			w.add(id, 1+r.N(9), r.N(4))
+		}
+	}
+	for _, c := range cropOrder {
+		w.addSeeds(c, [3]int{1 + r.N(4), 1 + r.N(5), 1 + r.N(3)}, 2+r.N(9))
+	}
+	for i, f := range Fishes {
+		if i%3 != 1 {
+			w.find("fish:"+f.ID, f.Min+(f.Max-f.Min)*r.N(100)/100)
+		}
+	}
+	for i, f := range Bugs {
+		if i%4 != 2 {
+			w.find("bug:"+f.ID, f.Min+(f.Max-f.Min)*r.N(100)/100)
+		}
+	}
+	for i, d := range Dishes {
+		if i%2 == 0 {
+			w.Recipes[d.Item] = 1 + r.N(5)
+		}
+	}
+	for i, l := range Looks {
+		if i%2 == 0 {
+			w.Looks[l.ID] = true
+		}
+	}
+	for i, d := range folkDefs {
+		if f := w.Friends[d.ID]; i < 9 {
+			f.Met, f.P, f.Known = true, 100-i*9, i%3
+		}
+	}
+	w.Count["harvested"], w.Count["earned"] = 130, 6200
+	for i, t := range awayNotes {
+		w.Diary = append(w.Diary, Note{w.Clock.Day() - 5 + i, t, ""})
+	}
+	w.Mail = append(w.Mail, Letter{From: "pip", Text: T("Two letters today, one of them was for you. It was a good day.", "今天两封信，有一封是你的。今天真好。"), Gift: "bread", N: 1, Day: w.Clock.Day()})
+	w.Coins, w.Level, w.XP, w.Seconds = 2480, 14, 120, 48211
+	return w
+}
+
+// MenuCards takes pictures of the title and of all windows.
+func MenuCards() (l []Postcard) {
+	at := func(mon time.Month, d, h, m int) time.Time { return time.Date(2026, mon, d, h, m, 0, 0, time.UTC) }
+	files := memStore{}
+	g := New(files, noSpeaker{}, at(4, 12, 10, 0))
+	for i, q := range []struct {
+		name, look string
+		s          Season
+		min        int
+	}{{"小克", "farmer", 0, 500}, {"方方", "wizard", 2, 1110}, {"Pixel", "frog", 1, 1330}} {
+		w := richWorld(g, q.name, q.s, 3+i, q.min)
+		w.Wear = LookOf(q.look).Outfit
+		w.save(g, i+1)
+		w.leave()
+	}
+	g.Set.Told, g.Set.Last = true, 1
+	g.SaveSettings()
+	for _, q := range []struct {
+		name string
+		t    time.Time
+	}{{"80_title_spring_morning", at(4, 12, 8, 20)}, {"81_title_summer_noon", at(7, 5, 12, 30)}, {"82_title_autumn_evening", at(10, 14, 17, 55)}, {"83_title_winter_day", at(12, 24, 15, 0)}, {"84_title_night", at(8, 2, 21, 40)}, {"85_title_late", at(11, 2, 2, 10)}} {
+		g = New(files, noSpeaker{}, q.t)
+		g.wait(230)
+		l = append(l, g.snap(q.name))
+	}
+	t := g.stack[0].(*title)
+	sub := func(name, mode string, n int) {
+		t.turn(g, mode)
+		g.wait(n)
+		l = append(l, g.snap(name))
+	}
+	t.form = form{name: "小克", month: 3, day: 14}
+	sub("86_title_register", "new", 40)
+	t.form.stamp = 1
+	g.wait(30)
+	l = append(l, g.snap("87_title_stamp"))
+	t.form.stamp = 0
+	sub("88_title_worlds", "slots", 20)
+	sub("89_title_settings", "settings", 20)
+	sub("90_title_language", "lang", 20)
+
+	w := richWorld(g, "小克", 0, 12, 640)
+	_ = w
+	page := func(name, id string, keys ...uint32) {
+		g.pc = nil
+		g.Swap(&play{})
+		g.wait(2)
+		g.toasts = nil
+		g.Push(newComputer(g, id))
+		g.wait(18)
+		for _, k := range keys {
+			g.press(k)
+		}
+		g.wait(3)
+		l = append(l, g.snap(name))
+	}
+	for i, a := range apps {
+		if a.Run != nil {
+			page("9"+num(i/10+1)+num(i%10)+"_page_"+a.ID, a.ID, KRight)
+		}
+	}
+	page("930_book_bugs", "book", KNext, KRight)
+	page("931_book_dishes", "book", KNext, KNext, KRight)
+	page("932_medals", "book", KPrev, KRight)
+	page("933_diary_letters", "diary", KNext, KRight)
+	page("934_settings_sound", "settings", KNext)
+	page("935_settings_game", "settings", KNext, KNext)
+	page("936_settings_keys", "settings", KPrev)
+	page("937_wardrobe_hats", "wardrobe", KNext, KRight, KRight)
+	g.Swap(&play{})
+	g.wait(2)
+	g.Push(newAtlas(g))
+	g.wait(20)
+	l = append(l, g.snap("938_map"))
+	SetEnglish(true)
+	g.Set.English = true
+	page("940_english_bag", "bag", KRight, KRight)
+	page("941_english_settings", "settings")
+	SetEnglish(false)
+	g.Set.English = false
+	return
+}
