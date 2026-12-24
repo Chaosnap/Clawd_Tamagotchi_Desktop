@@ -67,6 +67,11 @@ type live struct {
 	props      []*prop // what has come by
 	guests     []*guest
 	rockets    []rocket
+	voices     []*Actor // of things that speak for a moment
+	event      string   // the thing that happens at the moment
+	lately     []string
+	chanceT    int        // ticks until the next one
+	eager      bool       // things happen in a world without a save, too (tests)
 	cast       []Drawable // walks through the credits
 	hideHud    int        // ticks without instruments
 	hotT       int        // ticks that the name of the thing in his claw is shown
@@ -311,7 +316,16 @@ func (w *World) tick() {
 	}
 	w.tickBits()
 	w.tickDust()
+	w.tickChance()
 	n := 0
+	for _, a := range w.voices {
+		if a.bubbleT--; a.bubbleT > 0 {
+			w.voices[n] = a
+			n++
+		}
+	}
+	w.voices = w.voices[:n]
+	n = 0
 	for _, f := range w.fires {
 		if f.left--; f.left > 0 {
 			w.fires[n] = f

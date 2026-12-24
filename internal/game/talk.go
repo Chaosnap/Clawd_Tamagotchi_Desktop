@@ -305,6 +305,12 @@ func (w *World) overlay(g *Game, busy bool) {
 	for _, f := range w.folk {
 		say(&f.Actor, f.def.Hover+px.Get(f.def.Sprite).F[0].H)
 	}
+	for _, q := range w.guests {
+		say(&q.Actor, 22)
+	}
+	for _, a := range w.voices {
+		say(a, 14)
+	}
 	say(&w.hero.Actor, 22)
 	if h := w.hero; h.busy() && h.soft && h.moved == 0 && h.set != "" && w.steered() && w.talk == nil && !busy { // how he gets up again, for some seconds
 		if h.sat++; h.sat < 240 && g.Set.Hints && g.Set.Hud != hudNone {

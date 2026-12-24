@@ -46,6 +46,12 @@ func (q *prop) Feet() (int, int) {
 }
 
 func (q *prop) Draw(v *View) {
+	if q.Alpha > 250 {
+		if q.Then != nil {
+			q.Then(v)
+		}
+		return
+	}
 	p := q.S.At(v.T)
 	if q.Still > 0 {
 		p = q.S.F[(q.Still-1)%len(q.S.F)]

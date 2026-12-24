@@ -18,4 +18,5 @@ func init() {
 	setLines()
 	setTales()
 	setStory()
+	setChances()
 }
