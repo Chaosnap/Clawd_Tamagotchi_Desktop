@@ -800,6 +800,11 @@ func (m *tanking) puffs(kind string, i, n int) {
 	case "star":
 		m.a.sound("burst", x)
 		m.a.burst(x, y, 22, 560, []uint8{px.Glow[[8]int{8, 0, 2, 7, 6, 1, 5, 3}[n&7]], px.Glow[3]}, 1, true)
+	case "steam": // clay that has been fired
+		m.a.sound("sizzle", x)
+		for range 5 {
+			m.a.spit(x+m.a.r.In(-6, 6), y+m.a.r.In(-3, 3), m.a.r.In(-40, 40), m.a.r.In(-160, -60), 0, 44, px.Grey[5], 0, 2, false)
+		}
 	case "crumb":
 		if m.pouring > 4 {
 			m.a.sound("munch", x)

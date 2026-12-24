@@ -609,3 +609,11 @@ rollingpin g=8,1
 .wwssssssssssww.
 wwwsssssssssswww
 .wwttttttttttww.
+
+dart g=3,3
+R.......
+RR......
+RRR.....
+.RR444..
+...44466
+.....66.

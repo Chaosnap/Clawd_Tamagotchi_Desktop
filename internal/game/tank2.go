@@ -149,7 +149,7 @@ func setTank() {
 // Who meets whom, what becomes of the two, how likely it is in one tick (of 1024), and what is written down.
 const reactionText = `
 fire water . steam 420 douse
-fire brine . salt 300 drysea
+fire brine . salt 800 drysea
 fire coffee . steam 320 aroma
 fire snow . water 320 snowfire
 fire ice . water 300 icefire

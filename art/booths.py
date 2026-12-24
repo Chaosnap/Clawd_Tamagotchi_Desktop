@@ -40,8 +40,7 @@ def digits(c, s, x, y, col):
         x += 4
 
 
-@new("board", 121, 121, at=(60, 60))
-def _(c):
+def board(c, numbers=True):
     c.disc(60, 60, 60, ink[0]).disc(60, 60, 58, ink[1])
     for y in range(121):
         for x in range(121):
@@ -56,11 +55,15 @@ def _(c):
                 col = red[3] if dark else green[4]
             c.set(x, y, col)
     c.disc(60, 60, 5, green[4]).disc(60, 60, 2, red[3])
-    for k, n in enumerate(ORDER):
+    for k, n in enumerate(ORDER if numbers else ()):
         a = math.radians(k * 18)
         s = str(n)
         x, y = 60 + math.sin(a) * 52.5, 60 - math.cos(a) * 52.5
         digits(c, s, round(x - (len(s) * 4 - 1) / 2 + .01), round(y - 2.5 + .01), wood[8])
+
+
+new("board", 121, 121, at=(60, 60))(board)
+new("boardblank", 121, 121, at=(60, 60))(lambda c: board(c, False))
 
 
 @new("pub", 320, 180, at=(0, 0))
@@ -144,6 +147,89 @@ sssssssssssssssssssssssss
 wwwwwwwwwwwwwwwwwwwwwwwww
 bbbbbbbbbbbbbbbbbbbbbbbbb
 .b.....................b.""", at=(12, 0))
+
+
+rows("bug", """
+g...g
+.jjj.
+jjjjj
+.jjj.""", """
+.g.g.
+.jjj.
+jjjjj
+.jjj.""", tpf=5)
+rows("sock", """
+22......
+2.......
+RR......
+WW......
+RR......
+WW......
+RR......
+.R......""", """
+22......
+2.RR....
+2.RWW...
+...WRR..
+....RWW.
+.....W..
+........
+........""", """
+22......
+2.RRWWRR
+2.RRWWRR
+..RRWW..
+........
+........
+........
+........""", at=(0, 0), tpf=1 << 20)
+
+
+# ---- balloons, for a party
+@new("balloon", 19, 30, at=(9, 11))
+def _(c):
+    c.disc(9, 11, 9, red[4], ry=11).disc(5, 6, 2, red[6], ry=3).poly([(9, 21), (6, 24), (12, 24)], red[3]).line(9, 25, 9, 27, grey[4]).line(10, 28, 10, 29, grey[4])
+
+
+@new("balloonheart", 21, 30, at=(10, 11))
+def _(c):
+    c.disc(5, 7, 5, pink[3]).disc(15, 7, 5, pink[3]).poly([(0, 9), (20, 9), (10, 22)], pink[3]).rect(3, 4, 3, 3, pink[5]).rect(9, 22, 3, 2, pink[2]).line(10, 24, 10, 29, grey[4])
+
+
+@new("balloonbomb", 21, 32, 2, 10, at=(10, 13))
+def _(c, i):
+    c.disc(10, 13, 10, ink[2]).disc(6, 9, 2, ink[4]).rect(8, 1, 5, 3, grey[3]).rect(12, 0, 2, 2, (G_ORANGE, G_YELLOW)[i])
+    c.rect(6, 12, 3, 3, grey[7]).rect(12, 12, 3, 3, grey[7]).rect(7, 18, 7, 1, grey[7]).line(10, 24, 10, 31, grey[4])
+
+
+@new("balloonstar", 23, 32, at=(11, 11))
+def _(c):
+    p = []
+    for k in range(10):
+        a, r = math.radians(k * 36), 11 if k % 2 == 0 else 5.2
+        p.append((11 + math.sin(a) * r, 11 - math.cos(a) * r))
+    c.poly(p, G_YELLOW).rect(9, 9, 2, 2, G_WHITE).line(11, 20, 11, 31, grey[4])
+
+
+rows("pop", """
+R...R...R
+.R..R..R.
+.........
+.........
+RR.....RR
+.........
+.........
+.R..R..R.
+R...R...R""", """
+R.......R
+.........
+.........
+.........
+.........
+.........
+.........
+.........
+R.......R""", tpf=5)
 
 
 # ---- the claw machine: a case that takes the whole picture

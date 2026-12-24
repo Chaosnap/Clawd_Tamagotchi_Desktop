@@ -348,7 +348,7 @@ pic k_pip 96,70
 kit sand 1000
 want have water 60 99,71 38,8
 best 820 920
-do sand 118,56 118,56 1 246
+do sand 118,56 118,56 1 282
 do wait 500
 = 1|Only the oil, please|只要油|The salad wants oil. Of water it has had enough.|沙拉只要油，水它喝够了。
 glass 50,40 3,60
@@ -360,7 +360,7 @@ kit water 1200
 want have oil 400 117,107 50,34
 want most water 40 117,107 50,34
 best 960 1080
-do water 80,54 80,54 2 172
+do water 80,54 80,54 2 222
 do wait 500
 = 1|Rain on the biscuits|下雨了|Keep the biscuits dry for ten seconds.|让饼干在雨里干上十秒。
 tap water 6,3 24 10
@@ -462,7 +462,7 @@ do wait 1100
 cup wall 70,104 100,40 4
 fill brine 74,124 92,16
 kit oil 420 fire 80
-want have salt 40 74,104 92,36
+want have salt 30 74,104 92,36
 hold 10
 best 400 460
 do oil 80,112 160,112 1 36
@@ -473,15 +473,14 @@ do wait 500
 wall 40,112 68,32
 wall 132,112 68,32
 wall 108,130 24,14
-kit earth 400 water 400 fire 200
-want have wall 230 108,112 24,18
-best 680 820
-do water 112,104 128,104 1 26
-do wait 60
+kit earth 400 water 200 fire 200
+want have wall 200 108,112 24,18
+best 600 720
 do earth 111,104 129,104 1 14
-do wait 60
 do earth 129,104 111,104 1 14
-do wait 240
+do wait 60
+do water 112,104 128,104 1 9
+do wait 500
 do fire 110,-1 130,-1 1 14
 do wait 60
 do fire 130,-1 110,-1 1 14
@@ -759,12 +758,11 @@ do wait 1200
 pull 4
 bat 60,70
 lamp 170,70
-kit water 700
+kit water 900
 want lit 1
 hold 60
-best 480 600
-do water 68,73 168,73 1 24
-do water 168,73 68,73 1 24
+best 640 780
+do water 68,73 168,73 2 26
 do wait 400
 = 5|And then …|然后就……|Everything is ready. Nearly everything. Then one spark.|都准备好了。差不多都准备好了。然后，一个火花。
 cup wall 30,18 80,34 3
