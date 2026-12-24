@@ -1,6 +1,6 @@
 #!/bin/bash
 # Builds one package into dist/ and goes through the program in a real window. Meant for GitHub Actions:
-#   tools/package.sh mac|windows|linux-x64|linux-arm64
+#   tools/package.sh mac|windows-x64|windows-arm64|linux-x64|linux-arm64
 #   tools/package.sh wine     no package: the program for Windows on Linux, to hear it (the Windows of the cloud has no sound card)
 cd "$(dirname "$0")/.." || exit 1
 what=$1 version=$(cat VERSION) name="Clawd Tamagotchi"
@@ -11,23 +11,22 @@ flags="-s -w -X github.com/Chaosnap/Clawd_Tamagotchi_Desktop/internal/game.Versi
 # home: from now on the programs find an empty home, with a space and Chinese letters in its name as many have
 home() {
   export HOME="$PWD/build/小克 home"; mkdir -p "$HOME"; unset XDG_CONFIG_HOME
-  [ "$what" = windows ] && APPDATA=$(cygpath -w "$HOME") && export APPDATA
+  case $what in windows-*) APPDATA=$(cygpath -w "$HOME"); export APPDATA ;; esac
 }
 
-# tour: the program goes through itself like somebody who has just got it, and once more to find the world again (cmd/clawd/tour.go)
+# tour: the program goes through itself (cmd/clawd/tour.go), the first time like somebody who has just got it, later to find its world again
+left=
 tour() {
-  local n pid left found
-  for n in 1 2; do
-    "$@" -tour "$PWD/log/$what" > log/tour.txt 2>&1 & # whole paths: a program inside an .app starts somewhere else
-    pid=$!
-    for _ in $(seq 1 120); do kill -0 $pid 2>/dev/null || break; sleep 1; done
-    kill $pid 2>/dev/null && echo "PROBLEM the window did not close by itself"
-    sed -E 's/^[-0-9: .]+ clawd\[[0-9:]*\] //' log/tour.txt | awk '{ if (!n[$0]++) l[++k] = $0 } END { for (i = 1; i <= k; i++) print l[i] (n[l[i]] > 1 ? "   (" n[l[i]] " times)" : "") }' | head -40
-    grep -q '^sound:' log/tour.txt || echo "PROBLEM tour $n did not come to its end"
-    [ $n = 1 ] && left=$(sed -n 's/^left  *//p' log/tour.txt) || found=$(sed -n 's/^found  *//p' log/tour.txt)
-  done
-  [ -n "$left" ] && [ "$left" = "$found" ] || echo "PROBLEM another world came back"
-  rm -f log/tour.txt
+  local to=$1 pid found; shift
+  "$@" -tour "$PWD/log/$to" > log/tour.txt 2>&1 & # whole paths: a program inside an .app starts somewhere else
+  pid=$!
+  for _ in $(seq 1 120); do kill -0 $pid 2>/dev/null || break; sleep 1; done
+  kill $pid 2>/dev/null && echo "PROBLEM the window did not close by itself"
+  sed -E 's/^[-0-9: .]+ clawd\[[0-9:]*\] //' log/tour.txt | awk '{ if (!n[$0]++) l[++k] = $0 } END { for (i = 1; i <= k; i++) print l[i] (n[l[i]] > 1 ? "   (" n[l[i]] " times)" : "") }' | head -40
+  grep -q '^sound:' log/tour.txt || echo "PROBLEM $to did not come to its end"
+  found=$(sed -n 's/^found  *//p' log/tour.txt)
+  [ -z "$left" ] || [ "$left" = "$found" ] || echo "PROBLEM another world came back"
+  left=$(sed -n 's/^left  *//p' log/tour.txt); rm -f log/tour.txt
 }
 
 # listen (Linux): a sound server without a loudspeaker, and what arrives there
@@ -53,7 +52,7 @@ pack() {
   bash tools/licenses.sh build/licenses
   case $what in
   mac)
-    export MACOSX_DEPLOYMENT_TARGET=11.0 CGO_ENABLED=1
+    export MACOSX_DEPLOYMENT_TARGET=13.0 CGO_ENABLED=1 # the oldest one that Go 1.27 runs on; also in Info.plist and in the texts
     GOARCH=arm64 go build -trimpath -ldflags "$flags" -o build/clawd-arm64 ./cmd/clawd &
     a=$!
     GOARCH=amd64 go build -trimpath -ldflags "$flags" -o build/clawd-amd64 ./cmd/clawd
@@ -76,27 +75,28 @@ pack() {
     mv "$app" "build/mac/$name/" && cp tools/pack/README-mac.txt "build/mac/$name/先看我 READ ME.txt"
     ditto -c -k --keepParent "build/mac/$name" dist/Clawd_Tamagotchi_mac.zip
     set +e; system_profiler SPAudioDataType | grep -v '^$' | head -20
-    home; tour "build/mac/$name/$name.app/Contents/MacOS/clawd"
+    home; p="build/mac/$name/$name.app/Contents/MacOS/clawd"; tour mac "$p"; tour mac "$p"
+    arch -x86_64 /usr/bin/true && tour mac-intel arch -x86_64 "$p" || echo "no Rosetta here: the half for Intel was not started"
     ;;
-  windows)
-    (cd cmd/clawd && go run github.com/tc-hib/go-winres@v0.3.3 simply --arch amd64,arm64 --icon ../../assets/icon/icon.ico --manifest gui --file-version "$version.0" --product-version "$version.0" --product-name "$name" --file-description "$name" --original-filename "$name.exe" --copyright "Unofficial fan work. Clawd belongs to Anthropic. Art and sound (c) 2026 Chaosnap")
-    for a in amd64 arm64; do
-      d=build/$a/$name; mkdir -p "$d"
-      GOOS=windows GOARCH=$a CGO_ENABLED=0 go build -trimpath -ldflags "$flags -H=windowsgui" -o "$d/$name.exe" ./cmd/clawd
-      cp -r build/licenses NOTICE.md LICENSE-ASSETS.md "$d/" && cp tools/pack/README-windows.txt "$d/先看我 READ ME.txt"
-      (cd build/$a && 7z a -bso0 -tzip "../../dist/Clawd_Tamagotchi_windows_$([ $a = amd64 ] && echo x64 || echo arm64).zip" "$name")
-    done
+  windows-*)
+    a=${what#windows-}; a=${a/x64/amd64}
+    (cd cmd/clawd && go run github.com/tc-hib/go-winres@v0.3.3 simply --arch $a --icon ../../assets/icon/icon.ico --manifest gui --file-version "$version.0" --product-version "$version.0" --product-name "$name" --file-description "$name" --original-filename "$name.exe" --copyright "Unofficial fan work. Clawd belongs to Anthropic. Art and sound (c) 2026 Chaosnap")
+    d=build/win/$name; mkdir -p "$d"
+    GOOS=windows GOARCH=$a CGO_ENABLED=0 go build -trimpath -ldflags "$flags -H=windowsgui" -o "$d/$name.exe" ./cmd/clawd
+    cp -r build/licenses NOTICE.md LICENSE-ASSETS.md "$d/" && cp tools/pack/README-windows.txt "$d/先看我 READ ME.txt"
+    (cd build/win && 7z a -bso0 -tzip "../../dist/Clawd_Tamagotchi_${what/-/_}.zip" "$name")
     set +e; powershell -NoProfile -Command "Get-Service Audiosrv | Format-List Name,Status; Get-CimInstance Win32_SoundDevice | Format-List Name,Status" | grep -v '^\s*$'
-    home; tour "build/amd64/$name/$name.exe"
+    home; tour $what "$d/$name.exe"; tour $what "$d/$name.exe"
     ;;
   linux-*)
     d=build/clawd-tamagotchi; mkdir -p $d
     CGO_ENABLED=1 go build -trimpath -ldflags "$flags" -o $d/clawd ./cmd/clawd
+    objdump -T $d/clawd | grep -oE 'GLIBC_[0-9.]+' | sort -Vu | tail -1; ldd $d/clawd
     cp -r build/licenses NOTICE.md LICENSE-ASSETS.md tools/pack/clawd-tamagotchi.desktop tools/pack/install.sh $d/
     cp assets/icon/icon256.png $d/clawd-tamagotchi.png && cp tools/pack/README-linux.txt $d/README.txt
     tar -C build -czf "dist/Clawd_Tamagotchi_${what/-/_}.tar.gz" clawd-tamagotchi
     set +e; home; listen
-    tour xvfb-run -a -s "-screen 0 1600x1000x24" bash -c 'openbox > /dev/null 2>&1 & sleep 1; "$0" "$@"' $d/clawd
+    for _ in 1 2; do tour $what xvfb-run -a -s "-screen 0 1600x1000x24" bash -c 'openbox > /dev/null 2>&1 & sleep 1; "$0" "$@"' $d/clawd; done
     heard
     bin="$HOME/.local/bin/clawd-tamagotchi"
     bash $d/install.sh && [ -x "$bin" ] && grep ^Exec "$HOME/.local/share/applications/clawd-tamagotchi.desktop" && bash $d/install.sh remove && [ ! -e "$bin" ] || echo "PROBLEM install.sh"
@@ -106,7 +106,7 @@ pack() {
     set +e; home; listen
     export WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml=" EBITENGINE_GRAPHICS_LIBRARY=opengl
     wine --version; xvfb-run -a wineboot -i > /dev/null 2>&1
-    tour xvfb-run -a -s "-screen 0 1600x1000x24" bash -c 'openbox > /dev/null 2>&1 & sleep 1; wine "$0" "$@"' dist/clawd.exe
+    for _ in 1 2; do tour wine xvfb-run -a -s "-screen 0 1600x1000x24" bash -c 'openbox > /dev/null 2>&1 & sleep 1; wine "$0" "$@"' dist/clawd.exe; done
     heard
     ;;
   esac

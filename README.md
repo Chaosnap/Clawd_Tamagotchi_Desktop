@@ -16,7 +16,7 @@
 
 | 系统 | 文件 |
 |---|---|
-| macOS 11 或更新（Apple 芯片和 Intel 通用） | [Clawd_Tamagotchi_mac.zip](https://github.com/Chaosnap/Clawd_Tamagotchi_Desktop/releases/latest/download/Clawd_Tamagotchi_mac.zip) |
+| macOS 13 或更新（Apple 芯片和 Intel 通用） | [Clawd_Tamagotchi_mac.zip](https://github.com/Chaosnap/Clawd_Tamagotchi_Desktop/releases/latest/download/Clawd_Tamagotchi_mac.zip) |
 | Windows 10 / 11 | [x64](https://github.com/Chaosnap/Clawd_Tamagotchi_Desktop/releases/latest/download/Clawd_Tamagotchi_windows_x64.zip)（一般选这个） · [ARM64](https://github.com/Chaosnap/Clawd_Tamagotchi_Desktop/releases/latest/download/Clawd_Tamagotchi_windows_arm64.zip) |
 | Linux | [x64](https://github.com/Chaosnap/Clawd_Tamagotchi_Desktop/releases/latest/download/Clawd_Tamagotchi_linux_x64.tar.gz) · [ARM64](https://github.com/Chaosnap/Clawd_Tamagotchi_Desktop/releases/latest/download/Clawd_Tamagotchi_linux_arm64.tar.gz) |
 
@@ -24,7 +24,7 @@
 
 * **macOS**：把程序拖进“应用程序”，双击一次；再到“系统设置 → 隐私与安全性”最下面点“仍要打开”。
 * **Windows**：先把整个文件夹解压出来，双击 `Clawd Tamagotchi.exe`；出现蓝色窗口时点“更多信息 → 仍要运行”。
-* **Linux**：运行 `./clawd`，或者用 `./install.sh` 装进应用菜单。需要 OpenGL 和 ALSA；Wayland 要有 XWayland。
+* **Linux**：运行 `./clawd`，或者用 `./install.sh` 装进应用菜单。需要 OpenGL、ALSA 和 glibc 2.35（Ubuntu 22.04、Debian 12 起）；Wayland 要有 XWayland。
 
 每次更新后的最新预览版在 [nightly](https://github.com/Chaosnap/Clawd_Tamagotchi_Desktop/releases/tag/nightly)。
 

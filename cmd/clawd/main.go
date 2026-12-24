@@ -240,7 +240,7 @@ func (w *window) dress() {
 			n = clamp(int(math.Round(float64(s.Size)*dpi)), 1, most)
 		}
 		if s.Mini {
-			n = max(1, int(dpi+0.5)/2)
+			n = max(1, int(math.Round(dpi/2)))
 		}
 		ww, wh := int(math.Round(float64(picW*n)/dpi)), int(math.Round(float64(picH*n)/dpi))
 		ebiten.SetWindowDecorated(!s.Mini)

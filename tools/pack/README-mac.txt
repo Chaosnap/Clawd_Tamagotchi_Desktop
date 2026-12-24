@@ -1,4 +1,4 @@
-Clawd Tamagotchi — macOS 11 或更新，Apple 芯片和 Intel 都能用
+Clawd Tamagotchi — macOS 13 或更新，Apple 芯片和 Intel 都能用
 
 怎么打开
 1. 把 “Clawd Tamagotchi” 拖进“应用程序”文件夹。
@@ -9,7 +9,7 @@ Clawd Tamagotchi — macOS 11 或更新，Apple 芯片和 Intel 都能用
 F11 全屏，F12 截图，Esc 打开小电脑。
 
 
-Clawd Tamagotchi — macOS 11 or later, Apple silicon and Intel
+Clawd Tamagotchi — macOS 13 or later, Apple silicon and Intel
 
 How to open it
 1. Drag “Clawd Tamagotchi” into the folder Applications.

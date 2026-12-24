@@ -4,7 +4,7 @@
 
 | 系统 | 下载 |
 |---|---|
-| macOS 11 或更新（Apple 芯片和 Intel 通用） | `Clawd_Tamagotchi_mac.zip` |
+| macOS 13 或更新（Apple 芯片和 Intel 通用） | `Clawd_Tamagotchi_mac.zip` |
 | Windows 10 / 11 | `Clawd_Tamagotchi_windows_x64.zip`（ARM 电脑用 `arm64`） |
 | Linux | `Clawd_Tamagotchi_linux_x64.tar.gz`（ARM 用 `arm64`） |
 

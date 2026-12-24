@@ -16,7 +16,7 @@ By default the town keeps the time of your computer. When it is dark outside, it
 
 | System | File |
 |---|---|
-| macOS 11 or later, Apple silicon and Intel | [Clawd_Tamagotchi_mac.zip](https://github.com/Chaosnap/Clawd_Tamagotchi_Desktop/releases/latest/download/Clawd_Tamagotchi_mac.zip) |
+| macOS 13 or later, Apple silicon and Intel | [Clawd_Tamagotchi_mac.zip](https://github.com/Chaosnap/Clawd_Tamagotchi_Desktop/releases/latest/download/Clawd_Tamagotchi_mac.zip) |
 | Windows 10 / 11 | [x64](https://github.com/Chaosnap/Clawd_Tamagotchi_Desktop/releases/latest/download/Clawd_Tamagotchi_windows_x64.zip) (most computers) · [ARM64](https://github.com/Chaosnap/Clawd_Tamagotchi_Desktop/releases/latest/download/Clawd_Tamagotchi_windows_arm64.zip) |
 | Linux | [x64](https://github.com/Chaosnap/Clawd_Tamagotchi_Desktop/releases/latest/download/Clawd_Tamagotchi_linux_x64.tar.gz) · [ARM64](https://github.com/Chaosnap/Clawd_Tamagotchi_Desktop/releases/latest/download/Clawd_Tamagotchi_linux_arm64.tar.gz) |
 
@@ -24,7 +24,7 @@ The program is not signed, so your system stops it the first time:
 
 * **macOS**: drag it into Applications and double-click it once. Then open System Settings → Privacy & Security, scroll to the end and press “Open Anyway”.
 * **Windows**: unpack the whole folder and double-click `Clawd Tamagotchi.exe`. If a blue window appears, press “More info”, then “Run anyway”.
-* **Linux**: run `./clawd`, or put it into your menu with `./install.sh`. It needs OpenGL and ALSA, and XWayland on Wayland.
+* **Linux**: run `./clawd`, or put it into your menu with `./install.sh`. It needs OpenGL, ALSA and glibc 2.35 (Ubuntu 22.04, Debian 12 or newer), and XWayland on Wayland.
 
 The preview renewed by every change is called [nightly](https://github.com/Chaosnap/Clawd_Tamagotchi_Desktop/releases/tag/nightly).
 
