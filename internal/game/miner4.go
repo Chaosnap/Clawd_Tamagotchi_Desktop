@@ -587,23 +587,25 @@ func (m *mining) paintCell(x, y, k int) {
 	}
 	// open sides are rounded off
 	open := func(i, j int) bool { q := m.at(i, j); return !q.hard() || q.kind == mBoulder }
-	sub := func(name string, x, y, w, h int) px.Pic { return patch(px.Get("q" + num(k) + name).F[0], x, y, w, h) }
+	crust := func(name string) *px.Pic { return px.Get("q" + num(k) + name).F[0] }
+	along := func(p *px.Pic, y int) { // 16 pixels of a crust; its anchor is the edge of the rock
+		a.pic(&px.Pic{W: mT, H: p.H, AY: p.AY, Stride: p.Stride, P: p.P[mod(x, 4)*mT:]}, X, y, px.Opt{})
+	}
+	upright := func(x int, flip bool) {
+		p := crust("_left")
+		a.pic(&px.Pic{W: p.W, H: mT, AX: p.AX, Stride: p.Stride, P: p.P[mod(y+b2i(flip), 4)*mT*p.Stride:]}, x, Y, px.Opt{Flip: flip})
+	}
 	if open(x, y+1) {
-		p := sub("_bot", mod(x, 4)*mT, 0, mT, 7)
-		a.pic(&p, X, Y+mT-5, px.Opt{})
+		along(crust("_bot"), Y+mT-1)
 	}
 	if open(x-1, y) {
-		p := sub("_left", 0, mod(y, 4)*mT, 7, mT)
-		a.pic(&p, X-2, Y, px.Opt{})
+		upright(X, false)
 	}
 	if open(x+1, y) {
-		p := sub("_left", 0, mod(y+1, 4)*mT, 7, mT)
-		p.AX = 6
-		a.pic(&p, X+mT+1-6, Y, px.Opt{Flip: true})
+		upright(X+mT-1, true)
 	}
 	if open(x, y-1) {
-		p := sub("_top", mod(x, 4)*mT, 0, mT, 7)
-		a.pic(&p, X, Y-2, px.Opt{})
+		along(crust("_top"), Y)
 	}
 	if n := int(c.hurt) * 3 / int(m.tough(c, y)); c.hurt > 0 {
 		a.frame("q_crack"+num(clamp(n, 0, 2)), 0, X, Y, px.Opt{})

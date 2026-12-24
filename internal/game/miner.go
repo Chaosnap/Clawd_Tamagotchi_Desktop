@@ -252,15 +252,78 @@ func (w *World) newMining() *mining {
 	m := &mining{w: w, day: day, seed: w.Seed*31 + day*7919 + 5}
 	m.cells = make([]lump, mW*mH)
 	m.r = NewRand(uint64(m.seed))
-	m.makeHall()
+	m.make()
+	m.restore()
+	return m
+}
+
+// make fills the whole mountain first and then opens it, from the top to the bottom.
+func (m *mining) make() {
 	for l := 1; l <= mLevels; l++ {
-		m.makeLevel(l)
+		m.makeRock(l)
 	}
 	for x := range mW { // the bottom of the world
 		m.cells[(mH-1)*mW+x] = lump{kind: mPlate}
 	}
-	m.restore()
-	return m
+	m.makeHall()
+	for l := 1; l <= mLevels; l++ {
+		m.makeLevel(l)
+	}
+	for y := mHall - 1; y < mHall+3; y++ { // the ladder of the shaft stays, whatever has been dug beside it
+		for x := 21; x < 24; x++ {
+			m.cells[y*mW+x] = lump{climb: uint8(b2i(x == 21))}
+		}
+	}
+	m.putDown()
+}
+
+// putDown puts everything down that has lost its floor while the rest was dug.
+func (m *mining) putDown() {
+	n := 0
+	for _, t := range m.things {
+		x, y := t.X/mT, t.Y/mT
+		if t.Hangs {
+			if t.Use == "ice" && !m.at(x, y-1).hard() {
+				continue
+			}
+			m.things[n] = t
+			n++
+			continue
+		}
+		if t.Use == "shop" && y > mHall {
+			for i := x - 2; i <= x+1; i++ {
+				m.set(i, y, mHard)
+			}
+		}
+		for y < mH-1 && !m.at(x, y).hard() {
+			y++
+		}
+		if t.Y = y * mT; m.at(x, y-1).hard() || m.at(x, y-1).hot || y < mHall && t.Y != (mHall-1)*mT {
+			continue
+		}
+		m.things[n] = t
+		n++
+	}
+	m.things = m.things[:n]
+	n = 0
+	for _, f := range m.foes {
+		x, y := f.x>>8/mT, f.y>>8/mT
+		if f.kind == "bat" {
+			if m.at(x, y).hard() || !m.at(x, y-1).hard() {
+				continue
+			}
+		} else {
+			for y < mH-1 && !m.at(x, y).hard() {
+				y++
+			}
+			if f.y = (y * mT) << 8; m.at(x, y-1).hard() || m.at(x, y-1).hot {
+				continue
+			}
+		}
+		m.foes[n] = f
+		n++
+	}
+	m.foes = m.foes[:n]
 }
 
 func (m *mining) makeHall() {
@@ -298,16 +361,12 @@ func (m *mining) makeHall() {
 	m.at(21, mHall-2).climb = 1
 }
 
-// makeLevel fills ten rows: rock, veins of ore, holes, and in each half something to be found.
-func (m *mining) makeLevel(l int) {
-	r := NewRand(uint64(m.seed) + uint64(l)*7907)
-	k, top := mineLayer(l), levelTop(l)
+// makeRock fills the ten rows of a level.
+func (m *mining) makeRock(l int) {
+	top := levelTop(l)
 	for y := top; y < top+mLevelH; y++ {
 		for x := range mW {
 			c := &m.cells[y*mW+x]
-			if l == 1 && y < top+3 && x > 19 && x < 25 {
-				continue // below the shaft it is open already
-			}
 			*c = lump{kind: mRock}
 			switch {
 			case x == 0 || x == mW-1:
@@ -319,11 +378,19 @@ func (m *mining) makeLevel(l int) {
 			}
 		}
 	}
+}
+
+// makeLevel puts veins of ore into a level, holes, and in each half something to be found.
+func (m *mining) makeLevel(l int) {
+	r := NewRand(uint64(m.seed) + uint64(l)*7907)
+	k, top := mineLayer(l), levelTop(l)
 	if l%5 == 0 {
 		m.makeArena(r, l, top)
 		return
 	}
-	m.veins(r, l, k, top)
+	for range 9 + r.N(4) {
+		m.vein(r, k, top)
+	}
 	halves := r.shuffle(2)
 	shop := l%5 == 3
 	for i, h := range halves {
@@ -343,9 +410,12 @@ func (m *mining) makeLevel(l int) {
 			}
 		}
 	}
+	for i := 0; i < 60 && m.ores(top) < 18; i++ { // holes have taken too much of it
+		m.vein(r, k, top)
+	}
 	for range r.In(2, 3+min(l/6, 3)) { // boulders wait in the rock
 		x, y := r.In(2, mW-3), r.In(top+1, top+mLevelH-2)
-		if m.at(x, y).kind == mRock && m.at(x, y+1).hard() {
+		if c := m.at(x, y); c.kind == mRock && c.ore == 0 && m.at(x, y+1).hard() {
 			m.set(x, y, mBoulder)
 		}
 	}
@@ -373,37 +443,45 @@ func (m *mining) makeLevel(l int) {
 	}
 }
 
-// veins lets ore grow in the rock.
-func (m *mining) veins(r *Rand, l, k, top int) {
+// vein lets ore grow in the rock of a level.
+func (m *mining) vein(r *Rand, k, top int) {
 	sum := 0
 	for _, o := range mineOres {
 		sum += o.From[k]
 	}
-	for range 9 + r.N(4) {
-		n, ore := r.N(sum), uint8(0)
-		for i, o := range mineOres {
-			if n -= o.From[k]; n < 0 {
-				ore = uint8(i + 1)
-				break
-			}
-		}
-		x, y := r.In(1, mW-2), r.In(top, top+mLevelH-1)
-		size := r.In(2, 5)
-		if mineOres[ore-1].Gem {
-			size = r.In(1, 3)
-		}
-		for range size * 2 {
-			if c := m.at(x, y); (c.kind == mRock || c.kind == mHard) && c.ore == 0 && size > 0 {
-				c.ore = ore
-				size--
-			}
-			if r.P(50) {
-				x = clamp(x+1-2*r.N(2), 1, mW-2)
-			} else {
-				y = clamp(y+1-2*r.N(2), top, top+mLevelH-1)
-			}
+	n, ore := r.N(sum), uint8(0)
+	for i, o := range mineOres {
+		if n -= o.From[k]; n < 0 {
+			ore = uint8(i + 1)
+			break
 		}
 	}
+	x, y := r.In(1, mW-2), r.In(top, top+mLevelH-1)
+	size := r.In(2, 5)
+	if mineOres[ore-1].Gem {
+		size = r.In(1, 3)
+	}
+	for range size * 2 {
+		if c := m.at(x, y); (c.kind == mRock || c.kind == mHard) && c.ore == 0 && size > 0 {
+			c.ore = ore
+			size--
+		}
+		if r.P(50) {
+			x = clamp(x+1-2*r.N(2), 1, mW-2)
+		} else {
+			y = clamp(y+1-2*r.N(2), top, top+mLevelH-1)
+		}
+	}
+}
+
+// ores counts the ore of a level.
+func (m *mining) ores(top int) (n int) {
+	for y := top; y < top+mLevelH; y++ {
+		for x := range mW {
+			n += b2i(m.at(x, y).ore > 0)
+		}
+	}
+	return
 }
 
 // hollow opens a round room, and gives the row of its floor in the middle.
@@ -611,10 +689,7 @@ func (m *mining) keep() {
 func (m *mining) untouched() []uint8 {
 	q := &mining{w: m.w, day: m.day, seed: m.seed, cells: make([]lump, mW*mH)}
 	q.r = NewRand(uint64(q.seed))
-	q.makeHall()
-	for l := 1; l <= mLevels; l++ {
-		q.makeLevel(l)
-	}
+	q.make()
 	l := make([]uint8, len(q.cells))
 	for i := range q.cells {
 		l[i] = q.cells[i].kind

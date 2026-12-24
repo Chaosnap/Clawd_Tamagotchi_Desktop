@@ -47,7 +47,7 @@ func TestMineIsMade(t *testing.T) {
 			if s.Hangs || s.Use == "gone" {
 				continue
 			}
-			if x, y := s.X/mT, s.Y/mT; q.at(x, y-1).hard() || !q.at(x, y).hard() && s.Use != "beam" && s.Use != "cart" {
+			if x, y := s.X/mT, s.Y/mT; q.at(x, y-1).hard() || !q.at(x, y).hard() {
 				t.Errorf("mine %d: %s %s stands wrong at %d,%d", i, s.Name, s.Use, x, y)
 			}
 		}
