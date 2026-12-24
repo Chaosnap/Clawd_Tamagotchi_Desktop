@@ -199,6 +199,17 @@ def _(c):
     c.line(16, -22, 14, -34, grey[4]).line(14, -34, 6, -38, grey[4]).rect(1, -40, 9, 4, sea[3]).rect(3, -36, 5, 1, G_YELLOW).rect(-3, -21, 12, 5, green[3]).rect(-1, -20, 3, 2, ink[1]).rect(5, -19, 2, 1, gold[4]).rect(-17, -20, 6, 2, grey[4]).rect(-18, -24, 2, 4, red[3]).rect(-14, -24, 2, 4, blue[4])
 
 
+@new("till", 34, 34, top=[8, -16, 8, 6], light=[[-3, -25, 9, 6, 60]])
+def _(c):  # the counter of a shop: whoever stands before it can buy something
+    c.rect(-14, -13, 28, 13, wood[3]).rect(-14, -3, 28, 3, wood[2]).rect(-16, -16, 32, 3, wood[5]).rect(-14, -13, 28, 1, wood[2])
+    for x in (-10, -1, 8):
+        c.rect(x, -10, 4, 5, wood[4])
+    c.rect(-10, -23, 15, 7, red[3]).rect(-10, -17, 15, 1, red[2]).rect(-8, -28, 11, 5, grey[2]).rect(-7, -27, 9, 3, sea[1]).rect(-5, -26, 2, 1, G_GREEN).rect(-1, -26, 2, 1, G_GREEN)
+    for i in range(6):
+        c.rect(-8 + i % 3 * 4, -21 + i // 3 * 2, 2, 1, wood[8])
+    c.rect(10, -20, 1, 4, wood[2]).rect(8, -25, 5, 5, gold[4]).rect(10, -24, 1, 3, gold[2])
+
+
 @new("vanity", 36, 50, foot=(30, 10), use="mirror")
 def _(c):
     c.disc(0, -34, 12, wood[5], 14).disc(0, -34, 10, glass[1], 12).line(-5, -30, 3, -42, glass[2], 2)

@@ -1730,14 +1730,17 @@ func (w *World) useItem(id string) {
 	do := func(f func(s *S)) { w.run(&h.Actor, true, f) }
 	hx, hy := h.Px()
 	switch {
-	case id == "potion":
+	case id == "potion" || strings.HasPrefix(id, "potion_"):
 		do(func(s *S) {
-			if !w.take("potion", 1) {
+			if !w.take(id, 1) {
 				return
 			}
 			s.Do("potion")
-			k := One(w.rnd, morphOrder)
-			w.become(k, 60*90)
+			k, long := One(w.rnd, morphOrder), 60*90
+			if len(id) > 7 {
+				k, long = id[7:], 60*180
+			}
+			w.become(k, long)
 			w.thinks(morphs[k].Line)
 		})
 	case id == "sapling" && w.here == w.land:

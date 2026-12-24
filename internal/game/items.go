@@ -65,6 +65,15 @@ func (i *Item) Has(tag string) bool {
 var kindNames = map[string]Tx{"crop": T("Harvest", "收成"), "wild": T("From the woods", "山野"), "sea": T("From the beach", "海滩"), "farm": T("From the barn", "牧场"), "pantry": T("Pantry", "调料"), "stuff": T("Materials", "材料"),
 	"gem": T("Stones", "矿石"), "fish": T("Fish", "鱼"), "bug": T("Insects", "虫子"), "dish": T("Dishes", "菜"), "drink": T("Drinks", "饮料"), "special": T("Special", "特别的东西"), "feast": T("Festivals", "节日")}
 
+// setPotions makes one potion for everything that he can turn into.
+func setPotions() {
+	l := []string{"green", "blue", "pink", "gold", "red", "orange", "sea", "leaf", "grey", "wood"}
+	for i, id := range morphOrder {
+		m := morphs[id]
+		addItem(&Item{ID: "potion_" + id, Name: T(m.Name.En+" potion", m.Name.Zh+"药水"), Icon: "potion*purple>" + l[i%len(l)], Kind: "special", Price: 44, Note: m.Line})
+	}
+}
+
 func setItems() {
 	loadItems("crop", `
 radish|Radish|樱桃萝卜||9|60|veg root crisp|Quick to grow and a little cheeky.|长得快，脾气有点辣。
@@ -199,6 +208,7 @@ rainbow|Piece of a rainbow|彩虹碎片||95|0|gem|It was at the end, as document
 	loadItems("special", `
 seeds|Seeds|种子||5|0||Small promises.|很小的承诺。
 potion|Potion|变身药水||30|0||One claw at a time.|一次一爪子。
+bait|Bait|鱼饵||3|0||Wriggles. Please do not give it a name.|还在动，请不要给它起名字。
 letter|Letter|信||1|0|paper|Pip carried it. Not all of it.|皮皮送来的，不全。
 fragment|Fragment|残片||1|0||It hums when he holds it.|拿在手里会嗡嗡响。
 beacon|Beacon|信标||1|0||Points at a door that is already here.|指着一扇本来就在这里的门。
@@ -237,6 +247,16 @@ func picOf(id string) (*px.Pic, *px.Map) {
 	var v iconPic
 	kind, name, ok := strings.Cut(id, ":")
 	switch {
+	case id == "field": // four beds
+		v.p = px.NewPic(14, 14, 0, 0)
+		v.p.Rect(0, 1, 14, 12, px.Earth[3])
+		for i := range 4 {
+			x, y := i%2*7, 1+i/2*6
+			v.p.Rect(x+1, y+1, 5, 4, px.Earth[1])
+			v.p.Rect(x+3, y, 1, 3, px.Green[4])
+			v.p.Rect(x+2, y, 1, 1, px.Green[5])
+			v.p.Rect(x+4, y+1, 1, 1, px.Green[5])
+		}
 	case !ok:
 		if i := Items[id]; i != nil {
 			v = iconByName(i.Icon)
@@ -244,6 +264,8 @@ func picOf(id string) (*px.Pic, *px.Map) {
 			v = iconByName(id)
 		} else if px.Has("z_" + id) {
 			v.p = px.Get("z_" + id).F[0]
+		} else if px.Has("j_" + id) {
+			v.p = px.Get("j_" + id).F[0]
 		}
 	case kind == "seed":
 		p := *px.Get("i_seeds").F[0]
@@ -261,6 +283,46 @@ func picOf(id string) (*px.Pic, *px.Map) {
 		}
 	case kind == "look":
 		v.p = lookPic(name)
+	case kind == "skin":
+		v.p = wearPic(Outfit{Skin: name})
+	case kind == "wall" || kind == "floor": // a sample
+		v.p = px.NewPic(14, 14, 0, 0)
+		for y := range 14 {
+			for x := range 14 {
+				k := px.Wood[1]
+				if x > 0 && y > 0 && x < 13 && y < 13 {
+					if kind == "wall" {
+						k = wallStyle(name)(x+6, y+7, 90)
+					} else {
+						k = floorStyle(name)(x+3, y)
+					}
+				}
+				v.p.Set(x, y, k)
+			}
+		}
+	case kind == "tool":
+		v.p = px.Get(toolPics[name]).F[0]
+	case kind == "room":
+		v = iconByName("key")
+	case kind == "big":
+		v.p = px.Get("b2_" + name).F[0]
+	case kind == "pet":
+		v = iconByName(speciesOf(name).Icons[0])
+	case kind == "song":
+		v = iconByName("record")
+	case kind == "flag":
+		v.p = px.Get("y_" + name).F[0]
+	case kind == "dish" || kind == "cross": // a card with a small picture
+		v.p = px.NewPic(14, 14, 0, 0)
+		edge := px.Wood[3]
+		if kind == "cross" {
+			edge = px.Green[3]
+		}
+		v.p.Rect(1, 0, 12, 14, edge)
+		v.p.Rect(2, 1, 10, 12, px.Wood[8])
+		v.p.Rect(3, 11, 8, 1, px.Wood[5])
+		f, m := picOf(name)
+		v.p.Put(&px.Pic{W: f.W, H: f.H, Stride: f.Stride, P: f.P}, 3, 2, px.Opt{Map: m, W: 8, H: 8})
 	}
 	icons[id] = v
 	return v.p, v.m
@@ -311,9 +373,52 @@ func nameOf(id string) string {
 		if i := Items[id]; i != nil {
 			return i.Name.String()
 		}
+		if id == "field" {
+			return pick("A larger field", "更大的田")
+		}
 		return id
 	}
 	switch kind {
+	case "skin":
+		if s := skinByID[name]; s != nil {
+			return s.Name.String()
+		}
+	case "wall":
+		for _, s := range wallStyles {
+			if s.ID == name {
+				return pick("Wallpaper: ", "墙纸：") + s.Name.String()
+			}
+		}
+	case "floor":
+		for _, s := range floorStyles {
+			if s.ID == name {
+				return pick("Floor: ", "地板：") + s.Name.String()
+			}
+		}
+	case "tool":
+		return toolNames[name].String()
+	case "room":
+		if r := planByID(homePlan, name); r != nil {
+			return pick("A new room: ", "新房间：") + r.Name.String()
+		}
+	case "big":
+		if r := planByID(otherPlan, name); r != nil {
+			return pick("Larger: ", "扩建：") + r.Name.String()
+		}
+	case "pet":
+		return speciesOf(name).Name.String()
+	case "song":
+		for _, s := range songList {
+			if s.ID == name {
+				return s.Name.String()
+			}
+		}
+	case "flag":
+		return pick("Scarecrow", "稻草人")
+	case "dish":
+		return pick("Recipe: ", "菜谱：") + nameOf(name)
+	case "cross":
+		return pick("Note: how to grow ", "种植笔记：") + nameOf(name)
 	case "seed":
 		return nameOf(name) + pick(" seeds", "种子")
 	case "u":

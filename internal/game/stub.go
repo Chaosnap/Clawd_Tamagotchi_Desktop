@@ -4,30 +4,17 @@ package game
 
 func (w *World) folkDawn() {}
 
-// Feast is a special day.
-type Feast struct {
-	ID         string
-	Name, Note Tx
-	Icon       string
-	From, To   int
-}
+func (w *World) decorate()         {}
+func (w *World) dawnFeast()        {}
+func (w *World) feastHint() string { return pick("Join in", "参加活动") }
+func (w *World) joinFeast(s *S)    {}
 
-type tag struct{}
-
-func (w *World) feastOf(d Date) *Feast { return nil }
-func (w *World) decorate()             {}
-func (w *World) dawnFeast()            {}
-func (w *World) feastHint() string     { return pick("Join in", "参加活动") }
-func (w *World) joinFeast(s *S)        {}
-
-func (w *World) stockShops()                    {}
-func (w *World) music()                         {}
-func (w *World) furnishHouse(p *Place, c *Cell) {}
-func (w *World) autopilot()                     {}
-func (w *World) chat(s *S, f *Folk)             { s.Do("wave") }
-func (w *World) fish(s *S, x, y int)            { s.Do("cast") }
-func (w *World) rocket(x, y int, shape string)  {}
-func (w *World) skyLantern(x, y int)            {}
+func (w *World) music()                        {}
+func (w *World) autopilot()                    {}
+func (w *World) chat(s *S, f *Folk)            { s.Do("wave") }
+func (w *World) fish(s *S, x, y int)           { s.Do("cast") }
+func (w *World) rocket(x, y int, shape string) {}
+func (w *World) skyLantern(x, y int)           {}
 
 func nightStall(s *S, t *Thing)   { s.Do("shrug") }
 func stargazing(s *S, t *Thing)   { s.spend("stars", "telescope", 300, 60, nil) }
@@ -59,10 +46,9 @@ func (e *empty) Run(g *Game, on bool) {
 	}
 }
 
-func newCrate(g *Game) Screen           { return &empty{} }
-func newShop(g *Game, id string) Screen { return &empty{} }
-func newNotice(g *Game) Screen          { return &empty{} }
-func newCraft(g *Game) Screen           { return &empty{} }
+func newCrate(g *Game) Screen  { return &empty{} }
+func newNotice(g *Game) Screen { return &empty{} }
+func newCraft(g *Game) Screen  { return &empty{} }
 
 func (p *computer) arrange(g *Game, w *World, x, y, wd, ht int) {}
 

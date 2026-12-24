@@ -244,7 +244,7 @@ func usable(id string) string {
 	switch {
 	case i == nil:
 		return ""
-	case id == "potion":
+	case id == "potion" || strings.HasPrefix(id, "potion_"):
 		return pick("Drink it", "喝下去")
 	case id == "sapling":
 		return pick("Plant it here", "种在这里")
@@ -558,7 +558,7 @@ func (w *World) entries(t int) (l []entry) {
 		}
 	case 4:
 		for _, i := range itemOrder {
-			if strings.Contains(" wild sea gem farm special feast ", " "+i.Kind+" ") {
+			if strings.Contains(" wild sea gem farm special feast ", " "+i.Kind+" ") && !strings.HasPrefix(i.ID, "potion_") {
 				l = append(l, found(i.ID))
 			}
 		}

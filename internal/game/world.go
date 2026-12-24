@@ -414,13 +414,15 @@ func (w *World) skyMinutes(long bool) {
 // dawn begins a day.
 func (w *World) dawn(first bool) {
 	w.Daily = map[string]int{}
+	if first {
+		w.Flags["since"] = w.Clock.Day() + 1
+	}
 	w.sellCrate()
 	w.farmDawn()
 	w.petDawn()
 	w.sprinkleDrops()
 	w.mailDawn(first)
 	w.folkDawn()
-	w.stockShops()
 	w.dawnFeast()
 }
 

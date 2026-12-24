@@ -2,14 +2,23 @@ package game
 
 import "github.com/Chaosnap/Clawd_Tamagotchi_Desktop/internal/px"
 
-// Styles of walls and floors, bought and changed like clothes. x and y count from the upper left corner of the wall or the floor, h is
-// the height of the wall.
-var wallStyles = []struct {
+type wallpaper struct {
 	ID    string
 	Name  Tx
 	Price int
 	f     func(x, y, h int) uint8
-}{
+}
+
+type flooring struct {
+	ID    string
+	Name  Tx
+	Price int
+	f     func(x, y int) uint8
+}
+
+// Styles of walls and floors, bought and changed like clothes. x and y count from the upper left corner of the wall or the floor, h is
+// the height of the wall.
+var wallStyles = []wallpaper{
 	{"green", T("Green leaves", "绿叶"), 60, func(x, y, h int) uint8 {
 		if c := panel(x, y, h, px.Wood); c != 0 {
 			return c
@@ -197,12 +206,7 @@ func panel(x, y, h int, r []uint8) uint8 {
 	return r[3]
 }
 
-var floorStyles = []struct {
-	ID    string
-	Name  Tx
-	Price int
-	f     func(x, y int) uint8
-}{
+var floorStyles = []flooring{
 	{"boards", T("Oak boards", "橡木地板"), 60, func(x, y int) uint8 { return boards(x, y, px.Wood, 4) }},
 	{"dark", T("Dark boards", "深色地板"), 60, func(x, y int) uint8 { return boards(x, y, px.Wood, 3) }},
 	{"tiles", T("Kitchen tiles", "厨房地砖"), 80, func(x, y int) uint8 {

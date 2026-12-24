@@ -1,0 +1,54 @@
+package game
+
+import "time"
+
+// ShopCards takes pictures of the shops and of the houses in which they are.
+func ShopCards() (l []Postcard) {
+	g := New(memStore{}, noSpeaker{}, time.Date(2026, 4, 12, 10, 20, 0, 0, time.UTC))
+	w := richWorld(g, "小克", 1, 12, 620)
+	w.Coins = 860
+	w.add("ticket", 64, 0)
+	w.Tools["can"], w.Tools["hoe"] = 1, 2
+	open := func(id string, keys ...Btn) *shop {
+		g.Swap(&play{})
+		g.wait(2)
+		g.toasts = nil
+		s := newShop(g, id).(*shop)
+		g.Push(s)
+		g.wait(40)
+		for _, k := range keys {
+			g.press(k)
+		}
+		g.wait(90)
+		return s
+	}
+	for _, q := range []struct {
+		name, id string
+		keys     []Btn
+	}{{"960_shop_pagu", "shop", []Btn{KRight, KRight}}, {"961_shop_pagu_sell", "shop", []Btn{KZ, KRight, KDown, KA}}, {"962_shop_tailor", "tailor", []Btn{KRight}}, {"963_shop_colours", "tailor", []Btn{KC, KRight}}, {"964_shop_tools", "workshop", []Btn{KRight}}, {"965_shop_rooms", "workshop", []Btn{KC, KRight}},
+		{"966_shop_tea", "teahouse", nil}, {"967_shop_library", "library", []Btn{KRight}}, {"968_shop_seeds", "moss", []Btn{KRight}}, {"969_shop_herbs", "herbs", []Btn{KRight}}, {"970_shop_fish", "otto", nil}, {"971_shop_prizes", "arcade", []Btn{KRight}},
+		{"972_shop_market", "market", []Btn{KRight}}, {"973_shop_farm", "farm", nil}, {"974_shop_animals", "farm", []Btn{KC, KRight, KRight}}, {"975_shop_post", "post", nil}} {
+		open(q.id, q.keys...)
+		l = append(l, g.snap(q.name))
+	}
+	open("shop", KC)
+	for range 3 {
+		g.press(KA)
+	}
+	g.wait(14)
+	l = append(l, g.snap("976_shop_buying"))
+	SetEnglish(true)
+	g.Set.English = true
+	open("shop", KRight)
+	l = append(l, g.snap("977_shop_english"))
+	SetEnglish(false)
+	g.Set.English = false
+	for _, id := range []string{"shop", "tailor", "teahouse"} {
+		g.Swap(&play{})
+		at := w.places[id].Spots["folk"]
+		w.goTo(id, at[0]-16, at[1]+4, 0)
+		g.wait(60)
+		l = append(l, g.snap("978_house_"+id))
+	}
+	return
+}

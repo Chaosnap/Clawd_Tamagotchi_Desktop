@@ -11,7 +11,7 @@ import (
 func shots(dir string) {
 	m := game.LandPicture(4)
 	save(dir, "land", m, 1)
-	for _, s := range slices.Concat(game.Postcards(), game.MenuCards(), game.WorkCards()) {
+	for _, s := range slices.Concat(game.Postcards(), game.MenuCards(), game.WorkCards(), game.ShopCards()) {
 		save(dir, s.Name, s.Pic, 1)
 	}
 	fmt.Println("ok", px.Pal[1] != 0)
