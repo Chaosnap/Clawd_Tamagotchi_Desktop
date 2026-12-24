@@ -52,8 +52,9 @@ func lerp3(a, b [3]int, t int) (o [3]int) {
 	return
 }
 
-// hourOf mixes the rows of the table and lets the weather change them.
-func hourOf(min int, w Weather) hour {
+// hourOf mixes the rows of the table and lets the weather change them: clouds take the sun away and give some of it back from everywhere,
+// rain makes the day dark, snow and fog make it pale.
+func hourOf(min int, q *Air) hour {
 	min = (min%1440 + 1440) % 1440
 	i := sort.Search(len(hours), func(i int) bool { return hours[i].min > min })
 	a := hours[i-1]
@@ -64,29 +65,51 @@ func hourOf(min int, w Weather) hour {
 	t := (min - a.min) * 256 / max1(b.min-a.min)
 	o := hour{min, lerp3(a.amb, b.amb, t), lerp3(a.sun, b.sun, t), px.Mix(a.top, b.top, t), px.Mix(a.mid, b.mid, t), px.Mix(a.low, b.low, t), lerp3(a.dark, b.dark, t), lerp3(a.light, b.light, t),
 		a.contrast + (b.contrast-a.contrast)*t>>8, a.stars + (b.stars-a.stars)*t>>8}
-	grey := func(amb, sun, sky int, cloud uint32) {
-		for i := range o.amb {
-			o.amb[i] = o.amb[i]*amb>>8 + o.sun[i]*(sun)>>9
-			o.sun[i] = o.sun[i] * sun >> 8
-		}
-		dim := px.Mix(cloud, o.mid, 90)
-		if min < 330 || min > 1190 {
-			dim = px.Mix(cloud, o.mid, 220)
-		}
-		o.top, o.mid, o.low = px.Mix(o.top, dim, sky), px.Mix(o.mid, dim, sky), px.Mix(o.low, dim, sky)
-		o.stars = o.stars * (256 - sky) >> 8
+	cover := clamp((q.Cloud-70)*256/170, 0, 256)
+	if q.Fog > 60 {
+		cover = max(cover, (q.Fog-60)*5/4)
 	}
-	switch w {
-	case Cloudy:
-		grey(262, 90, 130, hx("a8b4c4"))
-	case Fog:
-		grey(262, 50, 190, hx("c4ccd4"))
-	case Rain:
-		grey(218, 0, 210, hx("6c7c94"))
-	case Snow:
-		grey(262, 40, 200, hx("b4c0d0"))
-	case Storm:
-		grey(166, 0, 236, hx("48546c"))
+	cover = clamp(cover, 0, 256)
+	if cover == 0 {
+		return o
+	}
+	gloom := clamp(q.Rain/2+q.Storm*5/8, 0, 256)
+	for k := range o.amb {
+		lost := o.sun[k] * cover * 15 >> 12
+		o.sun[k] -= lost
+		o.amb[k] = (o.amb[k] + lost*100>>8) * (256 - gloom*76>>8) >> 8
+	}
+	cloud := px.Mix(hx("a8b4c4"), hx("6c7c94"), clamp(q.Rain*3/2, 0, 256))
+	cloud = px.Mix(cloud, hx("404c66"), q.Storm)
+	cloud = px.Mix(cloud, hx("b8c4d2"), max(q.Snow, clamp(q.Fog, 0, 256)))
+	dim := px.Mix(cloud, o.mid, 90)
+	if min < 330 || min > 1190 {
+		dim = px.Mix(cloud, o.mid, 226)
+	}
+	sky := cover * (170 + gloom/4) >> 8
+	o.top, o.mid, o.low = px.Mix(o.top, dim, sky), px.Mix(o.mid, dim, sky), px.Mix(o.low, dim, sky)
+	o.stars = o.stars * max(0, 256-cover*5/4) >> 8
+	return o
+}
+
+// moonlight: how much of it there is depends on the moon; phase 0..28, 14: full.
+func (h *hour) moonlight(phase int) {
+	if h.min > 330 && h.min < 1190 {
+		return
+	}
+	k := 256 - abs(phase%28-14)*13
+	for i := range h.sun {
+		h.amb[i] += h.sun[i] * (256 - k) >> 10
+		h.sun[i] = h.sun[i] * k * 5 >> 10
+	}
+}
+
+// under gives a colour as it looks in the light of the hour; for hills and woods far away, which no lamp reaches.
+func (h *hour) under(c uint32) uint32 {
+	o := uint32(0)
+	for i := range 3 {
+		v := int(c>>(8*i)) & 255
+		o |= uint32(min(255, v*(h.amb[i]+h.sun[i])>>8)) << (8 * i)
 	}
 	return o
 }
@@ -102,14 +125,4 @@ func (h *hour) darkness() int {
 // tone is how much of the sky the water shows, most of it when the sky is colourful.
 func (h *hour) tone() int {
 	return 44 + max(0, 110-abs(h.min-1105)*110/130) + max(0, 90-abs(h.min-365)*90/80)
-}
-
-// open is a colour that looks like c after the light of the hour has fallen on it; for distant hills and mist.
-func (h *hour) open(c uint32) uint32 {
-	o := uint32(0)
-	for i := range 3 {
-		v := int(c>>(8*i)) & 255
-		o |= uint32(min(255, v*256/max1(h.amb[i]+h.sun[i]))) << (8 * i)
-	}
-	return o
 }

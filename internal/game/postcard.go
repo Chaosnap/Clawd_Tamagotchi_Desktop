@@ -37,6 +37,13 @@ func stageWorld(g *Game, season Season, day, min int, q Weather) *World {
 	w.Clock.Civ = int64((int(season)*7+day-1)*1440 + min)
 	g.enter(w, 0)
 	w.plan = dayWeather{W: q, From: 0, To: 1440}
+	w.plan.fill(func(i, n int) int {
+		if i == 6 { // an ordinary one of its kind
+			return n - 1
+		}
+		return n / 2
+	})
+	w.settleAir()
 	w.colours()
 	return w
 }

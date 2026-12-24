@@ -1,31 +1,55 @@
 package px
 
-// Stage turns the plain picture of a place into a lit one. Every pixel knows the row of the ground on which the thing stands that it
-// shows, so light is worked out by the place in the world and not on the screen: lamps light what is near them, things throw shadows
-// away from every lamp, on the ground and on the wall behind them, whoever stands before a fire is dark, water mirrors its banks.
-// Then come rays, glow, colours of the hour and a soft picture where the eye does not look. All in whole numbers, no graphics card.
+// Stage turns the plain picture of a place into a lit one. The picture is coarse, the light is twice as fine: big quiet pixels under
+// smooth light. Every pixel knows the row of the ground on which the thing stands that it shows, and some know which way their surface
+// looks. So light is worked out by the place in the world and not on the screen: lamps light what is near them and turn redder with the
+// distance, things throw shadows away from every lamp, on the ground and on the wall behind them, whoever stands before a fire is dark,
+// the sun falls through windows and leaves, water and wet stones mirror. All in whole numbers, no graphics card, on several processors.
+//
+// The order of a picture: Begin; things are drawn on C; SunShadow, Dim, Contact, Room; Settle; Shine, Window; Light; Mirror, Streak,
+// Rays, Shaft, Fog, Puff, Spark on F; Finish.
 type Stage struct {
-	C      *Canvas
-	Wet    []uint8 // water that mirrors
+	C      *Canvas // what stands where, in the colours of an even light
+	F      *Canvas // the lit picture, twice as fine
+	Wet    []uint8 // how much the ground mirrors, 0: not at all
 	Amb    [3]int  // light from everywhere, 256: colours as they are
 	Sun    [3]int  // light that throws shadows
+	Side   int     // where the sun stands: -256 far left .. 256 far right
+	High   int     // and how high, 0..256
+	Night  int     // how much colours fade where it is dark, 0..256
 	Zoom   int     // 16: a pixel of the pictures is a pixel of the stage, 32: 2 x 2 of them
 	Flat   int     // how much the ground is foreshortened, 16: not at all
 	Before int     // a lamp so many pixels before a thing lights its front fully
-	shade  []uint8 // shadow of the sun, 0..255
+	Until  int     // the last row of ground that takes shadows
+	OX, OY int     // where the picture is in the world, so that spots of light stay where they are
+	Breeze int     // moves the light between the leaves
+	Heat   int     // the air trembles, 0..256
+	Plain  bool    // only what is needed to see something
+	Only   bool    // what flies is drawn only before the sky and the far land: outside of a house and behind its windows
+	near   []uint8 // shadows of the sun, fine, of what is close to the ground
+	far    []uint8 // and soft, of what is high above it
+	ao     []uint8 // where little light comes to
 	lamp   []uint16
-	lit    bool
-	mask   []uint8 // shadow of one lamp on the ground
-	wmask  []uint8 // ... and on the wall
+	lit    bool // some lamp is on
+	shady  bool // something throws a shadow
+	mask   []uint8
+	wmask  []uint8
 	tmp    []uint8
+	acc    []int32
+	bank   []int16
 	bw, bh int
-	glow   []int32
-	glow2  []int32
+	glow   []int32 // what shines, half as fine as C
+	wide   []int32 // and what shines far, a quarter
+	work   []int32
 	soft   []int32
 	edge   []uint16
 	lut    [3][256]uint8
 	spans  map[*Pic][]span
 	beam   []int
+	tx, ty [256]int // light of the sun on a surface that looks to the side, up or down
+	tu     [256]int // light from the sky on it
+	low    [24]int  // light close to the ground
+	tick   int
 }
 
 type span struct{ a, b int16 } // the left and the right end of a row, from the anchor; a > b: empty
@@ -49,30 +73,86 @@ type Caster struct {
 	Lift  int
 	Deep  int // how thick it is, back to front
 	Fresh bool
+	Leafy bool // light comes through it
+}
+
+// Pane is a window through which the sun falls into a room.
+type Pane struct {
+	P      *Pic
+	X, Y   int // its anchor on the stage
+	Flip   bool
+	G0, G1 uint8 // the colours that are glass
+	Line   int   // row where its wall stands
+	Side   int   // how far the light goes to the right for each pixel into the room, times 256
+	Drop   int   // and how far down
+	Col    uint32
+	A      int
+	Box    [4]int
+}
+
+var (
+	tone                [2048]uint16 // strong light is squeezed, but keeps its colour; times 256
+	fit                 [768]uint16
+	calm                [1024]uint8  // glow gets weaker the more there is of it
+	fall0, fall1, fall2 [1025]uint16 // light by the square of the distance: the strongest colour of a lamp, the middle, the weakest
+)
+
+func init() {
+	for i := range tone {
+		v := i
+		if d := i - 230; d > 0 {
+			v = 230 + 190*d/(d+190)
+		}
+		tone[i] = uint16(v * 256 / max(i, 1))
+	}
+	for i := range fit {
+		fit[i] = uint16(min(256, 255*256/max(i, 1)))
+	}
+	for i := range calm {
+		calm[i] = uint8(i * 250 / (250 + i))
+	}
+	for u := range fall0 {
+		e := 1024 - u
+		f := (e * e >> 8) * (300 + 724*1024/(1024+9*u)) >> 10 // 0..4096
+		q := 0
+		for (q+16)*(q+16) <= u<<10 {
+			q += 16
+		}
+		fall0[u], fall1[u], fall2[u] = uint16(f), uint16(f*(1024-q*300>>10)>>10), uint16(f*(1024-q*560>>10)>>10)
+	}
 }
 
 // NewStage makes one of w x h pixels.
 func NewStage(w, h int) *Stage {
 	n := w * h
-	s := &Stage{Zoom: 16, Flat: 27, Before: 14, C: NewCanvas(w, h), Wet: make([]uint8, n), shade: make([]uint8, n), lamp: make([]uint16, n*3), mask: make([]uint8, n), wmask: make([]uint8, n), tmp: make([]uint8, n), edge: make([]uint16, n), spans: map[*Pic][]span{}}
-	s.C.Z = make([]int16, n)
+	s := &Stage{Zoom: 16, Flat: 27, Before: 14, C: NewCanvas(w, h), F: NewCanvas(2*w, 2*h), Wet: make([]uint8, n), near: make([]uint8, 4*n), far: make([]uint8, n), ao: make([]uint8, n), lamp: make([]uint16, n*3),
+		mask: make([]uint8, n), wmask: make([]uint8, n), tmp: make([]uint8, 4*n), acc: make([]int32, 2*w), bank: make([]int16, n), edge: make([]uint16, n), spans: map[*Pic][]span{}}
+	s.C.Z, s.C.N = make([]int16, n), make([]uint16, n)
 	s.bw, s.bh = w/2, h/2
-	s.glow, s.glow2, s.soft = make([]int32, s.bw*s.bh*3), make([]int32, s.bw*s.bh*3), make([]int32, s.bw*s.bh*3)
+	s.glow, s.work, s.soft, s.wide = make([]int32, s.bw*s.bh*3), make([]int32, s.bw*s.bh*3), make([]int32, s.bw*s.bh*3), make([]int32, (s.bw/2)*(s.bh/2)*3)
 	for y := range h {
 		for x := range w {
 			u, v := (x*2-w)*256/w, (y*2-h)*256/h
 			d := (u*u + v*v) >> 8 // 0 in the middle, 512 in the corners
-			s.edge[y*w+x] = uint16(256 - max(0, d-150)*70/362)
+			s.edge[y*w+x] = uint16(256 - max(0, d-150)*74/362)
 		}
 	}
 	s.Grade(0, [3]int{}, [3]int{256, 256, 256})
 	return s
 }
 
-// Begin forgets the last picture. The rows of the ground are set as if there was nothing but ground.
-func (s *Stage) Begin() {
-	clear(s.shade)
+// Begin forgets the last picture. The rows of the ground are set as if there was nothing but ground. Side, High and Zoom must be set.
+func (s *Stage) Begin(t int) {
+	s.tick = t
 	clear(s.Wet)
+	clear(s.C.N)
+	clear(s.ao)
+	clear(s.wide)
+	if s.shady {
+		clear(s.near)
+		clear(s.far)
+		s.shady = false
+	}
 	if s.lit {
 		clear(s.lamp)
 		s.lit = false
@@ -84,7 +164,21 @@ func (s *Stage) Begin() {
 		}
 	}
 	s.C.Base = 0
+	s.Until = s.C.H
+	for i := range 256 {
+		d := i - 128 // to the right, or down
+		s.tx[i] = 142 + d*s.Side*3>>8
+		s.ty[i] = 92 - d*(96+s.High)>>8
+		s.tu[i] = 256 - d*4/5
+	}
+	for i := range s.low {
+		d := max(0, 9-i*16/s.Zoom) // the last nine pixels above the ground
+		s.low[i] = 256 - d*d
+	}
 }
+
+// Forget drops what is remembered about pictures; call it when many new ones were made.
+func (s *Stage) Forget() { s.spans = map[*Pic][]span{} }
 
 // profile gives the ends of the rows of a picture, from the foot up.
 func (s *Stage) profile(p *Pic, fresh bool) []span {
@@ -116,49 +210,71 @@ func (s *Stage) profile(p *Pic, fresh bool) []span {
 	return l
 }
 
-// Forget drops what is remembered about pictures; call it when many new ones were made.
-func (s *Stage) Forget() { s.spans = map[*Pic][]span{} }
+// ---- shadows of the sun
 
-// SunShadow lays the outline of a picture on the ground: every row of it is moved by skew/256 to the left and by flat/256 back for each
-// pixel of its height.
+// SunShadow lays the outline of a thing on the ground: every row of it is moved by skew/256 to the left and by flat/256 back for each
+// pixel of its height, flat < 0: towards us. What is close to the ground has a clear edge, what is high above it a soft one.
 func (s *Stage) SunShadow(k Caster, skew, flat int) {
-	p, w, zm := k.P, s.C.W, s.Zoom
-	ph, pw := p.H*zm>>4, p.W*zm>>4
-	ay, ax := p.AY*zm>>4, p.AX*zm>>4
-	lift := k.Lift * zm >> 4
-	n := ay * flat >> 8
-	for j := -1; j <= n; j++ {
-		up := max(0, j) * 256 / flat
-		sy := ay - 1 - up
-		y := k.Y - j - lift*flat>>8
-		if sy < 0 || sy >= ph || y < 0 || y >= s.C.H {
+	p, st, W := k.P, s.Zoom>>3, s.C.W*2
+	ay, lift := p.AY*s.Zoom>>4, k.Lift*s.Zoom>>4
+	fl := max(abs(flat), 1)
+	s.shady = true
+	for j := -2; j <= 2*ay*fl>>8; j++ {
+		up := max(0, j) * 128 / fl
+		sy := (ay - 1 - up) * 16 / s.Zoom
+		y := 2*k.Y + 1 - j - 2*lift*fl>>8
+		if flat < 0 {
+			y = 2*k.Y + j + 2*lift*fl>>8
+		}
+		if ay-1-up < 0 || sy >= p.H || y < 0 || y >= 2*s.Until {
 			continue
 		}
-		q := min(sy*16/zm, p.H-1)
-		row := p.P[q*p.Stride : q*p.Stride+p.W]
-		x0 := k.X - ax - (up+lift)*skew>>8 + 1
+		row := p.P[sy*p.Stride : sy*p.Stride+p.W]
+		h := up + lift
+		x0 := 2*k.X + 1 - 2*h*skew>>8
 		if k.Flip {
-			x0 = k.X - (pw - 1 - ax) - (up+lift)*skew>>8 + 1
+			x0 -= (p.W - 1 - p.AX) * st
+		} else {
+			x0 -= p.AX * st
 		}
-		for i := max(0, -x0); i < pw && x0+i < w; i++ {
-			q := min(i*16/zm, p.W-1)
+		soft := min(max(h-4*st, 0)*14/st, 255)
+		for q := 0; q < p.W; q++ {
+			u := q
 			if k.Flip {
-				q = p.W - 1 - q
+				u = p.W - 1 - q
 			}
-			if row[q] != 0 {
-				s.shade[y*w+x0+i] = 255
+			if row[u] == 0 {
+				continue
 			}
-		}
-	}
-}
-
-// Shade darkens a flat ellipse as if something stood above it, a: 0..255.
-func (s *Stage) Shade(x, y, rx, ry, a int) {
-	for j := max(0, y-ry); j <= min(s.C.H-1, y+ry); j++ {
-		for i := max(0, x-rx); i <= min(s.C.W-1, x+rx); i++ {
-			if d := (i-x)*(i-x)*256/(rx*rx+rx) + (j-y)*(j-y)*256/(ry*ry+ry); d < 256 {
-				q := &s.shade[j*s.C.W+i]
-				*q = uint8(max(int(*q), a*min(256, (256-d)*2)>>8))
+			e := q + 1
+			for e < p.W && (!k.Flip && row[e] != 0 || k.Flip && row[p.W-1-e] != 0) {
+				e++
+			}
+			a, b := max(0, x0+q*st), min(W, x0+e*st)
+			q = e
+			if a >= b {
+				continue
+			}
+			if v := uint8(255 - soft); v > 0 {
+				l := s.near[y*W+a : y*W+b]
+				for i := range l {
+					l[i] = max(l[i], v)
+				}
+			}
+			if soft > 0 && y&1 == 0 {
+				a, b = a>>1, (b+1)>>1
+				l := s.far[y>>1*s.C.W+a : y>>1*s.C.W+b]
+				v := uint8(soft)
+				for i := range l {
+					if k.Leafy && !s.Plain {
+						n := Grain(a+i+s.OX+s.Breeze, (y>>1+s.OY)*2, 6, 5)
+						if n > 140 {
+							l[i] = max(l[i], uint8(soft*max(40, 256-(n-140)*5)>>8))
+							continue
+						}
+					}
+					l[i] = max(l[i], v)
+				}
 			}
 		}
 	}
@@ -166,37 +282,130 @@ func (s *Stage) Shade(x, y, rx, ry, a int) {
 
 // Dim takes a part of the sun away from a rectangle, a: 0..255.
 func (s *Stage) Dim(x, y, w, h, a int) {
-	for j := y; j < min(y+h, s.C.H); j++ {
-		row := s.shade[j*s.C.W+x : j*s.C.W+min(x+w, s.C.W)]
-		for i := range row {
-			row[i] = max(row[i], uint8(a))
+	s.shady = true
+	for j := max(0, y); j < min(y+h, s.C.H); j++ {
+		if x < s.C.W && x+w > 0 {
+			row := s.far[j*s.C.W+max(x, 0) : j*s.C.W+min(x+w, s.C.W)]
+			for i := range row {
+				row[i] = max(row[i], uint8(a))
+			}
 		}
 	}
 }
 
-// soften blurs a part of a mask by one pixel to every side.
-func (s *Stage) soften(m []uint8, x0, y0, x1, y1 int) {
+// Contact darkens the ground round a foot of 2*rx x 2*ry pixels; it fades over r pixels, a: 0..255.
+func (s *Stage) Contact(x, y, rx, ry, r, a int) {
 	w := s.C.W
-	for y := y0; y < y1; y++ {
-		r, t := m[y*w+x0:y*w+x1], s.tmp[y*w+x0:y*w+x1]
-		n := len(r)
-		if n < 3 {
-			copy(t, r)
-			continue
-		}
-		t[0], t[n-1] = r[0], r[n-1]
-		for i := 1; i < n-1; i++ {
-			t[i] = uint8((int(r[i-1]) + 2*int(r[i]) + int(r[i+1])) >> 2)
-		}
-	}
-	for y := y0; y < y1; y++ {
-		a, b := max(y-1, y0), min(y+1, y1-1)
-		r, u, v, q := m[y*w+x0:y*w+x1], s.tmp[a*w+x0:a*w+x1], s.tmp[y*w+x0:y*w+x1], s.tmp[b*w+x0:b*w+x1]
-		for i := range r {
-			r[i] = uint8((int(u[i]) + 2*int(v[i]) + int(q[i])) >> 2)
+	k := 65536 / max(1, r*r)
+	for j := max(0, y-ry-r); j <= min(s.C.H-1, y+ry+r); j++ {
+		dy := max(0, abs(j-y)-ry) * s.Flat >> 4
+		z, ao := s.C.Z[j*w:(j+1)*w], s.ao[j*w:(j+1)*w]
+		for i := max(0, x-rx-r); i <= min(w-1, x+rx+r); i++ {
+			dx := max(0, abs(i-x)-rx)
+			if d := 256 - (dx*dx+dy*dy)*k>>8; d > 0 && int(z[i]) == j {
+				ao[i] = uint8(255 - (255-int(ao[i]))*(65536-a*d*d>>8)>>16)
+			}
 		}
 	}
 }
+
+// Room makes the corners of a room darker: its wall ends at row line.
+func (s *Stage) Room(x0, y0, x1, y1, line, r int) {
+	w := s.C.W
+	k := func(d, r, a int) int { // how dark it is d pixels from an edge
+		if d >= r {
+			return 0
+		}
+		d = 256 - d*256/r
+		return a * d >> 8 * d >> 8
+	}
+	for y := max(0, y0); y < min(s.C.H, y1); y++ {
+		e := 256
+		if y < line {
+			e = e * (256 - k(y-y0, r*3/2, 110)) >> 8 * (256 - k(line-1-y, r, 90)) >> 8
+		} else {
+			e = e * (256 - k(y-line, r/2, 100)) >> 8
+		}
+		z, ao := s.C.Z[y*w:(y+1)*w], s.ao[y*w:(y+1)*w]
+		for x := max(0, x0); x < min(w, x1); x++ {
+			if f := int(z[x]); f != line && f != y {
+				continue
+			}
+			q := e
+			if d := min(x-x0, x1-1-x); d < r*2 {
+				q = q * (256 - k(d, r*2, 90)) >> 8
+			}
+			ao[x] = uint8(255 - (255-int(ao[x]))*q>>8)
+		}
+	}
+}
+
+// haze blurs a part of a mask: every pixel becomes the mean of 2r+1 neighbours, across and down.
+func (s *Stage) haze(m []uint8, w, x0, y0, x1, y1, r int) {
+	n := x1 - x0
+	if n <= r+1 || y1-y0 <= r+1 {
+		return
+	}
+	d := 65536/(2*r+1) + 1
+	for y := y0; y < y1; y++ {
+		a, t := m[y*w+x0:y*w+x1], s.tmp[y*w+x0:y*w+x1]
+		sum := int(a[0]) * (r + 1)
+		for i := 1; i <= r; i++ {
+			sum += int(a[i])
+		}
+		for i := range a {
+			t[i] = uint8(min(sum*d>>16, 255))
+			sum += int(a[min(i+r+1, n-1)]) - int(a[max(i-r, 0)])
+		}
+	}
+	acc := s.acc[:n]
+	for i, v := range s.tmp[y0*w+x0 : y0*w+x1] {
+		acc[i] = int32(v) * int32(r+1)
+	}
+	for j := 1; j <= r; j++ {
+		for i, v := range s.tmp[(y0+j)*w+x0 : (y0+j)*w+x1] {
+			acc[i] += int32(v)
+		}
+	}
+	for y := y0; y < y1; y++ {
+		a, b := min(y+r+1, y1-1), max(y-r, y0)
+		in, out, o := s.tmp[a*w+x0:a*w+x1], s.tmp[b*w+x0:b*w+x1], m[y*w+x0:y*w+x1]
+		for i := range o {
+			o[i] = uint8(min(int(acc[i])*d>>16, 255))
+			acc[i] += int32(in[i]) - int32(out[i])
+		}
+	}
+}
+
+// Settle makes the edges of the shadows soft; after it no more of them can be added.
+func (s *Stage) Settle() {
+	if !s.shady {
+		return
+	}
+	W, H := s.C.W*2, s.C.H*2
+	Bands(0, H, 1, func(a, b int) {
+		for y := a; y < b; y++ {
+			r, t := s.near[y*W:(y+1)*W], s.tmp[y*W:(y+1)*W]
+			t[0], t[W-1] = r[0], r[W-1]
+			for i := 1; i < W-1; i++ {
+				t[i] = uint8((int(r[i-1]) + 2*int(r[i]) + int(r[i+1])) >> 2)
+			}
+		}
+	})
+	Bands(0, H, 1, func(a, b int) {
+		for y := a; y < b; y++ {
+			i, j := max(y-1, 0), min(y+1, H-1)
+			r, u, v, q := s.near[y*W:(y+1)*W], s.tmp[i*W:(i+1)*W], s.tmp[y*W:(y+1)*W], s.tmp[j*W:(j+1)*W]
+			for i := range r {
+				r[i] = uint8((int(u[i]) + 2*int(v[i]) + int(q[i])) >> 2)
+			}
+		}
+	})
+	s.haze(s.far, s.C.W, 0, 0, s.C.W, s.C.H, 2)
+	s.haze(s.far, s.C.W, 0, 0, s.C.W, s.C.H, 1)
+}
+
+// ---- lamps
 
 // Shine adds a lamp. The things in l throw shadows if the lamp does.
 func (s *Stage) Shine(q Lamp, l []Caster) {
@@ -207,11 +416,12 @@ func (s *Stage) Shine(q Lamp, l []Caster) {
 	}
 	x0, x1 := max(0, q.X-r, q.Box[0]), min(w, q.X+r+1, q.Box[2])
 	y0, y1 := max(0, q.Y-q.H-r, q.Box[1]), min(h, q.Y+r*16/s.Flat+2, q.Box[3])
-	if x0 >= x1 || y0 >= y1 || q.A <= 0 {
+	if x0 >= x1 || y0 >= y1 || q.A <= 0 || r <= 0 {
 		return
 	}
 	s.lit = true
-	if q.Cast {
+	cast := q.Cast && !s.Plain
+	if cast {
 		for y := y0; y < y1; y++ {
 			clear(s.mask[y*w+x0 : y*w+x1])
 			if q.Wall > 0 {
@@ -223,51 +433,64 @@ func (s *Stage) Shine(q Lamp, l []Caster) {
 				s.throw(&q, k, x0, y0, x1, y1)
 			}
 		}
-		s.soften(s.mask, x0, y0, x1, y1)
+		s.haze(s.mask, w, x0, y0, x1, y1, 1)
+		s.haze(s.mask, w, x0, y0, x1, y1, 1)
 		if q.Wall > 0 {
-			s.soften(s.wmask, x0, y0, x1, y1)
+			s.haze(s.wmask, w, x0, y0, x1, y1, 2)
+			s.haze(s.wmask, w, x0, y0, x1, y1, 1)
 		}
 	}
 	cr, cg, cb := int(q.Col&255)*q.A>>8, int(q.Col>>8&255)*q.A>>8, int(q.Col>>16&255)*q.A>>8
+	fr, fg, fb := &fall0, &fall1, &fall2 // warm light becomes redder with the distance, cold light bluer
+	if cb > cr {
+		fr, fb = fb, fr
+	}
 	r2 := r * r
-	near := max(1, s.Before*s.Zoom>>4) // a lamp that much before a thing lights it fully
-	for y := y0; y < y1; y++ {
-		z := s.C.Z[y*w+x0 : y*w+x1]
-		out := s.lamp[(y*w+x0)*3 : (y*w+x1)*3]
-		for i := range z {
-			b := int(z[i])
-			dx, dy, dz := x0+i-q.X, (b-q.Y)*s.Flat>>4, b-y-q.H
-			d := dx*dx + dy*dy + dz*dz
-			if d >= r2 {
-				continue
-			}
-			f := 256 - d<<8/r2
-			f = f * f >> 8
-			if b != y { // it stands: we see its front, which is dark if the lamp is behind it
-				f = f * min(max(180+(q.Y-b)*120/near, 70), 256) >> 8
-			}
-			if q.Cast {
-				g := b
-				if b != y {
-					if g = b + 2; q.Y < b {
-						g = b - 7*s.Zoom>>4 - 2 // behind its own foot
+	k10 := 1 << 30 / r2
+	near := max(1, s.Before*s.Zoom>>4)
+	Bands(y0, y1, 1, func(ya, yb int) {
+		for y := ya; y < yb; y++ {
+			z, shape := s.C.Z[y*w+x0:y*w+x1], s.C.N[y*w+x0:y*w+x1]
+			out := s.lamp[(y*w+x0)*3 : (y*w+x1)*3]
+			for i := range z {
+				b := int(z[i])
+				dx, dy, dz := x0+i-q.X, (b-q.Y)*s.Flat>>4, b-y-q.H
+				d := dx*dx + dy*dy + dz*dz
+				if d >= r2 {
+					continue
+				}
+				m := 256
+				if b != y { // it stands: we see its front, which is dark if the lamp is behind it
+					m = min(max(176+(q.Y-b)*120/near, 64), 256)
+					if n := shape[i]; n != 0 {
+						m = m * min(max(236+((int(n&255)-128)*dz-(int(n>>8)-128)*dx)*3/r, 90), 400) >> 8
 					}
 				}
-				if b != y && b == q.Wall {
-					f = f * (256 - int(s.wmask[y*w+x0+i])*200>>8) >> 8
-				} else if g >= y0 && g < y1 {
-					f = f * (256 - int(s.mask[g*w+x0+i])*215>>8) >> 8
+				if cast {
+					g := b
+					if b != y {
+						if g = b + 2; q.Y < b {
+							g = b - 7*s.Zoom>>4 - 2 // behind its own foot
+						}
+					}
+					if b != y && b == q.Wall {
+						m = m * (256 - int(s.wmask[y*w+x0+i])*196>>8) >> 8
+					} else if g >= y0 && g < y1 {
+						m = m * (256 - int(s.mask[g*w+x0+i])*222>>8) >> 8
+					}
 				}
+				u := d * k10 >> 20
+				o := out[i*3 : i*3+3]
+				o[0] += uint16(cr * int(fr[u]) >> 9 * m >> 8)
+				o[1] += uint16(cg * int(fg[u]) >> 9 * m >> 8)
+				o[2] += uint16(cb * int(fb[u]) >> 9 * m >> 8)
 			}
-			o := out[i*3 : i*3+3]
-			o[0] += uint16(cr * f >> 8)
-			o[1] += uint16(cg * f >> 8)
-			o[2] += uint16(cb * f >> 8)
 		}
-	}
+	})
 }
 
-// throw draws the shadow of a thing that stands in the light of a lamp: slices of it, moved and widened away from the lamp.
+// throw draws the shadow of a thing that stands in the light of a lamp: slices of it, moved and widened away from the lamp. The further
+// it goes the weaker it is.
 func (s *Stage) throw(q *Lamp, k *Caster, x0, y0, x1, y1 int) {
 	w, zm := s.C.W, s.Zoom
 	sp := s.profile(k.P, k.Fresh)
@@ -276,7 +499,7 @@ func (s *Stage) throw(q *Lamp, k *Caster, x0, y0, x1, y1 int) {
 	if abs(k.X-q.X) < 5*zm>>4 && abs(cy-q.Y) < 4*zm>>4+deep/2+2 { // the lamp hangs on it
 		return
 	}
-	fill := func(m []uint8, y, a, b int) {
+	fill := func(m []uint8, y, a, b, v int) {
 		if y < y0 || y >= y1 {
 			return
 		}
@@ -284,7 +507,7 @@ func (s *Stage) throw(q *Lamp, k *Caster, x0, y0, x1, y1 int) {
 		if a <= b {
 			row := m[y*w+a : y*w+b+1]
 			for i := range row {
-				row[i] = 255
+				row[i] = max(row[i], uint8(v))
 			}
 		}
 	}
@@ -302,11 +525,12 @@ func (s *Stage) throw(q *Lamp, k *Caster, x0, y0, x1, y1 int) {
 		if hh < q.H*9/10 {
 			t := q.H * 256 / (q.H - hh) // 256: at its foot
 			if t < 5*256 {
+				v := min(255, (5*256-t)*255/900)
 				xa, xb := q.X+(k.X+a-q.X)*t>>8, q.X+(k.X+b-q.X)*t>>8
 				yc, dd := q.Y+(cy-q.Y)*t>>8, max(1, deep*t>>9)
 				for j := -dd; j <= dd; j++ {
 					in := (xb - xa) * j * j / (dd*dd*3 + 1) / 2
-					fill(s.mask, yc+j, xa+in, xb-in)
+					fill(s.mask, yc+j, xa+in, xb-in, v)
 				}
 			}
 		}
@@ -314,12 +538,66 @@ func (s *Stage) throw(q *Lamp, k *Caster, x0, y0, x1, y1 int) {
 		if q.Wall > 0 && q.Y > k.Y+1 && k.Y > q.Wall+1 {
 			t := (q.Y - q.Wall) * 256 / (q.Y - k.Y)
 			if t < 4*256 {
+				v := min(255, (4*256-t)*255/600)
 				xa, xb := q.X+(k.X+a-q.X)*t>>8, q.X+(k.X+b-q.X)*t>>8
 				z0, z1 := q.H+(hh-q.H)*t>>8, q.H+(hh+2*zm>>4-q.H)*t>>8
 				for z := z0; z <= z1; z++ {
-					fill(s.wmask, q.Wall-z, xa, xb)
+					fill(s.wmask, q.Wall-z, xa, xb, v)
 				}
 			}
+		}
+	}
+}
+
+// Window lets the sun fall through a window: its panes lie on the floor with the bars between them, and bend over what stands there.
+// Shadows of the things in the room must have been laid towards us and settled.
+func (s *Stage) Window(q Pane) {
+	w, st, p := s.C.W, max(1, s.Zoom>>4), q.P
+	left, top := q.X-p.AX*st, q.Y-p.AY*st
+	if q.Flip {
+		left = q.X - (p.W-1-p.AX)*st
+	}
+	right, bottom := left+p.W*st, top+p.H*st
+	cr, cg, cb := int(q.Col&255)*q.A>>5, int(q.Col>>8&255)*q.A>>5, int(q.Col>>16&255)*q.A>>5
+	see := func(x, y int) int {
+		if x < left || y < top || x >= right || y >= bottom {
+			return 0
+		}
+		i := (x - left) / st
+		if q.Flip {
+			i = p.W - 1 - i
+		}
+		if v := p.P[(y-top)/st*p.Stride+i]; v >= q.G0 && v <= q.G1 {
+			return 64
+		}
+		return 0
+	}
+	s.lit = true
+	for y := max(0, q.Box[1]); y < min(s.C.H, q.Box[3]); y++ {
+		z := s.C.Z[y*w : (y+1)*w]
+		for x := max(0, q.Box[0]); x < min(w, q.Box[2]); x++ {
+			b := int(z[x])
+			if b <= q.Line+1 {
+				continue
+			}
+			d := (b - q.Line) * s.Flat >> 4
+			yy, xx, o := q.Line-(b-y)-d*q.Drop>>8, x-d*q.Side>>8, 1+d>>5
+			if xx < left-o || xx >= right+o || yy < top-o || yy >= bottom+o {
+				continue
+			}
+			k := see(xx-o, yy-o) + see(xx+o, yy-o) + see(xx-o, yy+o) + see(xx+o, yy+o)
+			if k == 0 {
+				continue
+			}
+			if b != y {
+				k = k * 100 >> 8 // it comes from behind
+			} else if s.shady {
+				k = k * (256 - min(255, int(s.near[(2*y*w+x)*2])+int(s.far[y*w+x]))) >> 8
+			}
+			l := s.lamp[(y*w+x)*3 : (y*w+x)*3+3]
+			l[0] += uint16(cr * k >> 8)
+			l[1] += uint16(cg * k >> 8)
+			l[2] += uint16(cb * k >> 8)
 		}
 	}
 }
@@ -331,119 +609,300 @@ func abs(a int) int {
 	return a
 }
 
-// knee keeps many lamps from burning everything white.
-func knee(l int) int {
-	if l > 240 {
-		return 240 + (l-240)*3>>3
-	}
-	return l
-}
+// ---- everything falls on the picture
 
 // Light lets everything fall on the picture: from everywhere, from the sun and from the lamps. What is brighter than the screen can
 // show goes into the glow.
 func (s *Stage) Light() {
-	c := s.C
-	w := c.W
-	s.soften(s.shade, 0, 0, w, c.H)
 	clear(s.glow)
-	for y := range c.H {
-		row, z, sh := c.P[y*w:(y+1)*w], c.Z[y*w:(y+1)*w], s.shade[y*w:(y+1)*w]
-		gl := s.glow[y>>1*s.bw*3:]
-		for x, p := range row {
-			e := int(p >> 24)
-			r, g, b := int(p&255), int(p>>8&255), int(p>>16&255)
-			if e == 254 { // the sky: neither lit nor glowing
-				continue
-			}
-			if e == 255 {
-				q := gl[x>>1*3 : x>>1*3+3]
-				q[0] += int32(r * 3 >> 2)
-				q[1] += int32(g * 3 >> 2)
-				q[2] += int32(b * 3 >> 2)
-				continue
-			}
-			k := int(sh[x])
-			if f := int(z[x]); f != y { // a standing thing is in the shadow if the ground before it is
-				k = 0
-				if f += 2; f >= 0 && f < c.H {
-					k = int(s.shade[f*w+x]) * 3 >> 2
-				}
-			}
-			k = 256 - k
-			lr, lg, lb := s.Amb[0]+s.Sun[0]*k>>8, s.Amb[1]+s.Sun[1]*k>>8, s.Amb[2]+s.Sun[2]*k>>8
-			if s.lit {
-				l := s.lamp[(y*w+x)*3 : (y*w+x)*3+3]
-				lr, lg, lb = lr+int(l[0])*5>>2, lg+int(l[1])*5>>2, lb+int(l[2])*5>>2
-			}
-			if e > 0 {
-				lr, lg, lb = max(lr, e), max(lg, e), max(lb, e)
-			}
-			lr, lg, lb = knee(lr), knee(lg), knee(lb)
-			r, g, b = r*lr>>8, g*lg>>8, b*lb>>8
-			if r|g|b > 255 {
-				q := gl[x>>1*3 : x>>1*3+3]
-				q[0] += int32(max(0, r-240) >> 1)
-				q[1] += int32(max(0, g-240) >> 1)
-				q[2] += int32(max(0, b-240) >> 1)
-				r, g, b = min(r, 255), min(g, 255), min(b, 255)
-			}
-			row[x] = uint32(r) | uint32(g)<<8 | uint32(b)<<16
+	Bands(0, s.C.H, 2, func(a, b int) {
+		for y := a; y < b; y++ {
+			s.row(y)
 		}
+	})
+}
+
+func (s *Stage) row(y int) {
+	c := s.C
+	w, h, W := c.W, c.H, c.W*2
+	row, z, shape, ao := c.P[y*w:(y+1)*w], c.Z[y*w:(y+1)*w], c.N[y*w:(y+1)*w], s.ao[y*w:(y+1)*w]
+	zu, zd := c.Z[max(y-1, 0)*w:], c.Z[min(y+1, h-1)*w:]
+	o0, o1 := s.F.P[2*y*W:(2*y+1)*W], s.F.P[(2*y+1)*W:(2*y+2)*W]
+	n0, n1 := s.near[2*y*W:(2*y+1)*W], s.near[(2*y+1)*W:(2*y+2)*W]
+	gl := s.glow[y>>1*s.bw*3 : (y>>1+1)*s.bw*3]
+	sunny := s.shady && s.Sun[0]+s.Sun[1]+s.Sun[2] > 0
+	for x, p := range row {
+		e := int(p >> 24)
+		if e >= 254 {
+			if e == 255 {
+				p &= 0xFFFFFF
+				o0[2*x], o0[2*x+1], o1[2*x], o1[2*x+1] = p, p, p, p
+				q := gl[x>>1*3 : x>>1*3+3]
+				q[0] += int32(p & 255)
+				q[1] += int32(p >> 8 & 255)
+				q[2] += int32(p >> 16)
+			} else {
+				s.distant(x, y, p, o0, o1)
+			}
+			continue
+		}
+		r, g, b := int(p&255), int(p>>8&255), int(p>>16&255)
+		f, i := int(z[x]), y*w+x
+		ka, kf := 256-int(ao[x]), 256
+		if v := shape[x]; v != 0 {
+			kf, ka = max(s.tx[v>>8]+s.ty[v&255], 20), ka*s.tu[v&255]>>8
+		}
+		v0, v1, v2, v3 := 256, 256, 256, 256
+		if f == y {
+			kf = kf * (512 - int(ao[x])) >> 9
+			if sunny {
+				m := 256 - int(s.far[i])
+				gx, gy := 0, 0
+				if x > 0 && x < w-1 {
+					gx = (int(s.far[i-1]) - int(s.far[i+1])) >> 3
+				}
+				if y > 0 && y < h-1 {
+					gy = (int(s.far[i-w]) - int(s.far[i+w])) >> 3
+				}
+				v0, v1, v2, v3 = max(m-gx-gy-int(n0[2*x]), 0), max(m+gx-gy-int(n0[2*x+1]), 0), max(m-gx+gy-int(n1[2*x]), 0), max(m+gx+gy-int(n1[2*x+1]), 0)
+			}
+		} else {
+			up := f - y
+			if up >= 0 && up < len(s.low) {
+				ka, kf = ka*s.low[up]>>8, kf*s.low[up]>>8
+			}
+			if j := f + 2; sunny && j >= 0 && j < h { // in the shadow if the ground before it is, but higher up less so
+				k := min(255, int(s.near[(2*j*w+x)*2])+int(s.far[j*w+x]))
+				v0 = 256 - k*max(0, 220-up*40/s.Zoom*4)>>8
+				v1, v2, v3 = v0, v0, v0
+			}
+		}
+		a0, a1, a2 := s.Amb[0]*ka>>8, s.Amb[1]*ka>>8, s.Amb[2]*ka>>8
+		s0, s1, s2 := s.Sun[0]*kf>>8, s.Sun[1]*kf>>8, s.Sun[2]*kf>>8
+		if e > 0 {
+			a0, a1, a2 = max(a0, e), max(a1, e), max(a2, e)
+		}
+		if s.lit {
+			j := i * 3
+			l := s.lamp[j : j+3]
+			l0, l1, l2 := int(l[0]), int(l[1]), int(l[2])
+			if l0|l1|l2 != 0 {
+				a, b2, u, d := j, j, j, j
+				if x > 0 && int(z[x-1]) == f {
+					a = j - 3
+				}
+				if x < w-1 && int(z[x+1]) == f {
+					b2 = j + 3
+				}
+				if t := int(zu[x]); y > 0 && (t == f || f == y && t == y-1) {
+					u = j - 3*w
+				}
+				if t := int(zd[x]); y < h-1 && (t == f || f == y && t == y+1) {
+					d = j + 3*w
+				}
+				m := s.lamp
+				gx0, gx1, gx2 := (int(m[b2])-int(m[a]))>>3, (int(m[b2+1])-int(m[a+1]))>>3, (int(m[b2+2])-int(m[a+2]))>>3
+				gy0, gy1, gy2 := (int(m[d])-int(m[u]))>>3, (int(m[d+1])-int(m[u+1]))>>3, (int(m[d+2])-int(m[u+2]))>>3
+				var o int
+				o0[2*x], o = s.under(r, g, b, a0+s0*v0>>8+(l0-gx0-gy0)>>3, a1+s1*v0>>8+(l1-gx1-gy1)>>3, a2+s2*v0>>8+(l2-gx2-gy2)>>3)
+				o0[2*x+1], _ = s.under(r, g, b, a0+s0*v1>>8+(l0+gx0-gy0)>>3, a1+s1*v1>>8+(l1+gx1-gy1)>>3, a2+s2*v1>>8+(l2+gx2-gy2)>>3)
+				o1[2*x], _ = s.under(r, g, b, a0+s0*v2>>8+(l0-gx0+gy0)>>3, a1+s1*v2>>8+(l1-gx1+gy1)>>3, a2+s2*v2>>8+(l2-gx2+gy2)>>3)
+				o1[2*x+1], _ = s.under(r, g, b, a0+s0*v3>>8+(l0+gx0+gy0)>>3, a1+s1*v3>>8+(l1+gx1+gy1)>>3, a2+s2*v3>>8+(l2+gx2+gy2)>>3)
+				if o > 0 {
+					q := gl[x>>1*3 : x>>1*3+3]
+					q[0] += int32(int(o0[2*x]&255) * o >> 10)
+					q[1] += int32(int(o0[2*x]>>8&255) * o >> 10)
+					q[2] += int32(int(o0[2*x]>>16&255) * o >> 10)
+				}
+				continue
+			}
+		}
+		o0[2*x], _ = s.under(r, g, b, a0+s0*v0>>8, a1+s1*v0>>8, a2+s2*v0>>8)
+		if v0 == v1 && v0 == v2 && v0 == v3 {
+			o0[2*x+1], o1[2*x], o1[2*x+1] = o0[2*x], o0[2*x], o0[2*x]
+			continue
+		}
+		o0[2*x+1], _ = s.under(r, g, b, a0+s0*v1>>8, a1+s1*v1>>8, a2+s2*v1>>8)
+		o1[2*x], _ = s.under(r, g, b, a0+s0*v2>>8, a1+s1*v2>>8, a2+s2*v2>>8)
+		o1[2*x+1], _ = s.under(r, g, b, a0+s0*v3>>8, a1+s1*v3>>8, a2+s2*v3>>8)
 	}
 }
 
-// Mirror lets water show what stands on its bank, upside down and moved by the waves; sky is the
-// colour from above, tone how much of it the water takes.
-func (s *Stage) Mirror(t int, sky uint32, tone, amount int) {
+// under gives a colour under a light. The second number tells how much too bright it is for the screen.
+func (s *Stage) under(r, g, b, lr, lg, lb int) (uint32, int) {
+	m := max(lr, lg, lb)
+	if m > 230 {
+		t := int(tone[min(m, 2047)])
+		lr, lg, lb = lr*t>>8, lg*t>>8, lb*t>>8
+	} else if m < 190 && s.Night > 0 { // in the dark one sees less colour
+		k := (190 - m) * s.Night >> 9
+		y := (r*77 + g*150 + b*29) >> 8
+		r, g, b = r+(y-r)*k>>8, g+(y-g)*k>>8, b+(y-b)*k>>8
+	}
+	r, g, b = r*max(lr, 0)>>8, g*max(lg, 0)>>8, b*max(lb, 0)>>8
+	m = max(r, g, b)
+	if m <= 255 {
+		return uint32(r | g<<8 | b<<16), 0
+	}
+	t, o := int(fit[min(m, 767)]), m-255
+	return uint32(min(255, r*t>>8+o>>2) | min(255, g*t>>8+o>>2)<<8 | min(255, b*t>>8+o>>2)<<16), o
+}
+
+// distant paints a pixel of the sky or the land far behind: smooth, out of focus.
+func (s *Stage) distant(x, y int, p uint32, o0, o1 []uint32) {
 	c := s.C
-	w := c.W
-	for x := range w {
-		edge := -1
-		for y := range c.H {
-			i := y*w + x
-			if s.Wet[i] == 0 || int(c.Z[i]) != y {
-				edge = y
-				continue
-			}
-			p := c.P[i] & 0xFFFFFF
-			d := y - edge
-			if edge >= 0 && d < 70 {
-				sx := x + Sin(y*9+t*2)*min(d, 12)>>17
-				if sy := edge - d - 3; sy >= 0 && sx >= 0 && sx < w {
-					f := int(c.Z[sy*w+sx])
-					if j := (2*f-y)*w + sx; f != sy && abs(f-edge) < 26 && 2*f-y >= 0 && 2*f-y < c.H && int(c.Z[j]) == f {
-						c.P[i] = Mix(p, c.P[j]&0xFFFFFF, amount*(80-d)/80)
-						continue
-					}
+	w, i := c.W, y*c.W+x
+	l, r, u, d := p, p, p, p
+	if x > 0 && c.P[i-1]>>24 == 254 {
+		l = c.P[i-1]
+	}
+	if x < w-1 && c.P[i+1]>>24 == 254 {
+		r = c.P[i+1]
+	}
+	if y > 0 && c.P[i-w]>>24 == 254 {
+		u = c.P[i-w]
+	}
+	if y < c.H-1 && c.P[i+w]>>24 == 254 {
+		d = c.P[i+w]
+	}
+	if l == p && r == p && u == p && d == p {
+		p &= 0xFFFFFF
+		o0[2*x], o0[2*x+1], o1[2*x], o1[2*x+1] = p, p, p, p
+		return
+	}
+	var a, b, e, f uint32
+	for k := 0; k < 24; k += 8 {
+		m := int(p >> k & 255)
+		gx, gy := (int(r>>k&255)-int(l>>k&255))>>3, (int(d>>k&255)-int(u>>k&255))>>3
+		a |= uint32(min(max(m-gx-gy, 0), 255)) << k
+		b |= uint32(min(max(m+gx-gy, 0), 255)) << k
+		e |= uint32(min(max(m-gx+gy, 0), 255)) << k
+		f |= uint32(min(max(m+gx+gy, 0), 255)) << k
+	}
+	o0[2*x], o0[2*x+1], o1[2*x], o1[2*x+1] = a, b, e, f
+}
+
+// ---- on the lit picture
+
+// more adds light to a colour.
+func more(p, col uint32, a int) uint32 {
+	return min(255, p&255+(col&255)*uint32(a)>>8) | min(255, p>>8&255+(col>>8&255)*uint32(a)>>8)<<8 | min(255, p>>16&255+(col>>16&255)*uint32(a)>>8)<<16
+}
+
+// Mirror lets water and wet ground show what stands on it, upside down and moved by the waves; sky is the colour from above, tint how
+// much of it the water takes.
+func (s *Stage) Mirror(t int, sky uint32, tint, amount int) {
+	c, f := s.C, s.F
+	w, h, W := c.W, c.H, c.W*2
+	some := false
+	for y := range h {
+		wet, z, b := s.Wet[y*w:(y+1)*w], c.Z[y*w:(y+1)*w], s.bank[y*w:(y+1)*w]
+		for x, v := range wet {
+			b[x] = int16(y)
+			if v != 0 && int(z[x]) == y {
+				some = true
+				if y > 0 {
+					b[x] = s.bank[(y-1)*w+x]
+				} else {
+					b[x] = -99
 				}
 			}
-			c.P[i] = Mix(p, sky, tone)
+		}
+	}
+	if !some {
+		return
+	}
+	Bands(0, h, 1, func(ya, yb int) {
+		for Y := 2 * ya; Y < 2*yb; Y++ {
+			y := Y >> 1
+			wave := Sin(Y*5 + t*2)
+			jump := Grain(Y, t/9, 3, 8) - 128
+			for x := range w {
+				i := y*w + x
+				v := int(s.Wet[i])
+				if v == 0 || int(c.Z[i]) != y {
+					continue
+				}
+				d := y - int(s.bank[i])
+				q := f.P[Y*W+2*x : Y*W+2*x+2]
+				if d < 76 && s.bank[i] >= 0 {
+					sx := 2*x + wave*min(d, 12)>>16
+					if v < 200 { // stones scatter it
+						sx = 2*x + jump*min(d+4, 24)>>9
+					}
+					if sy := y - 2*d - 3; sy >= 0 && sx >= 0 && sx < W-1 {
+						g := int(c.Z[sy*w+sx>>1])
+						if g != sy && abs(g-int(s.bank[i])) < 26 && 2*g-1-y >= 0 && 2*g-1-y < h && int(c.Z[(2*g-1-y)*w+sx>>1]) == g {
+							a := amount * (84 - d) / 84 * v >> 8
+							src := f.P[(4*g-1-Y)*W+sx:]
+							u, e := src[0], src[1]
+							if sx&1 == 1 { // the next one may belong to the water
+								e = u
+							}
+							q[0], q[1] = Mix(q[0], u, a), Mix(q[1], e, a)
+							continue
+						}
+					}
+				}
+				q[0], q[1] = Mix(q[0], sky, tint*v>>8), Mix(q[1], sky, tint*v>>8)
+			}
+		}
+	})
+}
+
+// Streak is the broken column of light under a lamp on water and wet ground.
+func (s *Stage) Streak(q Lamp, t, a int) {
+	c := s.C
+	w, W, H := c.W, c.W*2, c.H*2
+	x, y, long := 2*q.X, 2*(q.Y+q.H), 2*q.H+30
+	for Y := max(0, 2*q.Y); Y < min(H, y+long); Y++ {
+		d := abs(Y - y)
+		fade := 256 - d*256/long
+		wide := 3 + d/7
+		mid := x + Sin(Y*13+t*3)*min(d, 30)>>18
+		k := (Grain(Y, t/7, 3, 9) - 70) * 2
+		if fade <= 0 || k <= 0 {
+			continue
+		}
+		fade = fade * min(k, 256) >> 8 * a >> 8
+		for X := max(0, mid-wide*2); X < min(W, mid+wide*2); X++ {
+			i := Y>>1*w + X>>1
+			if s.Wet[i] == 0 || int(c.Z[i]) != Y>>1 {
+				continue
+			}
+			e := 256 - abs(X-mid)*128/wide
+			o := &s.F.P[Y*W+X]
+			*o = more(*o, q.Col, e*e>>8*fade>>8*int(s.Wet[i])>>8)
 		}
 	}
 }
 
 // Rays are beams that fall slanting through the picture; slope in 1/256, col their light, a: 0..256.
 func (s *Stage) Rays(ox, t, slope int, col uint32, a int) {
-	c := s.C
+	f := s.F
 	r, g, b := int(col&255)*a>>8, int(col>>8&255)*a>>8, int(col>>16&255)*a>>8
-	n := c.W + c.H*slope>>8 + 2
+	n, from := f.W+f.H*abs(slope)>>8+2, 0
+	if slope < 0 {
+		from = f.H*-slope>>8 + 1
+	}
 	if len(s.beam) < n {
 		s.beam = make([]int, n)
 	}
 	for i := range n {
-		u := (i + ox) * 256
-		s.beam[i] = min(max(wave(u/40, 77+t/1800)+wave(u/13, 5)/2-190+wave(t/2+u/200, 9)/3, 0)*3, 256)
+		u := (i + 2*ox) * 128
+		s.beam[i] = min(max(wave(u/40, 77+t/1800)+wave(u/13, 5)/2+wave(u/5+t, 6)/6-200+wave(t/2+u/200, 9)/3, 0)*3, 256)
 	}
-	for y := range c.H {
-		fade := 256 - y*200/c.H
-		row, l := c.P[y*c.W:(y+1)*c.W], s.beam[y*slope>>8:]
-		for x, p := range row {
-			n := l[x] * fade >> 8
-			if n > 0 {
-				row[x] = min(255, p&255+uint32(r*n>>8)) | min(255, p>>8&255+uint32(g*n>>8))<<8 | min(255, p>>16&255+uint32(b*n>>8))<<16 | p&0xFF000000
+	Bands(0, f.H, 1, func(ya, yb int) {
+		for y := ya; y < yb; y++ {
+			fade := 256 - y*210/f.H
+			row, l := f.P[y*f.W:(y+1)*f.W], s.beam[from+y*slope>>8:]
+			for x, p := range row {
+				if n := l[x] * fade >> 8; n > 0 {
+					row[x] = min(255, p&255+uint32(r*n>>8)) | min(255, p>>8&255+uint32(g*n>>8))<<8 | min(255, p>>16&255+uint32(b*n>>8))<<16
+				}
 			}
 		}
-	}
+	})
 }
 
 // wave is a smooth row of random numbers 0..255, one per 256.
@@ -459,30 +918,187 @@ func wave(u, seed int) int {
 	return h(i) + (h(i+1)-h(i))*f>>8
 }
 
-// Beam is the light that falls through a window: a slanting stripe from (x, y), w wide, down to the row end, moved by dx.
-func (s *Stage) Beam(x, y, w, end, dx int, col uint32, a int) {
-	c := s.C
-	if end <= y {
+// Shaft is light in dusty air: from a stripe w0 wide at (x0, y0) down to one of w1 at (x1, y1), in pixels of C. It is soft at its
+// sides and flows slowly.
+func (s *Stage) Shaft(x0, y0, w0, x1, y1, w1 int, col uint32, a, t int) {
+	f := s.F
+	x0, y0, w0, x1, y1, w1 = 2*x0, 2*y0, 2*w0, 2*x1, 2*y1, 2*w1
+	if y1 <= y0 {
 		return
 	}
-	for j := max(0, y); j < min(c.H, end); j++ {
-		k := j - y
-		xa := x + dx*k/(end-y)
-		f := a * (256 - k*110/(end-y)) >> 8
-		for i := max(0, xa); i < min(c.W, xa+w); i++ {
-			e := min(i-xa, xa+w-1-i)
-			q := f
-			if e < 4 {
-				q = f * (e + 1) / 5
+	for y := max(0, y0); y < min(f.H, y1); y++ {
+		k := (y - y0) * 256 / (y1 - y0)
+		xa, wd := x0+(x1-x0)*k>>8, max(1, w0+(w1-w0)*k>>8)
+		fade := a * (256 - k*150>>8) >> 8
+		if k < 40 {
+			fade = fade * (k + 24) >> 6
+		}
+		row := f.P[y*f.W : (y+1)*f.W]
+		for x := max(0, xa); x < min(f.W, xa+wd); x++ {
+			u := (x - xa) * 256 / wd
+			e := min(u, 255-u)
+			n := fade
+			if e < 72 {
+				n = fade * e / 72
 			}
-			p := c.P[j*c.W+i]
-			c.P[j*c.W+i] = min(255, p&255+(col&255)*uint32(q)>>8) | min(255, p>>8&255+(col>>8&255)*uint32(q)>>8)<<8 | min(255, p>>16&255+(col>>16&255)*uint32(q)>>8)<<16 | p&0xFF000000
+			n = n * (170 + wave(u*7+t*3, 31)*86>>8 - wave(u*17-t*2, 32)*70>>8) >> 8
+			row[x] = more(row[x], col, max(n, 0))
 		}
 	}
 }
 
-func (s *Stage) box(a, b []int32, r int, down bool) {
-	w, h := s.bw, s.bh
+// LightAt tells how bright it is before a pixel of C, 256: colours as they are.
+func (s *Stage) LightAt(x, y int) (r, g, b int) {
+	x, y = min(max(x, 0), s.C.W-1), min(max(y, 0), s.C.H-1)
+	r, g, b = s.Amb[0]+s.Sun[0]*3>>2, s.Amb[1]+s.Sun[1]*3>>2, s.Amb[2]+s.Sun[2]*3>>2
+	if s.lit {
+		l := s.lamp[(y*s.C.W+x)*3:]
+		r, g, b = r+int(l[0])>>3, g+int(l[1])>>3, b+int(l[2])>>3
+	}
+	return min(r, 420), min(g, 420), min(b, 420)
+}
+
+// Shaded tells how much shadow lies on a pixel of the ground, 0..510.
+func (s *Stage) Shaded(x, y int) int {
+	if !s.shady {
+		return 0
+	}
+	return int(s.far[y*s.C.W+x]) + int(s.near[(2*y*s.C.W+x)*2])
+}
+
+// In gives a colour in the light before a pixel of C.
+func (s *Stage) In(x, y int, col uint32) uint32 {
+	r, g, b := s.LightAt(x, y)
+	c, _ := s.under(int(col&255), int(col>>8&255), int(col>>16&255), r, g, b)
+	return c
+}
+
+// Hidden tells whether a pixel of F shows something that stands before the row base.
+func (s *Stage) Hidden(X, Y, base int) bool {
+	i := Y>>1*s.C.W + X>>1
+	z := int(s.C.Z[i])
+	return s.Only && s.C.P[i]>>24 != 254 || !s.Only && z != Y>>1 && z > base
+}
+
+// Drop paints a small block of w x h fine pixels, a: 1..256; what stands before row base hides it.
+func (s *Stage) Drop(X, Y, w, h int, col uint32, a, base int) {
+	f := s.F
+	for y := max(0, Y); y < min(f.H, Y+h); y++ {
+		for x := max(0, X); x < min(f.W, X+w); x++ {
+			if !s.Hidden(x, y, base) {
+				p := &f.P[y*f.W+x]
+				*p = Mix(*p, col, a) & 0xFFFFFF
+			}
+		}
+	}
+}
+
+// Spark is like Drop, but it shines: it adds light, and glow of it goes round.
+func (s *Stage) Spark(X, Y, w, h int, col uint32, a, glow, base int) {
+	f := s.F
+	for y := max(0, Y); y < min(f.H, Y+h); y++ {
+		for x := max(0, X); x < min(f.W, X+w); x++ {
+			if s.Hidden(x, y, base) {
+				continue
+			}
+			p := &f.P[y*f.W+x]
+			*p = more(Mix(*p, col, a)&0xFFFFFF, col, a>>1)
+			q := s.glow[(y>>2*s.bw+x>>2)*3:]
+			q[0] += int32(int(col&255) * glow >> 8)
+			q[1] += int32(int(col>>8&255) * glow >> 8)
+			q[2] += int32(int(col>>16&255) * glow >> 8)
+		}
+	}
+}
+
+// Puff paints a round soft spot of radius r (fine pixels): smoke, steam, dust. add: it is light and not matter.
+func (s *Stage) Puff(X, Y, r int, col uint32, a, base int, add bool) {
+	f := s.F
+	r2 := r*r + r
+	for y := max(0, Y-r); y <= min(f.H-1, Y+r); y++ {
+		for x := max(0, X-r); x <= min(f.W-1, X+r); x++ {
+			d := (x-X)*(x-X) + (y-Y)*(y-Y)
+			if d >= r2 || s.Hidden(x, y, base) {
+				continue
+			}
+			k := 256 - d*256/r2
+			k = min(256, k*2) * a >> 8
+			p := &f.P[y*f.W+x]
+			if add {
+				*p = more(*p, col, k)
+			} else {
+				*p = Mix(*p, col, k) & 0xFFFFFF
+			}
+		}
+	}
+}
+
+// Halo is light that hangs in the air round a lamp, wide and faint; x, y, r in pixels of C.
+func (s *Stage) Halo(x, y, r int, col uint32, a int) {
+	w, h := s.bw/2, s.bh/2
+	for j := max(0, (y-r)>>2); j <= min(h-1, (y+r)>>2); j++ {
+		for i := max(0, (x-r)>>2); i <= min(w-1, (x+r)>>2); i++ {
+			dx, dy := i*4+2-x, j*4+2-y
+			d := 256 - (dx*dx+dy*dy)*256/(r*r)
+			if d <= 0 {
+				continue
+			}
+			d = d * d >> 8 * a >> 8
+			q := s.wide[(j*w+i)*3:]
+			q[0] += int32(int(col&255) * d >> 8)
+			q[1] += int32(int(col>>8&255) * d >> 8)
+			q[2] += int32(int(col>>16&255) * d >> 8)
+		}
+	}
+}
+
+// Fog lays mist over the picture. dens gives its thickness (0..256) at a point of C, it is asked every 8 pixels; top is how high it
+// stands: what is higher looks out of it. Lamps light it.
+func (s *Stage) Fog(dens func(x, y int) int, col uint32, top int) {
+	c := s.C
+	w, h, W := c.W, c.H, c.W*2
+	nw, nh := w/8+2, h/8+2
+	if len(s.beam) < nw*nh {
+		s.beam = make([]int, max(nw*nh, 2048))
+	}
+	net := s.beam
+	for j := range nh {
+		for i := range nw {
+			net[j*nw+i] = dens(i*8, j*8)
+		}
+	}
+	cr, cg, cb := int(col&255), int(col>>8&255), int(col>>16&255)
+	Bands(0, h, 1, func(ya, yb int) {
+		for y := ya; y < yb; y++ {
+			n0, n1, v := net[y>>3*nw:], net[(y>>3+1)*nw:], y&7
+			z := c.Z[y*w : (y+1)*w]
+			for x := range w {
+				if s.Only && c.P[y*w+x]>>24 != 254 {
+					continue
+				}
+				i, u := x>>3, x&7
+				d := ((n0[i]*(8-u)+n0[i+1]*u)*(8-v) + (n1[i]*(8-u)+n1[i+1]*u)*v) >> 6
+				if up := int(z[x]) - y; up > 0 {
+					d = d * max(0, top-up) / top
+				}
+				if d <= 0 {
+					continue
+				}
+				r, g, b := s.LightAt(x, y)
+				q := uint32(min(255, cr*r>>8)) | uint32(min(255, cg*g>>8))<<8 | uint32(min(255, cb*b>>8))<<16
+				for k := range 2 {
+					o := s.F.P[(2*y+k)*W+2*x : (2*y+k)*W+2*x+2]
+					o[0], o[1] = Mix(o[0], q, d)&0xFFFFFF, Mix(o[1], q, d)&0xFFFFFF
+				}
+			}
+		}
+	})
+}
+
+// ---- the end
+
+// box blurs a small picture of w x h with three colours.
+func box(a, b []int32, w, h, r int, down bool) {
 	n, m, step, line := w, h, 3, w*3
 	if down {
 		n, m, step, line = h, w, w*3, 3
@@ -516,89 +1132,111 @@ func (s *Stage) Grade(con int, dark, light [3]int) {
 	}
 }
 
-// Finish adds the glow, sets the colours and paints the picture twice as large. Rows far from focus are out of focus; near and far tell
-// how many rows below and above it stay sharp, blur: 0..256.
-func (s *Stage) Finish(dst *Canvas, bloom, focus, near, far, blur int) {
-	c := s.C
-	w, h := c.W, c.H
-	if bloom > 0 {
-		for range 2 {
-			s.box(s.glow, s.glow2, 4, false)
-			s.box(s.glow2, s.glow, 3, true)
+// blooming spreads what shines: close and strong, wide and faint. The result is in glow.
+func (s *Stage) blooming() {
+	w, h := s.bw, s.bh
+	hw, hh := w/2, h/2
+	for y := range hh {
+		for x := range hw {
+			i := (y*2*w + x*2) * 3
+			o := s.wide[(y*hw+x)*3 : (y*hw+x)*3+3]
+			for k := range 3 {
+				o[k] += (s.glow[i+k] + s.glow[i+3+k] + s.glow[i+w*3+k] + s.glow[i+w*3+3+k]) >> 2
+			}
 		}
+	}
+	for range 2 {
+		box(s.glow, s.work, w, h, 2, false)
+		box(s.work, s.glow, w, h, 2, true)
+		box(s.wide, s.work, hw, hh, 4, false)
+		box(s.work, s.wide, hw, hh, 3, true)
 	}
 	for y := range h {
-		row, ed := c.P[y*w:(y+1)*w], s.edge[y*w:(y+1)*w]
-		gl := s.glow[y>>1*s.bw*3:]
-		for x, p := range row {
-			r, g, b := int(p&255), int(p>>8&255), int(p>>16&255)
-			if bloom > 0 {
-				q := gl[x>>1*3 : x>>1*3+3]
-				r, g, b = r+int(q[0])*bloom>>8, g+int(q[1])*bloom>>8, b+int(q[2])*bloom>>8
-			}
-			e := int(ed[x])
-			row[x] = uint32(s.lut[0][min(r, 255)])*uint32(e)>>8 | uint32(s.lut[1][min(g, 255)])*uint32(e)>>8<<8 | uint32(s.lut[2][min(b, 255)])*uint32(e)>>8<<16
-		}
-	}
-	any := blur > 0
-	if any { // a small soft copy
-		for y := range s.bh {
-			for x := range s.bw {
-				a, b, d, e := c.P[y*2*w+x*2], c.P[y*2*w+x*2+1], c.P[(y*2+1)*w+x*2], c.P[(y*2+1)*w+x*2+1]
-				q := s.glow2[(y*s.bw+x)*3 : (y*s.bw+x)*3+3]
-				q[0] = int32(a&255+b&255+d&255+e&255) * 4
-				q[1] = int32(a>>8&255+b>>8&255+d>>8&255+e>>8&255) * 4
-				q[2] = int32(a>>16&255+b>>16&255+d>>16&255+e>>16&255) * 4
+		j := min(max((y-1)>>1, 0), hh-2)
+		v := int32(min(max(y*2-1-j*4, 0), 4)) // quarters
+		a, b := s.wide[j*hw*3:(j+1)*hw*3], s.wide[(j+1)*hw*3:(j+2)*hw*3]
+		for x := range w {
+			i := min(max((x-1)>>1, 0), hw-2)
+			u := int32(min(max(x*2-1-i*4, 0), 4))
+			o := s.glow[(y*w+x)*3 : (y*w+x)*3+3]
+			for k := range 3 {
+				t := (a[i*3+k]*(4-u)+a[i*3+3+k]*u)*(4-v) + (b[i*3+k]*(4-u)+b[i*3+3+k]*u)*v
+				o[k] = o[k]*5>>3 + t*7>>7
 			}
 		}
-		s.box(s.glow2, s.soft, 1, false)
-		s.box(s.soft, s.glow2, 1, true)
-		s.box(s.glow2, s.soft, 1, false)
-		s.box(s.soft, s.glow2, 1, true)
 	}
-	W := w * 2
-	for y := range h * 2 {
-		out := dst.P[y*W : (y+1)*W]
-		a := 0
-		if any {
-			d := max((focus-far)-y/2, y/2-(focus+near))
-			a = min(max(d*7, 0), 256) * blur >> 8
-		}
-		if a == 0 {
-			if y&1 == 1 {
-				if out0 := dst.P[(y-1)*W : y*W]; true {
-					d := 0
-					if any {
-						d = max((focus-far)-(y-1)/2, (y-1)/2-(focus+near))
-					}
-					if d <= 0 {
-						copy(out, out0)
-						continue
-					}
+}
+
+// Finish adds the glow, sets the colours and paints the picture on the screen, which is twice as large as C. Rows far from focus are
+// out of focus; near and far tell how many rows below and above it stay sharp, blur: 0..256.
+func (s *Stage) Finish(dst *Canvas, bloom, focus, near, far, blur int) {
+	f := s.F
+	w, W, H, bw, bh := s.C.W, f.W, f.H, s.bw, s.bh
+	if s.Plain {
+		bloom, blur = 0, 0
+	}
+	if bloom > 0 {
+		s.blooming()
+	}
+	if blur > 0 { // a small soft copy
+		Bands(0, bh, 1, func(ya, yb int) {
+			for y := ya; y < yb; y++ {
+				for x := range bw {
+					i := y*4*W + x*4
+					a, b, d, e := f.P[i], f.P[i+2], f.P[i+2*W], f.P[i+2*W+2]
+					q := s.soft[(y*bw+x)*3 : (y*bw+x)*3+3]
+					q[0] = int32(a&255 + b&255 + d&255 + e&255)
+					q[1] = int32(a>>8&255 + b>>8&255 + d>>8&255 + e>>8&255)
+					q[2] = int32(a>>16&255 + b>>16&255 + d>>16&255 + e>>16&255)
 				}
 			}
-			for x, p := range c.P[y/2*w : (y/2+1)*w] {
-				out[x*2], out[x*2+1] = p, p
-			}
-			continue
-		}
-		// between four points of the soft copy
-		fy := y*2 - 3
-		j := min(max(fy>>3, 0), s.bh-2)
-		v := int32(min(max(fy-j<<3, 0), 8))
-		u0, u1 := s.glow2[j*s.bw*3:(j+1)*s.bw*3], s.glow2[(j+1)*s.bw*3:(j+2)*s.bw*3]
-		src := c.P[y/2*w : (y/2+1)*w]
-		for x := range out {
-			fx := x*2 - 3
-			i := min(max(fx>>3, 0), s.bw-2)
-			u := int32(min(max(fx-i<<3, 0), 8))
-			var q uint32
-			for k := range 3 {
-				t0 := u0[i*3+k]*(8-u) + u0[i*3+3+k]*u
-				t1 := u1[i*3+k]*(8-u) + u1[i*3+3+k]*u
-				q |= uint32(min((t0*(8-v)+t1*v)>>10, 255)) << (8 * k)
-			}
-			out[x] = Mix(src[x>>1], q, a)
-		}
+		})
+		box(s.soft, s.work, bw, bh, 1, false)
+		box(s.work, s.soft, bw, bh, 1, true)
 	}
+	heat := s.Heat
+	Bands(0, H, 1, func(ya, yb int) {
+		for y := ya; y < yb; y++ {
+			src, out, ed := f.P[y*W:(y+1)*W], dst.P[y*W:(y+1)*W], s.edge[y>>1*w:(y>>1+1)*w]
+			j := min(max((y-2)>>2, 0), bh-2)
+			v := int32(min(max((y-2-j*4)*2+1, 0), 8))
+			g0, g1 := s.glow[j*bw*3:(j+1)*bw*3], s.glow[(j+1)*bw*3:(j+2)*bw*3]
+			m0, m1 := s.soft[j*bw*3:(j+1)*bw*3], s.soft[(j+1)*bw*3:(j+2)*bw*3]
+			a := 0
+			if blur > 0 {
+				d := max((focus-far)*2-y, y-(focus+near)*2)
+				a = min(max(d*4, 0), 256) * blur >> 8
+			}
+			off := 0
+			if heat > 0 {
+				off = Sin(y*7+s.tick*5) * heat >> 22
+			}
+			for x, p := range src {
+				if off != 0 {
+					p = src[min(max(x+off, 0), W-1)]
+				}
+				r, g, b := int(p&255), int(p>>8&255), int(p>>16&255)
+				i := min(max((x-2)>>2, 0), bw-2)
+				u := int32(min(max((x-2-i*4)*2+1, 0), 8))
+				i *= 3
+				if a > 0 {
+					t0 := (m0[i]*(8-u)+m0[i+3]*u)*(8-v) + (m1[i]*(8-u)+m1[i+3]*u)*v
+					t1 := (m0[i+1]*(8-u)+m0[i+4]*u)*(8-v) + (m1[i+1]*(8-u)+m1[i+4]*u)*v
+					t2 := (m0[i+2]*(8-u)+m0[i+5]*u)*(8-v) + (m1[i+2]*(8-u)+m1[i+5]*u)*v
+					r, g, b = r+(int(t0>>8)-r)*a>>8, g+(int(t1>>8)-g)*a>>8, b+(int(t2>>8)-b)*a>>8
+				}
+				if bloom > 0 {
+					t0 := (g0[i]*(8-u)+g0[i+3]*u)*(8-v) + (g1[i]*(8-u)+g1[i+3]*u)*v
+					t1 := (g0[i+1]*(8-u)+g0[i+4]*u)*(8-v) + (g1[i+1]*(8-u)+g1[i+4]*u)*v
+					t2 := (g0[i+2]*(8-u)+g0[i+5]*u)*(8-v) + (g1[i+2]*(8-u)+g1[i+5]*u)*v
+					if t0|t1|t2 != 0 { // light laid over light never becomes flat white
+						k0, k1, k2 := int(calm[min(int(t0)*bloom>>14, 1023)]), int(calm[min(int(t1)*bloom>>14, 1023)]), int(calm[min(int(t2)*bloom>>14, 1023)])
+						r, g, b = r+k0*(280-r)>>8, g+k1*(280-g)>>8, b+k2*(280-b)>>8
+					}
+				}
+				e := int(ed[x>>1])
+				out[x] = uint32(int(s.lut[0][min(r, 255)])*e>>8 | int(s.lut[1][min(g, 255)])*e>>8<<8 | int(s.lut[2][min(b, 255)])*e>>8<<16)
+			}
+		}
+	})
 }

@@ -267,7 +267,7 @@ func (p *play) instruments(g *Game, w *World, on bool) {
 	px.Text10.Right(c, x+104, 14, weekdays[d.Wd].String(), cDim)
 	px.Text12.Text(c, x+8, 27, clockText(w.Clock.Min()), px.Crab[2], -1)
 	weatherIcon(c, x+88, 27, w.weather(), w.Clock.Min(), g.T)
-	px.Text10.Right(c, x+84, 29, w.weather().String(), cDim)
+	px.Text10.Right(c, x+84, 29, w.airTo.Name().String(), cDim)
 	w.minimap(g, x+4, 46, 104, 70)
 
 	// belt

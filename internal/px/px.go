@@ -221,17 +221,18 @@ func (p *Pic) Rect(x, y, w, h int, c uint8) {
 
 // Opt says how a picture is drawn. The zero value draws it as it is.
 type Opt struct {
-	Map    *Map   // exchanged colours
-	Flip   bool   // mirrored left to right
-	Upside bool   // mirrored top to bottom
-	W, H   int    // size, 0: its own
-	Alpha  int    // 1..255: translucent, 0: solid
-	Tint   uint32 // colour mixed in
-	TintA  int    // how much of it, 0..255
-	Cut    int    // rows left out at the bottom
-	Dither int    // 1..15: only so many of 16 pixels
-	Shine  bool   // does not take light
-	Lit    int    // 1..253: at least so much light falls on it
+	Map    *Map     // exchanged colours
+	Flip   bool     // mirrored left to right
+	Upside bool     // mirrored top to bottom
+	W, H   int      // size, 0: its own
+	Alpha  int      // 1..255: translucent, 0: solid
+	Tint   uint32   // colour mixed in
+	TintA  int      // how much of it, 0..255
+	Cut    int      // rows left out at the bottom
+	Dither int      // 1..15: only so many of 16 pixels
+	Shine  bool     // does not take light
+	Lit    int      // 1..253: at least so much light falls on it
+	Round  []uint16 // its shape, see Round
 }
 
 // Put draws q into p, its anchor at (x, y) counted from the anchor of p.

@@ -12,8 +12,9 @@ type Canvas struct {
 	W, H           int
 	P              []uint32
 	X0, Y0, X1, Y1 int
-	Z              []int16 // if there is one: the row on which the thing stands that a pixel shows, see Stage
-	Base           int16   // this row for everything that is drawn now
+	Z              []int16  // if there is one: the row on which the thing stands that a pixel shows, see Stage
+	Base           int16    // this row for everything that is drawn now
+	N              []uint16 // if there is one: which way the surface looks that a pixel shows, see Round
 }
 
 // Bayer is the order in which the pixels of a 4 x 4 field change.
@@ -62,6 +63,9 @@ func (c *Canvas) Box(x, y, w, h int, v uint32) {
 			for i := range z {
 				z[i] = c.Base
 			}
+			if c.N != nil {
+				clear(c.N[y*c.W+x : y*c.W+x1])
+			}
 		}
 	}
 }
@@ -75,6 +79,9 @@ func (c *Canvas) Set(x, y int, i uint8) {
 		c.P[y*c.W+x] = Pal[i]
 		if c.Z != nil {
 			c.Z[y*c.W+x] = c.Base
+			if c.N != nil {
+				c.N[y*c.W+x] = 0
+			}
 		}
 	}
 }
@@ -204,6 +211,9 @@ func (c *Canvas) Draw(p *Pic, x, y int, o Opt) {
 					z[i] = c.Base
 				}
 			}
+			if c.N != nil {
+				c.relief(o.Round, src, p.W, sy, a, (y+j)*c.W+x+a, b-a, o.Flip)
+			}
 		}
 		switch {
 		case plain && !o.Flip:
@@ -278,9 +288,39 @@ func (c *Canvas) scaled(p *Pic, x, y int, o Opt) {
 				*q = o.colour(Pal[v], *q)
 				if c.Z != nil {
 					c.Z[(y+j)*c.W+x+i] = c.Base
+					if c.N != nil {
+						n := uint16(0)
+						if o.Round != nil {
+							if n = o.Round[sy*p.W+sx]; o.Flip && n != 0 {
+								n = n&255 | (256-n>>8)<<8
+							}
+						}
+						c.N[(y+j)*c.W+x+i] = n
+					}
 				}
 			}
 		}
+	}
+}
+
+// relief writes the shape of one row of a picture beside its colours.
+func (c *Canvas) relief(l []uint16, src []uint8, w, row, a, at, n int, flip bool) {
+	out := c.N[at : at+n]
+	for i := range out {
+		k := a + i
+		if flip {
+			k = w - 1 - k
+		}
+		if src[k] == 0 {
+			continue
+		}
+		v := uint16(0)
+		if l != nil {
+			if v = l[row*w+k]; flip && v != 0 {
+				v = v&255 | (256-v>>8)<<8
+			}
+		}
+		out[i] = v
 	}
 }
 

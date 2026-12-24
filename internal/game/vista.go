@@ -52,7 +52,7 @@ func (v *View) landscape(s *Scene, kind string, line int) {
 		v.ridge(c, h, s, off/4, base-12, 8, 46, 12, 50, px.Pine[2], true)
 	}
 	// out of focus: a small blur, twice
-	n := 2
+	n := 1
 	if !v.Fancy || kind == "die" {
 		n = 0
 	}
@@ -81,159 +81,15 @@ func blur3(p, t []uint32) {
 
 const unlit = 254 << 24 // a colour that takes no light and does not glow
 
-// sky paints the air with sun, moon, stars and clouds.
-func (v *View) sky(c *px.Canvas, h *hour, s *Scene, off, base int) {
-	t := s.T
-	for y := range ViewH {
-		k := clamp(y*256/max(1, base), 0, 256)
-		for x := range ViewW {
-			q := k + px.Bayer[y&3<<2|x&3] - 8
-			q = clamp(q, 0, 256) &^ 7
-			var col uint32
-			if q < 140 {
-				col = px.Mix(h.top, h.mid, q*256/140)
-			} else {
-				col = px.Mix(h.mid, h.low, (q-140)*256/116)
-			}
-			c.P[y*ViewW+x] = col&0xFFFFFF | unlit
-		}
-	}
-	if h.stars > 0 {
-		for i := range 130 {
-			x, y := hash(i, 1, 61)%ViewW, hash(i, 2, 61)%clamp(base-20, 1, ViewH)
-			b := hash(i, 3, 61)
-			tw := 150 + px.Sin(t+b)*90>>14
-			a := min(256, tw*h.stars>>8*(120+b&127)>>7)
-			p := &c.P[y*ViewW+x]
-			e := uint32(unlit)
-			if b%5 == 0 {
-				e = 0xFF000000
-			}
-			*p = px.Mix(*p&0xFFFFFF, px.RGB(255, 246, 224), a)&0xFFFFFF | e
-			if b%11 == 0 && a > 150 && x > 0 && x < ViewW-1 && y > 0 {
-				for _, d := range [4]int{-1, 1, -ViewW, ViewW} {
-					q := &c.P[y*ViewW+x+d]
-					*q = px.Mix(*q&0xFFFFFF, px.RGB(200, 214, 255), a/3)&0xFFFFFF | unlit
-				}
-			}
-		}
-		if h.stars > 150 { // a band of faint light and a shooting star now and then
-			for y := range min(base, ViewH) {
-				for x := range ViewW {
-					if n := noise(x+y, y*2-x/2, 26, 62) - abs(x-y*3/2-90)*2; n > 60 {
-						p := &c.P[y*ViewW+x]
-						*p = px.Mix(*p&0xFFFFFF, px.RGB(120, 130, 200), min(n-60, 90)/2)&0xFFFFFF | unlit
-					}
-				}
-			}
-			if k := t % 900; k < 26 {
-				x, y := hash(t/900, 5, 61)%220+60-k*5, hash(t/900, 6, 61)%40+8+k*2
-				for i := range 12 {
-					if u, w := x+i*5/2, y-i; u >= 0 && u < ViewW && w >= 0 && w < ViewH {
-						c.P[w*ViewW+u] = px.Mix(c.P[w*ViewW+u]&0xFFFFFF, px.RGB(255, 255, 240), 240-i*20)&0xFFFFFF | 0xFF000000
-					}
-				}
-			}
-		}
-	}
-	m := s.Minute
-	clear := s.Weather == Sunny || s.Weather == Windy || s.Weather == Cloudy
-	if m > 330 && m < 1160 && clear { // the sun goes from the left to the right
-		a := (m - 330) * 128 / 830
-		x, y := ViewW/2-px.Cos(a)*150>>14, base-4-px.Sin(a)*(base-22)>>14
-		disc(c, x, y, 9, h.low, px.RGB(255, 246, 214), base)
-	} else if (m > 1180 || m < 320) && clear {
-		a := (m - 1180 + 1440) % 1440 * 128 / 580
-		x, y := ViewW/2-px.Cos(a)*130>>14, base-14-px.Sin(a)*(base-34)>>14
-		disc(c, x, y, 7, h.mid, px.RGB(244, 240, 222), base)
-		// the part that lies in the dark: 0 new moon, 14 full moon, 28 new again
-		for j := -7; j <= 7; j++ {
-			wide := isqrt(52 - j*j)
-			edge := wide - s.Phase*wide/7 // from the right end to the left one
-			if s.Phase > 14 {
-				edge = wide - (s.Phase-14)*wide/7
-			}
-			for i := -wide; i <= wide; i++ {
-				hidden := i < edge
-				if s.Phase > 14 {
-					hidden = i > edge
-				}
-				if u, w := x+i, y+j; hidden && u >= 0 && w >= 0 && u < ViewW && w < min(ViewH, base) {
-					c.P[w*ViewW+u] = px.Mix(h.top, h.mid, 150)&0xFFFFFF | unlit
-				}
-			}
-		}
-	}
-	// clouds: flat below, round above, in two tones
-	n, dens := 7, 0
-	switch s.Weather {
-	case Cloudy, Snow, Fog:
-		n, dens = 13, 1
-	case Rain, Storm:
-		n, dens = 16, 2
-	}
-	light, shade := px.Mix(h.low, px.RGB(255, 255, 255), 110), px.Mix(h.mid, h.low, 90)
-	if h.stars > 100 {
-		light, shade = px.Mix(h.mid, h.low, 170), px.Mix(h.top, h.mid, 200)
-	}
-	if dens == 2 {
-		light, shade = px.Mix(h.mid, px.RGB(210, 220, 232), 50), px.Mix(h.top, px.RGB(40, 48, 66), 80)
-	}
-	for i := range n {
-		q := hash(i, 7, 63)
-		w := 34 + q%50 + dens*24
-		sp := 14 - q>>5%6
-		if s.Weather == Windy {
-			sp /= 3
-		}
-		x := mod(q*7+t/max(1, sp)-off/12, ViewW+2*w+60) - w - 30
-		y := 12 + q>>7%max(1, base*2/5)
-		for j := -9 - dens*3; j <= 2; j++ {
-			for u := -w / 2; u < w/2; u++ {
-				px0, py := x+u, y+j
-				if px0 < 0 || px0 >= ViewW || py < 0 || py >= min(base, ViewH) {
-					continue
-				}
-				r := noise(u+q, i*50, 9, 64)*(10+dens*3)>>8 - u*u*9/(w*w/4+1)
-				if -j > r || j > 1 && (u+q)%5 == 0 {
-					continue
-				}
-				col := light
-				if j > -r/3 {
-					col = shade
-				}
-				c.P[py*ViewW+px0] = col&0xFFFFFF | unlit
-			}
-		}
-	}
-}
-
-func disc(c *px.Canvas, x, y, r int, halo, col uint32, base int) {
-	for j := -r * 4; j <= r*4; j++ {
-		for i := -r * 4; i <= r*4; i++ {
-			u, w := x+i, y+j
-			if u < 0 || w < 0 || u >= ViewW || w >= min(ViewH, base+4) {
-				continue
-			}
-			d := i*i + j*j
-			p := &c.P[w*ViewW+u]
-			if d <= r*r+r/2 {
-				*p = col&0xFFFFFF | 0xFF000000
-			} else if a := 90 - d*90/(r*r*16); a > 0 {
-				*p = px.Mix(*p&0xFFFFFF, px.Mix(halo, col, 128), a)&0xFFFFFF | unlit
-			}
-		}
-	}
-}
-
 // ridge paints a row of hills; trees gives it a jagged edge. haze 0..256: how much air is before it.
 func (v *View) ridge(c *px.Canvas, h *hour, s *Scene, off, y0, high, wide, seed, haze int, col uint8, trees bool) {
-	air := h.open(px.Mix(h.low, h.mid, 90))
+	air := px.Mix(h.low, h.mid, 90)
 	base := px.Pal[col]
 	if s.Season == 3 {
 		base = px.Mix(base, px.RGB(226, 234, 242), 150)
 	}
-	a, b := px.Mix(base, air, haze)&0xFFFFFF, px.Mix(px.Mix(base, px.RGB(20, 26, 50), 50), air, haze)&0xFFFFFF
+	haze = min(haze+s.Now.Fog*3/4+s.Now.Rain/5+s.Now.Snow/3, 250) // the further away, the more air is before it
+	a, b := px.Mix(h.under(base), air, haze)&0xFFFFFF|unlit, px.Mix(h.under(px.Mix(base, px.RGB(20, 26, 50), 50)), air, haze)&0xFFFFFF|unlit
 	for x := range ViewW {
 		u := x + off + seed*1000
 		top := y0 - noise(u, seed, wide, 65)*high>>8 - noise(u, seed+9, wide/3+1, 65)*high>>10
@@ -258,7 +114,7 @@ func (v *View) ridge(c *px.Canvas, h *hour, s *Scene, off, y0, high, wide, seed,
 }
 
 func (v *View) mist(c *px.Canvas, h *hour, y0, n int) {
-	air := h.open(h.low)
+	air := h.low
 	for y := y0; y < y0+n; y++ {
 		if y < 0 || y >= ViewH {
 			continue
@@ -266,8 +122,8 @@ func (v *View) mist(c *px.Canvas, h *hour, y0, n int) {
 		a := 150 - abs(y-y0-n/2)*300/n
 		for x := range ViewW {
 			p := &c.P[y*ViewW+x]
-			if e := *p & 0xFF000000; a > 0 {
-				*p = px.Mix(*p&0xFFFFFF, air, a*(120+noise(x+v.T/8, y*3, 50, 68))>>8)&0xFFFFFF | e
+			if a > 0 {
+				*p = px.Mix(*p&0xFFFFFF, air, min(256, a*(120+noise(x+v.T/8, y*3, 50, 68))>>8))&0xFFFFFF | unlit
 			}
 		}
 	}
@@ -275,12 +131,12 @@ func (v *View) mist(c *px.Canvas, h *hour, y0, n int) {
 
 // trunks: tall trees that stand close together.
 func (v *View) trunks(c *px.Canvas, h *hour, off, base int) {
-	air := h.open(px.Mix(h.low, h.mid, 90))
+	air := px.Mix(h.low, h.mid, 90)
 	for layer := range 2 {
 		haze := 110 - layer*60
 		o := off * (layer + 2) / 2
-		wood, dark := px.Mix(px.Pal[px.Wood[2]], air, haze)&0xFFFFFF, px.Mix(px.Pal[px.Wood[1]], air, haze)&0xFFFFFF
-		leaf, leaf2 := px.Mix(px.Pal[px.Leaf[2]], air, haze)&0xFFFFFF, px.Mix(px.Pal[px.Leaf[1]], air, haze)&0xFFFFFF
+		far := func(c uint8) uint32 { return px.Mix(h.under(px.Pal[c]), air, haze)&0xFFFFFF | unlit }
+		wood, dark, leaf, leaf2 := far(px.Wood[2]), far(px.Wood[1]), far(px.Leaf[2]), far(px.Leaf[1])
 		gap := 34 + layer*18
 		for x := range ViewW {
 			u := x + o + layer*900
@@ -310,25 +166,25 @@ func (v *View) trunks(c *px.Canvas, h *hour, off, base int) {
 		u := x + off*2
 		n := 6 + noise(u, 0, 15, 73)*16>>8
 		for y := max(0, base-n); y < ViewH; y++ {
-			col := px.Mix(px.Pal[px.Leaf[1]], air, 40)
+			col := px.Mix(h.under(px.Pal[px.Leaf[1]]), air, 40)
 			if y < base-n+3 {
-				col = px.Mix(px.Pal[px.Leaf[2]], air, 40)
+				col = px.Mix(h.under(px.Pal[px.Leaf[2]]), air, 40)
 			}
-			c.P[y*ViewW+x] = col & 0xFFFFFF
+			c.P[y*ViewW+x] = col&0xFFFFFF | unlit
 		}
 	}
 }
 
 // farSea: the open sea with an island, sails and the way of the sun or the moon on it.
 func (v *View) farSea(c *px.Canvas, h *hour, s *Scene, off, y0 int) {
-	air := h.open(px.Mix(h.low, h.mid, 110))
+	air := px.Mix(h.low, h.mid, 110)
 	for x := range ViewW {
 		u := x + off/16
 		n := 13 - abs(u-60)/3 + noise(u, 0, 12, 74)>>6
 		m := 8 - abs(u-250)/6 + noise(u, 0, 9, 75)>>6
 		for y := y0 - max(n, m); y < min(y0, ViewH); y++ {
 			if y >= 0 {
-				c.P[y*ViewW+x] = px.Mix(px.Pal[px.Pine[2]], air, 170) & 0xFFFFFF
+				c.P[y*ViewW+x] = px.Mix(h.under(px.Pal[px.Pine[2]]), air, 170)&0xFFFFFF | unlit
 			}
 		}
 	}
@@ -338,48 +194,54 @@ func (v *View) farSea(c *px.Canvas, h *hour, s *Scene, off, y0 int) {
 	for j := range 9 {
 		for i := range j/2 + 1 {
 			if u, w := x+i, y0-9+j; u >= 0 && u < ViewW && w >= 0 && w < ViewH {
-				c.P[w*ViewW+u] = px.Pal[px.Grey[7]]
+				c.P[w*ViewW+u] = h.under(px.Pal[px.Grey[7]])&0xFFFFFF | unlit
 			}
 		}
 	}
 	for i := -4; i < 6; i++ {
 		if u := x + i; u >= 0 && u < ViewW && y0 >= 0 && y0 < ViewH {
-			c.P[y0*ViewW+u] = px.Pal[px.Wood[3]]
+			c.P[y0*ViewW+u] = h.under(px.Pal[px.Wood[3]])&0xFFFFFF | unlit
 		}
 	}
 }
 
-// farWater: a water level from row a to row b that takes its colour from the sky.
+// farWater: a water level from row a to row b. It mirrors the hills and the sky that were painted before it, broken by its waves, and
+// the sun or the moon lays a way of light on it.
 func (v *View) farWater(c *px.Canvas, h *hour, s *Scene, off, a, b int) {
-	m := s.Minute
-	day := m > 330 && m < 1160
-	ang := (m - 330) * 128 / 830
-	if !day {
-		ang = (m - 1180 + 1440) % 1440 * 128 / 580
-	}
-	gx := ViewW/2 - px.Cos(ang)*150>>14
-	shine := px.RGB(255, 244, 214)
+	gx, _, day := heaven(s.Minute, a)
+	shine := px.RGB(255, 240, 200)
 	if !day {
 		shine = px.RGB(214, 222, 250)
 	}
-	clear := s.Weather == Sunny || s.Weather == Windy || s.Weather == Cloudy
+	clear := max(0, 200-s.Now.Cloud)
+	if !day {
+		clear = clear * (28 - abs(s.Phase-14)) / 28
+	}
+	t := v.T
+	rough := 1 + s.Now.Wind/60
+	body := px.Mix(h.under(px.Pal[px.Water[2]]), h.top, 90)
 	for y := max(0, a); y < min(ViewH, b); y++ {
 		d := y - a
-		col := px.Mix(px.Mix(h.low, h.mid, 128), px.Mix(px.Pal[px.Water[2]]&0xFFFFFF, h.top, 120), min(256, 60+d*6))
-		dark := px.Mix(col, px.RGB(16, 30, 60), 40)
+		from := max(0, a-2-d*5/4)
+		shift := px.Sin(y*23+t*3)*(1+d/12)*rough>>14 + (noise(y*7, t/5, 6, 77)-128)*(2+d/8)*rough>>9
+		deep := clamp(56+d*3, 0, 190)
+		dark := px.Mix(body, px.RGB(12, 24, 56), 110)
 		for x := range ViewW {
-			q := col
-			w := noise(x*3/(d/6+2)+v.T/9, y*6+v.T/14, 9, 76)
-			if w > 158 {
-				q = dark
+			w := noise(x*3/(d/6+2)+t*rough/9, y*6+t/14, 9, 76)
+			src := c.P[max(0, from-w>>6)*ViewW+clamp(x+shift, 0, ViewW-1)] & 0xFFFFFF
+			q := px.Mix(src, body, deep)
+			if w > 164 {
+				q = px.Mix(q, dark, min(w-140, 90))
+			} else if w < 78 {
+				q = px.Mix(q, h.low, min(78-w, 60))
 			}
-			if clear {
-				if k := 3 + d/2 + noise(y*5, v.T/6, 8, 77)>>5; abs(x-gx) < k && w < 104 {
+			if clear > 20 {
+				if k := 3 + d/2 + noise(y*5, t/6, 8, 77)>>5; abs(x-gx) < k && w < 60+clear/4 {
 					e := uint32(unlit)
-					if w < 78 {
+					if w < 40+clear/5 && abs(x-gx) < k*2/3 {
 						e = 0xFF000000
 					}
-					c.P[y*ViewW+x] = px.Mix(q, shine, 150)&0xFFFFFF | e
+					c.P[y*ViewW+x] = px.Mix(q, shine, min(256, 90+clear))&0xFFFFFF | e
 					continue
 				}
 			}
@@ -463,6 +325,7 @@ func (v *View) edgeWater(p *Place, s *Scene) {
 			}
 			i := y*ViewW + x
 			q := &v.C.P[i]
+			v.S.Wet[i] = uint8(max(60, 200-d*8))
 			if d <= w+1 {
 				*q = px.Mix(px.Pal[px.Water[5]]&0xFFFFFF, sky, 90)&0xFFFFFF | unlit
 				continue

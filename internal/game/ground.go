@@ -32,6 +32,7 @@ type Ground struct {
 	Kind   []uint8
 	Level  []uint8
 	chunks map[int]*px.Pic
+	feet   [][2]int // where water falls down
 }
 
 func newGround(w, h int) *Ground {

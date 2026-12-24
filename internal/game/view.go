@@ -3,6 +3,7 @@ package game
 import (
 	"slices"
 	"sort"
+	"strings"
 
 	"github.com/Chaosnap/Clawd_Tamagotchi_Desktop/internal/px"
 )
@@ -49,7 +50,10 @@ type View struct {
 	bloom   int
 	Fancy   bool     // all of the light, or only the simple part
 	later   []func() // beams that are drawn after the light
-	motes   [][2]int // dust that begins to float in a beam
+	panes   []px.Pane
+	blots   [][5]int
+	air     Air
+	sunlit  int // how much sun there is, 0..256
 }
 
 type drawn struct {
@@ -63,13 +67,16 @@ type Scene struct {
 	Minute  int // of the day
 	Season  Season
 	Weather Weather
+	Now     Air
+	Bolt    int // ticks since the last flash of lightning
+	BoltAt  int // where it was, 0..256
 	T       int
 	Phase   int // of the moon, 0..28
 	Actors  []Drawable
 	Fires   []Glow
 	Flat    func(v *View) // things that lie on the ground
-	Front   func(v *View) // things that fly, drawn before the light falls
-	Air     func(v *View) // rain, snow, fog: drawn over the lit picture
+	Front   func(v *View) // things that fly, drawn over the lit picture
+	Air     func(v *View) // rain, snow, fog, the same
 }
 
 // Glow is a light that does not belong to a thing; it stands on the ground at (X, Y), H above it.
@@ -170,35 +177,75 @@ func (v *View) Shadow(p *px.Pic, x, y, lift, deep int, flip bool) {
 	v.casters = append(v.casters, px.Caster{P: p, X: v.SX(x), Y: v.SY(y), Lift: lift, Deep: deep, Flip: flip, Fresh: true})
 }
 
+// Blot darkens the ground right below somebody, rx and ry are the radii of the spot.
+func (v *View) Blot(x, y, rx, ry, a int) { v.blots = append(v.blots, [5]int{x, y, rx, ry, a}) }
+
 var litGlass = map[int]*px.Map{}
-var dayGlass *px.Map // lamps that are off
+var dayGlass *px.Map               // lamps that are off
+var relief = map[*px.Sprite]bool{} // things that are round: light models them
+var leafy = map[*px.Sprite]bool{}  // and those that let some of it through
 
 func init() {
 	dayGlass = px.Swap(px.Glow[:5], []uint8{px.Wood[6], px.Wood[7], px.Gold[5], px.Gold[6], px.Wood[8]})
 	for i, l := range [][]uint8{{px.Glow[1], px.Glow[2], px.Glow[3]}, {px.Glow[2], px.Glow[2], px.Glow[3]}} {
 		litGlass[i] = px.Swap(px.Ramps["glass"], l)
 	}
+	for _, n := range px.Names("n_") {
+		q := px.Get(n)
+		if len(q.Foot) == 4 || q.F[0].H > 9 {
+			relief[q] = true
+		}
+		if q.Sway > 0 && q.F[0].H > 34 && !strings.HasSuffix(n, "_bare") && n != "n_dead" {
+			leafy[q] = true
+		}
+	}
+	for _, n := range []string{"y_wishtree", "y_xmastree"} {
+		relief[px.Get(n)], leafy[px.Get(n)] = true, true
+	}
+	relief[px.Get("y_snowman")] = true
 }
 
 // Draw paints the place with everything in it, with light; Finish brings it to the screen.
 func (v *View) Draw(s *Scene) {
 	p, st := s.Place, v.S
-	v.T = s.T
-	v.Hour = hourOf(s.Minute, s.Weather)
-	v.Dark = v.Hour.darkness()
-	v.draws, v.casters, v.lamps, v.later, v.motes = v.draws[:0], v.casters[:0], v.lamps[:0], v.later[:0], v.motes[:0]
-	st.Zoom, st.Flat, st.Before = v.Zoom, 27, 16
-	st.Begin()
-	st.Amb, st.Sun = v.Hour.amb, v.Hour.sun
-	v.blur, v.bloom, v.focus = 256, 200, ViewH/2+4
+	v.T, v.air = s.T, s.Now
+	v.Hour = hourOf(s.Minute, &s.Now)
 	h := &v.Hour
+	h.moonlight(s.Phase)
+	v.Dark = h.darkness()
+	v.draws, v.casters, v.lamps, v.later, v.panes, v.blots = v.draws[:0], v.casters[:0], v.lamps[:0], v.later[:0], v.panes[:0], v.blots[:0]
+	side := p.Side() != nil
+	sx, sy, day := heaven(s.Minute, ViewH)
+	st.Zoom, st.Flat, st.Before, st.Plain = v.Zoom, 27, 16, !v.Fancy
+	st.High = 256 - sy*256/ViewH
+	if st.Side = (ViewW/2 - sx) * 256 / 150; side { // the land is seen from the south, the sights from the north
+		st.Side = -st.Side
+	}
+	st.Night = 0
+	if !day {
+		st.Night = 150
+	}
+	st.Heat = 0
+	if !side {
+		st.Heat = s.Now.Heat
+	}
+	st.OX, st.OY = v.X*v.Zoom>>8, v.Y*v.Zoom>>8
+	st.Breeze = s.Now.gust(v.X>>4+80, v.Y>>4+40, s.T)/60 + px.Sin(s.T)>>13
+	if side {
+		st.Flat, st.Before = 40, 44
+	}
+	st.Begin(s.T)
+	st.Amb, st.Sun = h.amb, h.sun
+	v.sunlit = clamp((h.sun[0]+h.sun[1]+h.sun[2]-60)*256/220, 0, 256)
+	if !day {
+		v.sunlit = 0
+	}
+	v.blur, v.bloom, v.focus = 256, 200, ViewH/2+4
 	switch {
 	case p.House != nil:
-		st.Flat, st.Before = 40, 44
 		v.house(p, s)
 		v.blur = 0
 	case p.Spot != nil:
-		st.Flat, st.Before = 40, 44
 		v.spot(p, s)
 		v.blur = 0
 	default:
@@ -217,7 +264,7 @@ func (v *View) Draw(s *Scene) {
 			break
 		}
 		f := t.S.F[0]
-		if t.Hidden || t.X+f.W+40 < x0 || t.X-f.W-40 > x0+vw || t.Y-f.AY-t.Lift > y0+vh || t.Y+f.H-f.AY+90 < y0 {
+		if t.Hidden || t.X+f.W+90 < x0 || t.X-f.W-90 > x0+vw || t.Y-f.AY-t.Lift > y0+vh || t.Y+f.H-f.AY+90 < y0 {
 			continue
 		}
 		v.At(t.Y+t.Z, func() { v.thing(t, s) })
@@ -237,14 +284,19 @@ func (v *View) Draw(s *Scene) {
 		v.hangLamps(p)
 	}
 	v.C.Base = int16(ViewH)
-	if s.Front != nil {
-		s.Front(v)
-	}
-	if p.Side() == nil && v.Fancy {
-		v.sunShadows(s)
-	}
+	v.shadows(p, s)
 	for _, g := range s.Fires {
 		v.Light(g, false, p.CellAt(g.X, g.Y))
+	}
+	if s.Bolt < 16 && s.Now.Storm > 0 && p.House == nil { // lightning lights the land from the side
+		k := (16 - s.Bolt) * 12
+		if s.Bolt/3&1 == 1 {
+			k /= 3
+		}
+		for i, c := range [3]int{200, 214, 256} {
+			st.Amb[i] += c * k >> 9
+			st.Sun[i] += c * k >> 7
+		}
 	}
 	// the strongest lamps throw shadows, but not too many of them
 	sort.SliceStable(v.lamps, func(i, j int) bool { return v.lamps[i].R*v.lamps[i].A > v.lamps[j].R*v.lamps[j].A })
@@ -257,21 +309,116 @@ func (v *View) Draw(s *Scene) {
 		}
 		st.Shine(l, v.casters)
 	}
+	for _, q := range v.panes {
+		st.Window(q)
+	}
 	st.Light()
-	if p.G != nil && v.Fancy {
-		sky := px.Mix(h.mid, h.low, 100)
-		st.Mirror(s.T, sky, h.tone(), 150)
+	if p.House == nil && v.Fancy {
+		if p.G != nil {
+			st.Mirror(s.T, px.Mix(h.mid, h.low, 100), h.tone(), 190)
+		}
+		haze := 14 + s.Now.Fog*90>>8 + s.Now.Rain*40>>8 + s.Now.Snow*40>>8 // light hangs in wet air
+		for _, l := range v.lamps {
+			if p.G != nil && l.A > 60 {
+				st.Streak(l, s.T, min(l.A, 256))
+			}
+			if l.A > 40 {
+				st.Halo(l.X, l.Y-l.H, l.R*3/4, l.Col, min(l.A, 300)*haze>>8)
+			}
+		}
 	}
 	if v.Fancy {
+		if p.House != nil {
+			for _, l := range v.lamps {
+				st.Halo(l.X, l.Y-l.H, l.R/2, l.Col, min(l.A, 256)*20>>8)
+			}
+		}
 		v.beams(p, s)
 		for _, f := range v.later {
 			f()
 		}
 	}
-	if s.Air != nil && p.House == nil {
+	if s.Front != nil {
+		s.Front(v)
+	}
+	if s.Air != nil {
+		st.Only = p.House != nil
 		s.Air(v)
+		st.Only = false
 	}
 	st.Grade(h.contrast, h.dark, h.light)
+}
+
+// shadows lets everything darken the ground: right at its foot, and where it takes the sun away.
+func (v *View) shadows(p *Place, s *Scene) {
+	st, z := v.S, v.Zoom>>4
+	for _, b := range v.blots {
+		st.Contact(v.SX(b[0]), v.SY(b[1]), b[2]*z*2/3, b[3]*z/2, max(3, b[2]*z*2/3), min(b[4]*2, 200))
+	}
+	for i := range v.casters {
+		k := &v.casters[i]
+		if k.Fresh || k.Lift > 6 {
+			continue
+		}
+		rx, deep := k.P.W*z/2, k.Deep*z
+		if k.Leafy {
+			st.Contact(k.X, k.Y-2, 0, 0, rx*5/4, 96) // little light from the sky comes below a tree
+			rx = 5
+		}
+		st.Contact(k.X, k.Y-deep/2, max(rx-3, 1), deep/2, 5*z, 120)
+	}
+	h := s.Minute
+	if h < 330 || h > 1170 {
+		h = (h+720)%1440/2 + 390 // the moon does it at night
+	}
+	q := (750 - h) * 256 / 420
+	skew, flat := q*(150+q*q>>8*200>>8)>>8, 66+q*q>>8*44>>8 // long in the morning and in the evening
+	switch {
+	case p.House != nil:
+		for _, c := range p.House.Cells {
+			st.Room(v.SX(c.X), v.SY(c.Y), v.SX(c.X+c.W), v.SY(c.Y+c.H), v.SY(c.Floorline()), 26)
+		}
+		if len(v.panes) > 0 {
+			k := v.panes[0]
+			for _, c := range v.casters {
+				if c.Lift < 4 {
+					st.SunShadow(c, -k.Side*256/max(k.Drop, 1), -(4096 * 256 / max(k.Drop*st.Flat, 1)))
+				}
+			}
+		}
+	case p.Spot != nil:
+		if v.sunlit > 20 && p.Spot.Kind != "die" {
+			st.Until = v.SY(p.Spot.Line + p.Spot.Deep)
+			for _, c := range v.casters {
+				st.SunShadow(c, -skew, -(40 + q*q>>10)) // the sun is behind them
+			}
+		}
+	default:
+		if s.Bolt < 16 && s.Now.Storm > 0 {
+			skew, flat = (128-s.BoltAt)*3, 70
+		} else if h := v.Hour.sun; h[0]+h[1]+h[2] < 24 {
+			break
+		}
+		for _, c := range v.casters {
+			for d := 0; d == 0 || d < c.Deep-8; d += 5 { // houses are thick
+				e := c
+				e.Y -= d
+				st.SunShadow(e, skew, flat)
+			}
+		}
+		if v.sunlit > 60 && v.air.Cloud > 24 && v.air.Cloud < 200 { // shadows of clouds that drift by
+			ox, oy, drift := v.X>>4, v.Y>>4, v.air.Blow>>7
+			for y := 0; y < ViewH; y += 4 {
+				for x := 0; x < ViewW; x += 4 {
+					n := noise(x+ox-drift, (y+oy)*2, 200, 54)*3/4 + noise(x+ox-drift, (y+oy)*2, 60, 55)/4
+					if n -= 196 - v.air.Cloud/2; n > 0 {
+						st.Dim(x, y, 4, 4, min(n*6, 170))
+					}
+				}
+			}
+		}
+	}
+	st.Settle()
 }
 
 // Finish paints the picture on the screen.
@@ -294,6 +441,13 @@ func (v *View) thing(t *Thing, s *Scene) {
 	pic := sp.At(v.T + t.Phase)
 	o := px.Opt{Flip: t.Flip, Map: t.Map}
 	x, y := t.X, t.Y-t.Lift
+	open := s.Place.House == nil
+	if relief[sp] {
+		o.Round = px.Round(pic)
+	}
+	if open && s.Season == 3 && v.air.White > 0 && len(sp.Foot) == 4 && sp.Use != "fire" {
+		pic = capped(pic, 1+v.air.White/90)
+	}
 	if t.Shake > 0 {
 		x += [4]int{1, 0, -1, 0}[t.Shake/3&3]
 	}
@@ -312,20 +466,21 @@ func (v *View) thing(t *Thing, s *Scene) {
 			}
 		}
 	}
+	k := px.Caster{P: pic, X: v.SX(t.X), Y: v.SY(t.Y), Flip: t.Flip, Deep: 4, Leafy: leafy[sp]}
+	if len(sp.Foot) == 4 {
+		k.Deep = sp.Foot[3]
+	}
 	if t.Piece == nil && sp.Foot != nil && t.Lift == 0 {
-		v.casters = append(v.casters, px.Caster{P: pic, X: v.SX(t.X), Y: v.SY(t.Y), Flip: t.Flip, Deep: sp.Foot[3]})
+		v.casters = append(v.casters, k)
 	} else if t.Piece != nil && sp.On == "" || sp.Sway > 0 && t.Lift == 0 {
-		deep := 4
-		if len(sp.Foot) == 4 {
-			deep = min(sp.Foot[3], 10)
-		}
-		v.casters = append(v.casters, px.Caster{P: pic, X: v.SX(t.X), Y: v.SY(t.Y), Flip: t.Flip, Lift: t.Lift, Deep: deep})
+		k.Deep, k.Lift = min(k.Deep, 10), t.Lift
+		v.casters = append(v.casters, k)
 	}
 	switch {
 	case sp.Glass > 0:
 		v.window(t, pic, x, y, s)
 	case sp.On == "rug":
-		if s.Place.House != nil {
+		if !open {
 			o.W, o.H = pic.W, pic.H/2
 		}
 		v.Flatly(func() { v.Put(pic, x, y, o) })
@@ -333,26 +488,89 @@ func (v *View) thing(t *Thing, s *Scene) {
 		v.Put(pic, x, y, o)
 		t.Pane(v, t)
 	default:
-		w := 0
-		if sp.Sway > 0 && pic.H > 20 && s.Weather != Fog && s.Place.House == nil { // the wind moves the top by a pixel
-			k := 1
-			if s.Weather == Windy || s.Weather == Storm {
-				k = 3
-			}
-			w = px.Sin((v.T*k+t.X*2+t.Phase*3)/3) >> 13
+		lean := 0
+		if sp.Sway > 0 && open {
+			g := v.air.gust(t.X, t.Y, v.T)
+			lean = g*pic.H/12 + px.Sin((v.T*(2+abs(g)/90)+t.X*2+t.Phase*3)/2)*(pic.H*(40+abs(g)))>>19 // 256 is a pixel
 		}
-		if w == 0 {
-			v.Put(pic, x, y, o)
-			break
-		}
-		n := pic.H * 45 / 100
-		a, b := *pic, *pic
-		a.H = n
-		b.P, b.H, b.AY = pic.P[n*pic.Stride:], pic.H-n, pic.AY-n
-		v.Put(&b, x, y, o)
-		v.Put(&a, x+w, y, o)
+		v.bend(pic, x, y, o, lean>>6)
 	}
 	v.thingLamps(t, sp, s)
+}
+
+// bend draws a picture that the wind moves: its rows go to the side, the higher the further, like a branch. top: the way of the
+// highest row in quarters of a pixel.
+func (v *View) bend(p *px.Pic, x, y int, o px.Opt, top int) {
+	n := clamp((abs(top)+2)/4, 0, 4)
+	if n == 0 || p.H < 4 {
+		v.Put(p, x, y, o)
+		return
+	}
+	row := p.H
+	for i := 0; i <= n; i++ { // from the foot up; piece i is moved by i pixels
+		up := 0
+		if i < n { // it ends at the height h with h*h*n = (i+1/2)*H*H
+			up = p.H - isqrt(p.H*p.H*(2*i+1)/(2*n))
+		}
+		if up >= row {
+			continue
+		}
+		q, e := *p, o
+		q.P, q.H, q.AY = p.P[up*p.Stride:], row-up, p.AY-up
+		if o.Round != nil {
+			e.Round = o.Round[up*p.W:]
+		}
+		v.Put(&q, x+i*sgn(top), y, e)
+		row = up
+	}
+}
+
+type capKey struct {
+	p *px.Pic
+	n int
+}
+
+var caps = map[capKey]*px.Pic{}
+
+// capped gives a picture with n pixels of snow on everything that looks up.
+func capped(p *px.Pic, n int) *px.Pic {
+	key := capKey{p, n}
+	if q := caps[key]; q != nil {
+		return q
+	}
+	o := px.NewPic(p.W, p.H, p.AX, p.AY)
+	for y := range p.H {
+		copy(o.P[y*o.Stride:(y+1)*o.Stride], p.P[y*p.Stride:y*p.Stride+p.W])
+	}
+	g0, g1 := px.Glow[0], px.Glow[len(px.Glow)-1]
+	for x := range p.W {
+		for y := 0; y < p.H; y++ {
+			if p.Get(x, y) == 0 || p.Get(x, y-1) != 0 {
+				continue
+			}
+			run := 0
+			for p.Get(x, y+run) != 0 {
+				run++
+			}
+			d := n - hash(x>>1, y>>2, 87)&1
+			if run < 3 {
+				d = min(d, 1)
+			}
+			for i := range min(d, run) {
+				if c := p.Get(x, y+i); c >= g0 && c <= g1 {
+					break
+				}
+				c := px.Grey[7]
+				if i == d-1 && d > 1 {
+					c = px.Grey[5]
+				}
+				o.P[(y+i)*o.Stride+x] = c
+			}
+			y += run
+		}
+	}
+	caps[key] = o
+	return o
 }
 
 // thingLamps lights the lamps of a thing.
@@ -390,32 +608,89 @@ func (v *View) thingLamps(t *Thing, sp *px.Sprite, s *Scene) {
 			jx = noise(v.T, t.Phase*7+i, 7, 2)*3>>8 - 1
 		}
 		high := max(5, -l[1])
-		v.Light(Glow{X: t.X + lx + jx, Y: t.Y + deep, R: l[2] * 9 / 5, Col: px.Pal[px.Glow[l[3]]] & 0xFFFFFF, A: a * d * 5 >> 10, H: high + t.Lift}, l[2] > 15, room)
+		v.Light(Glow{X: t.X + lx + jx, Y: t.Y + deep, R: l[2] * 5 / 2, Col: px.Mix(px.Pal[px.Glow[l[3]]]&0xFFFFFF, px.RGB(255, 170, 84), 70), A: a * d * 6 >> 10, H: high + t.Lift}, l[2] > 15, room)
 	}
 }
 
 // ---- the ground seen from above
 
+var gloss [256]uint8 // how much a colour of the ground mirrors when it is wet
+
+func init() {
+	for _, l := range [][]uint8{px.Stone, px.Grey} {
+		for _, c := range l {
+			gloss[c] = 120
+		}
+	}
+	for _, c := range px.Wood {
+		gloss[c] = 84
+	}
+	for _, l := range [][]uint8{px.Earth, px.Sand} {
+		for _, c := range l {
+			gloss[c] = 52
+		}
+	}
+}
+
 func (v *View) ground(p *Place, s *Scene) {
 	c, st := v.C, v.S
 	water0, water1 := px.Water[0], px.Water[len(px.Water)-1]
-	var pic *px.Pic
-	at := -1
+	grass0, grass1 := px.Grass[0], px.Grass[len(px.Grass)-1]
+	q := &s.Now
+	soak, pools := q.Wet, q.Puddle > 24
+	if s.Season == 3 && q.Rain == 0 {
+		soak, pools = 0, false
+	}
+	dim := 256 - soak*58>>8
+	// waves of wind in the grass, asked for every field of 8 x 8
+	const fw = ViewW/8 + 2
+	var wind [fw]int
+	blow := q.Wind > 70 && s.Season != 3
 	for y := range ViewH {
-		py := ((y<<8)/v.Zoom + v.Y) >> 4
+		py := y + v.Y>>4
+		if blow && (y == 0 || py&7 == 0) {
+			for i := range wind {
+				x := v.X>>4&^7 + i*8
+				wind[i] = abs(q.gust(x, py, v.T))
+			}
+		}
 		row, wt := c.P[y*ViewW:(y+1)*ViewW], st.Wet[y*ViewW:(y+1)*ViewW]
-		at = -1
-		for x := 0; x < ViewW; x++ {
-			q := ((x<<8)/v.Zoom + v.X) >> 4
-			if k := q >> 7; k != at {
+		var pic *px.Pic
+		at := -1
+		x0 := v.X >> 4
+		for x := range row {
+			qx := x + x0
+			if k := qx >> 7; k != at {
 				at = k
 				pic = p.G.Chunk(k, py>>7)
 			}
-			i := pic.P[(py&127)<<7|q&127]
-			row[x] = px.Pal[i]
+			i := pic.P[(py&127)<<7|qx&127]
 			if i >= water0 && i <= water1 {
-				wt[x] = 1
+				wt[x] = 255
+				row[x] = px.Pal[i]
+				continue
 			}
+			if blow && i >= grass0 && i <= grass1 {
+				if g := wind[(qx-x0&^7)>>3]; g > 90 && hash(qx>>1+py&1, py, 212)&255 < (g-90)*3/2 {
+					i = px.Lighter[i]
+				}
+			}
+			k := px.Pal[i]
+			if soak > 0 {
+				k = px.Mix(0x301808, k, dim) & 0xFFFFFF
+				if g := int(gloss[i]); g > 0 {
+					wt[x] = uint8(g * soak >> 8)
+					if pools && g > 40 {
+						if n := noise(qx, py*2, 26, 213)*3/4 + noise(qx, py*2, 9, 214)/4 + q.Puddle/5; n > 208 {
+							wt[x] = 210
+							k = px.Mix(k, px.Pal[px.Water[2]]&0xFFFFFF, 110) & 0xFFFFFF
+						} else if n > 203 {
+							k = px.Mix(k, 0x301808, 60) & 0xFFFFFF
+						}
+					}
+				}
+			}
+			row[x] = k
 		}
 	}
 	v.Flatly(func() { v.waves(p, s) })
@@ -471,14 +746,8 @@ func (v *View) waves(p *Place, s *Scene) {
 				}
 				v.Dot(x+h>>5&3+q/4, y+h>>7&7, n+1, 1, col)
 			}
-			if h&0x70 == 0 && s.Weather == Sunny && (v.T/5+h>>4)&63 < 4 { // the sun glitters
+			if h&0x70 == 0 && v.sunlit > 120 && (v.T/5+h>>4)&63 < 4 { // the sun glitters
 				v.Dot(x+h>>7&7, y+h>>10&7, 1, 1, px.Glow[4])
-			}
-			if s.Weather == Rain || s.Weather == Storm {
-				if q = (v.T/3 + h) & 15; q < 4 {
-					v.Dot(x+h>>6&7-q, y+h>>9&7, 1, 1, px.Water[5])
-					v.Dot(x+h>>6&7+q, y+h>>9&7, 1, 1, px.Water[5])
-				}
 			}
 		}
 	}
@@ -500,32 +769,10 @@ func (v *View) waves(p *Place, s *Scene) {
 	}
 }
 
-// sunShadows: every thing throws its outline on the ground, long in the morning and in the evening; at night the moon does it.
-func (v *View) sunShadows(s *Scene) {
-	h := s.Minute
-	if h < 330 || h > 1170 {
-		h = (h+720)%1440/2 + 390
-	}
-	skew := (750 - h) * 256 / 460 // to the left in the morning
-	for i := range v.casters {
-		v.S.SunShadow(v.casters[i], skew, 78)
-	}
-	if m := s.Minute; (s.Weather == Sunny || s.Weather == Windy) && m > 420 && m < 1100 { // shadows of clouds that drift by
-		ox, oy := v.X>>4, v.Y>>4
-		for y := 0; y < ViewH; y += 4 {
-			for x := 0; x < ViewW; x += 4 {
-				if n := noise(x+ox+s.T/5, (y+oy)*2, 210, 54); n > 184 {
-					v.S.Dim(x, y, 4, 4, min((n-184)*7, 120))
-				}
-			}
-		}
-	}
-}
-
 // beams of light: the sun between the trees.
 func (v *View) beams(p *Place, s *Scene) {
 	h := &v.Hour
-	if p.Side() != nil || s.Weather != Sunny && s.Weather != Windy {
+	if p.Side() != nil || v.sunlit < 90 {
 		return
 	}
 	m := s.Minute
@@ -534,30 +781,19 @@ func (v *View) beams(p *Place, s *Scene) {
 	}
 	trees := 0
 	for i := range v.casters {
-		if v.casters[i].P.H > 40 && v.casters[i].Deep < 12 {
+		if v.casters[i].Leafy {
 			trees++
 		}
 	}
-	if trees < 5 {
+	mist := s.Now.Fog + s.Now.Wet/4
+	if trees < 4 && mist < 60 {
 		return
 	}
-	a := min(trees-4, 8) * 7
+	a := (min(trees, 10)*5 + mist/6) * v.sunlit >> 8
 	col := px.RGB(min(255, h.sun[0]*2), min(255, h.sun[1]*2), min(255, h.sun[2]*2))
-	slope := 150
-	v.S.Rays(v.X>>4, v.T, slope, col, a)
-}
-
-// Blot darkens a flat ellipse: the shadow right below somebody.
-func (v *View) Blot(x, y, rx, ry, a int) {
-	v.S.Shade(v.SX(x), v.SY(y), max(1, v.Len(rx)), max(1, v.Len(ry)), a)
-	c := v.C
-	sx, sy, u, w := v.SX(x), v.SY(y), max(1, v.Len(rx)), max(1, v.Len(ry))
-	for j := -w; j <= w; j++ {
-		for i := -u; i <= u; i++ {
-			if X, Y := sx+i, sy+j; i*i*w*w+j*j*u*u <= u*u*w*w+u*w && X >= 0 && Y >= 0 && X < ViewW && Y < ViewH {
-				q := &c.P[Y*ViewW+X]
-				*q = px.Mix(*q, px.RGB(30, 26, 62), a)
-			}
-		}
+	slope := 150 // they fall away from the sun
+	if v.S.Side < 0 {
+		slope = -150
 	}
+	v.S.Rays(v.X>>4, v.T, slope, col, min(a, 90))
 }

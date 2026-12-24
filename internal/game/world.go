@@ -27,6 +27,13 @@ type live struct {
 	quake      int
 	plan       dayWeather
 	next       dayWeather
+	air        Air   // the weather that can be seen
+	airTo      Air   // what it is going to be
+	airMin     int64 // the minute for which that is right
+	bolt       int   // ticks since the last flash of lightning
+	boltAt     int   // where it was
+	thunder    int   // ticks until it can be heard
+	specks     int
 	painted    int
 	idle       int // ticks without steering
 	auto       bool
@@ -126,7 +133,7 @@ func (w *World) startKit() {
 
 // enter makes the world live: builds the places, brings everybody to their places and lets the time catch up.
 func (g *Game) enter(w *World, slot int) {
-	w.live = live{g: g, slot: slot, places: map[string]*Place{}, plotAt: map[plotKey]*Plot{}, painted: -1, miniKey: -1, feastDay: -1}
+	w.live = live{g: g, slot: slot, bolt: 999, places: map[string]*Place{}, plotAt: map[plotKey]*Plot{}, painted: -1, miniKey: -1, feastDay: -1}
 	g.W = w
 	w.fill()
 	w.rnd = NewRand(uint64(w.Seed)*77 + uint64(w.Clock.Age) + 5)
@@ -206,25 +213,15 @@ func (w *World) leave() {
 	}
 }
 
-func (w *World) season() Season {
-	s := w.Clock.Today().Season()
-	if w.g.Set.South && !w.Clock.Own {
-		s = (s + 2) & 3
-	}
-	return s
-}
-
-func (w *World) weather() Weather { return w.plan.at(w.Clock.Min()) }
-
-// wetNow tells whether the ground gets wet from above.
-func (w *World) wetNow() bool { q := w.weather(); return q == Rain || q == Storm }
+func (w *World) season() Season { return w.seasonOf(w.Clock.Day()) }
 
 func (w *World) steered() bool { return !w.auto }
 
 // setDay fixes what belongs to the date.
 func (w *World) setDay() {
 	d := w.Clock.Day()
-	w.plan, w.next = planOf(w.Seed, d, w.season()), planOf(w.Seed, d+1, w.season())
+	w.plan, w.next = planOf(w.Seed, d, w.seasonOf(d)), planOf(w.Seed, d+1, w.seasonOf(d+1))
+	w.airMin = -1
 	if d == w.feastDay {
 		return
 	}
@@ -258,6 +255,7 @@ func (w *World) tick() {
 	}
 	w.Seconds += b2i(w.T%60 == 0)
 	w.colours()
+	w.tickAir()
 
 	w.hero.tick(w)
 	for _, f := range w.folk {
@@ -454,84 +452,6 @@ func (w *World) goTo(place string, x, y, dir int) {
 	w.bits, w.dust, w.fires, w.prints = nil, nil, nil, nil
 	w.near = nil
 	w.seedBits()
-}
-
-// ---- sky
-
-func (w *World) sky() {
-	r := w.rnd
-	if w.here.Inside() {
-		return
-	}
-	switch q := w.weather(); {
-	case q == Storm && r.N(1400) == 0:
-		w.g.flash = 150
-		w.quake = 10
-		w.g.Snd.Play("thunder", 100, r.In(-40, 40))
-	case (q == Windy || w.season() != 3 && r.P(30)) && r.N(30) == 0 && w.T%2 == 0:
-		c := px.Leaf[4]
-		switch w.season() {
-		case 0:
-			c = px.Bloom[3]
-		case 2:
-			c = One(r, []uint8{px.Orange[2], px.Red[3], px.Gold[3]})
-		}
-		if w.here.Spot != nil {
-			w.spit(fLeaf, w.camX+r.In(-90, 60), w.here.Spot.Line+r.N(w.here.Spot.Deep+1), r.In(20, 60), r.In(60, 160), 0, -20, 1, 260, c, 0)
-		} else {
-			w.spit(fLeaf, w.camX+r.In(-200, 160), w.camY+r.In(-60, 110), r.In(20, 70), r.In(60, 200), r.In(-10, 20), -20, 1, 260, c, 0)
-		}
-	}
-}
-
-// drawSky paints rain, snow and fog over the lit picture.
-func (w *World) drawSky(v *View) {
-	c, t := v.C, w.T
-	ox, oy := v.X*v.Zoom>>8, v.Y*v.Zoom>>8 // where the picture is
-	h := &v.Hour
-	lit := func(r, g, b int) uint32 { // the drops take the light of the hour
-		k := min(256, (h.amb[0]+h.amb[1]+h.amb[2])*2/3)
-		return px.RGB(r*k>>8, g*k>>8, b*k>>8)
-	}
-	switch q := w.weather(); q {
-	case Rain, Storm:
-		n := 80
-		if q == Storm {
-			n = 150
-		}
-		col := lit(214, 232, 255)
-		for i := range n {
-			k := hash(i, 0, 51)
-			sp := 5 + k%4
-			x := mod(k*7+i*41-t*sp/3-ox*sp/6, ViewW+20)
-			y := mod(k*3+t*sp-oy*sp/6, ViewH+20) - 10
-			for j := range 3 + sp/2 {
-				if u, e := x-j/3, y+j; u >= 0 && u < ViewW && e >= 0 && e < ViewH {
-					p := &c.P[e*ViewW+u]
-					*p = px.Mix(*p, col, 60+sp*8)
-				}
-			}
-		}
-	case Snow:
-		col := lit(255, 255, 255)
-		for i := range 130 {
-			k := hash(i, 0, 52)
-			sp := 2 + k%3
-			x := mod(k*5+px.Sin(t+k)*9>>14-t*sp/6-ox*sp/3, ViewW)
-			y := mod(k*3+t*sp/4-oy*sp/3, ViewH)
-			c.Box(x, y, 1+sp/4, 1+sp/4, col)
-		}
-	case Fog:
-		col := lit(224, 230, 236)
-		for y := range ViewH {
-			for x := range ViewW {
-				if n := noise((x+ox)/2+t/7, y+oy, 34, 53); n > 80 {
-					p := &c.P[y*ViewW+x]
-					*p = px.Mix(*p, col, min((n-80)*3/4, 150))
-				}
-			}
-		}
-	}
 }
 
 func mod(a, b int) int { return (a%b + b) % b }

@@ -263,9 +263,6 @@ func (v *View) house(p *Place, s *Scene) {
 	}
 	if h.Ground > 0 {
 		v.landscape(s, "home", h.Ground)
-		if s.Air != nil {
-			s.Air(v)
-		}
 	} else {
 		c.Fill(px.Pal[px.Ink[0]])
 	}
@@ -299,7 +296,7 @@ func (v *View) house(p *Place, s *Scene) {
 		}
 		a := 60 + d*190>>8
 		line := q.Floorline()
-		v.Light(Glow{X: q.X + x, Y: line + 10, R: 104, Col: px.Mix(px.Pal[px.Glow[q.Lamp]]&0xFFFFFF, px.RGB(255, 226, 180), 120), A: a, H: line + 10 - q.Y - 17}, true, q)
+		v.Light(Glow{X: q.X + x, Y: line + 10, R: 150, Col: px.Mix(px.Pal[px.Glow[q.Lamp]]&0xFFFFFF, px.RGB(255, 216, 160), 130), A: a * 5 / 4, H: line + 10 - q.Y - 17}, true, q)
 	}
 	v.bloom = 170
 }
@@ -336,87 +333,115 @@ func (v *View) hangLamps(p *Place) {
 	}
 }
 
-// window draws a window and what can be seen through it; by day the sun falls in.
+// window draws a window and what can be seen through it; by day the sun falls in, on clear nights the moon.
 func (v *View) window(t *Thing, pic *px.Pic, x, y int, s *Scene) {
 	glass := px.Ramps["glass"]
 	g0, g1 := glass[0], glass[len(glass)-1]
 	v.Put(pic, x, y, px.Opt{Flip: t.Flip})
 	c, h := v.C, &v.Hour
 	sx, sy := v.SX(x-pic.AX), v.SY(y-pic.AY)
+	if t.Flip {
+		sx = v.SX(x - (pic.W - 1 - pic.AX))
+	}
 	z := v.Zoom
 	gx0, gy0, gx1, gy1 := pic.W, pic.H, 0, 0
 	for j := max(0, -sy); j < pic.H*z>>4 && sy+j < ViewH; j++ {
 		q := min(j*16/z, pic.H-1)
 		for i := max(0, -sx); i < pic.W*z>>4 && sx+i < ViewW; i++ {
 			u := min(i*16/z, pic.W-1)
-			k := pic.P[q*pic.Stride+u]
-			if k < g0 || k > g1 {
+			k := u
+			if t.Flip {
+				k = pic.W - 1 - u
+			}
+			if k := pic.P[q*pic.Stride+k]; k < g0 || k > g1 {
 				continue
 			}
 			gx0, gy0, gx1, gy1 = min(gx0, u), min(gy0, q), max(gx1, u), max(gy1, q)
-			c.P[(sy+j)*ViewW+sx+i] = v.outside(t.X*2+i, j, pic.H*z>>4, h, s) | 254<<24
+			c.P[(sy+j)*ViewW+sx+i] = v.outside(t.X*2+i, j, pic.H*z>>4, h, s)&0xFFFFFF | unlit
 		}
 	}
 	room := s.Place.CellAt(t.X, t.Y)
 	if room == nil || gx1 <= gx0 {
 		return
 	}
-	// light from outside
 	line := room.Floorline()
-	mx := x - pic.AX + (gx0+gx1)/2
-	if n := 256 - v.Dark; n > 40 {
-		v.Light(Glow{X: mx, Y: line + 7, R: 74, Col: px.Mix(h.mid, px.RGB(255, 250, 240), 150), A: n * 90 >> 8, H: line + 7 - (y - pic.AY + (gy0+gy1)/2)}, false, room)
+	left, wide := x-pic.AX+gx0, gx1-gx0+1 // of the glass, in the place
+	if t.Flip {
+		left = x - (pic.W - 1 - pic.AX) + gx0
+	}
+	mx, high := left+wide/2, line-(y-pic.AY+(gy0+gy1)/2)
+	// light from the whole sky
+	n := 256 - v.Dark
+	if n > 40 {
+		v.Light(Glow{X: mx, Y: line + 6, R: 112, Col: px.Mix(h.mid, px.RGB(255, 250, 240), 150), A: n * 96 >> 8, H: high}, false, room)
 	} else {
-		v.Light(Glow{X: mx, Y: line + 7, R: 50, Col: px.RGB(110, 130, 220), A: 60, H: 30}, false, room)
+		v.Light(Glow{X: mx, Y: line + 8, R: 84, Col: px.RGB(110, 132, 226), A: 64, H: high}, false, room)
 	}
-	if sun := h.sun[0] + h.sun[1]; sun > 90 && v.Dark < 200 && (s.Weather == Sunny || s.Weather == Windy) {
-		t.Data = 1
-		dx := (750 - s.Minute) * 60 / 400
-		col := px.RGB(min(255, h.sun[0]*2), min(255, h.sun[1]*2), min(255, h.sun[2]*2))
-		x0, x1, top, end := v.SX(x-pic.AX+gx0), v.SX(x-pic.AX+gx1+1), v.SY(y-pic.AY+gy0), v.SY(line+floorDeep)
-		v.later = append(v.later, func() { v.S.Beam(x0, top, x1-x0, end, v.Len(dx), col, min(sun/3, 84)) })
-		if v.T%26 == 0 {
-			v.motes = append(v.motes, [2]int{x - pic.AX + gx0 + hash(v.T, 1, 3)%max(1, gx1-gx0), y - pic.AY + gy1 + hash(v.T, 2, 3)%20})
+	if s.Bolt < 16 && s.Now.Storm > 0 {
+		v.Light(Glow{X: mx, Y: line + 8, R: 190, Col: px.RGB(206, 214, 255), A: (16 - s.Bolt) * 24, H: high}, false, room)
+	}
+	// and straight from the sun
+	m, col, a := s.Minute, px.RGB(min(255, h.sun[0]*9/4), min(255, h.sun[1]*9/4), min(255, h.sun[2]*9/4)), v.sunlit*300>>8
+	if m < 330 || m > 1170 {
+		full := 256 - abs(s.Phase-14)*18
+		m, col, a = (m+720)%1440/2+390, px.RGB(120, 144, 230), max(0, 110-s.Now.Cloud)*full>>8
+	}
+	if a < 14 {
+		return
+	}
+	q := (750 - m) * 256 / 420
+	pane := px.Pane{P: pic, X: v.SX(x), Y: v.SY(y), Flip: t.Flip, G0: g0, G1: g1, Line: v.SY(line), Side: q * 250 >> 8, Drop: 200 + (256-q*q>>8)*190>>8, Col: col, A: a, Box: [4]int{v.SX(room.X), v.SY(room.Y), v.SX(room.X + room.W), v.SY(room.Y + room.H)}}
+	v.panes = append(v.panes, pane)
+	deep := high * 256 / pane.Drop                          // how far into the room the middle of the light comes
+	px1, py1 := mx+deep*pane.Side>>8, line+deep*16/v.S.Flat // where it lies
+	if py1 < line+floorDeep {
+		v.Light(Glow{X: px1, Y: py1, R: 90, Col: col, A: a / 5, H: 3}, false, room) // the floor throws some of it back
+	}
+	v.later = append(v.later, func() {
+		x0, y0, w0, x1, y1 := v.SX(left), v.SY(line-high), v.Len(wide), v.SX(px1-wide/2), v.SY(min(py1+3, line+floorDeep))
+		v.S.Shaft(x0, y0, w0, x1, y1, w0, col, a*52>>8, v.T)
+		for i := range 18 { // dust floats in it
+			k := (hash(i, 1, 403) + v.T/(4+i&3)) & 255
+			u := 128 + px.Sin(v.T/(2+i&1)+i*50)*100>>14
+			X, Y := 2*x0+(2*(x1-x0))*k>>8+2*w0*u>>8, 2*y0+2*(y1-y0)*k>>8
+			v.S.Spark(X, Y, 1, 1, col, max(0, 90+px.Sin(v.T+i*37)*90>>14), 0, 9999)
 		}
-	}
+	})
 }
 
-// outside is the colour of a point behind a window: sky, a hill, what falls.
+// outside is the colour of a point behind a window: sky, hills, drops on the pane.
 func (v *View) outside(x, y, h int, hr *hour, s *Scene) uint32 {
 	t := y * 256 / max(1, h)
-	c := hr.top
+	c := px.Mix(hr.mid, hr.low, max(0, t*2-256))
 	if t < 128 {
 		c = px.Mix(hr.top, hr.mid, t*2)
-	} else {
-		c = px.Mix(hr.mid, hr.low, t*2-256)
+	}
+	q := &s.Now
+	if q.Cloud > 30 {
+		if n := noise(x-q.Blow>>8, y*3, 34, 96) + q.Cloud/2 - 170; n > 0 {
+			c = px.Mix(c, px.Mix(hr.low, hr.mid, clamp(n*2, 0, 256)), min(n*4, 200))
+		}
+	}
+	if s.Bolt < 16 && q.Storm > 0 {
+		c = px.Mix(c, px.RGB(220, 226, 255), (16-s.Bolt)*14)
 	}
 	far, near := h*62/100+px.Sin(x*2)*h/9>>14, h*80/100+px.Sin(x*3+90)*h/12>>14
-	lit := func(i uint8, haze int) uint32 {
-		p := px.Pal[i]
-		o := uint32(0)
-		for k := range 3 {
-			o |= min(255, (p>>(8*k)&255)*uint32(hr.amb[k]+hr.sun[k])>>8) << (8 * k)
+	haze := clamp(q.Fog+q.Rain/3+q.Snow/3, 0, 200)
+	g0, g1 := px.Pal[px.Grass[3]], px.Pal[px.Grass[4]]
+	switch {
+	case y > near:
+		c = px.Mix(hr.under(g1), hr.low, 20+haze/2)
+	case y > far-hash(x/3, 0, 95)%5: // woods
+		c = px.Mix(hr.under(g0), hr.low, min(110+haze, 250))
+	case hr.stars > 100 && hash(x, y, 98)%90 == 0:
+		c = px.RGB(250, 246, 220)
+	}
+	if q.Rain > 30 { // drops run down the pane, some of them stay
+		k := hash(x/2, 0, 97)
+		run := y - (v.T/(3+k&3)+k)%(h+40) + 20
+		if k%5 == 0 && run > -9 && run <= 0 || hash(x/2, y/2, 99)%47 == 0 {
+			c = px.Mix(c, px.RGB(214, 230, 250), 70)
 		}
-		return px.Mix(o, hr.low, haze)
-	}
-	if y > near {
-		return lit(px.Grass[4], 20)
-	}
-	if y > far {
-		return lit(px.Grass[3], 120)
-	}
-	switch s.Weather {
-	case Rain, Storm:
-		if (x*5+y-v.T*3)&31 < 3 && (x*7)&7 == 0 {
-			return px.Mix(c, px.RGB(200, 220, 240), 130)
-		}
-	case Snow:
-		if hash(x, (y-v.T/3+4096)&1023, 97)%40 == 0 {
-			return px.RGB(245, 248, 255)
-		}
-	}
-	if hr.stars > 100 && hash(x, y, 98)%90 == 0 {
-		return px.RGB(250, 246, 220)
 	}
 	return c
 }
