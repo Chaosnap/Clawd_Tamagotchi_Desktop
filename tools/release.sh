@@ -6,6 +6,7 @@ cat got/log/*.sum > build-report/summary.txt 2>/dev/null
 cp got/log/*.txt got/log/*.png build-report/ 2>/dev/null
 ls -la got/dist | awk 'NR>1 && /Clawd/ {printf "     %-44s %6.1f MB\n", $NF, $5/1048576}' >> build-report/summary.txt
 version=$(cat VERSION)
+complete() { [ "$(gh release view "$1" --json assets --jq '.assets | length')" = 6 ] && echo "release $1 $2" || echo "FAIL: release $1 is not complete"; }
 files=$(ls got/dist/* 2>/dev/null | wc -l)
 if [ "$files" -eq 5 ]; then
   (cd got/dist && sha256sum -- * > SHA256.txt)
@@ -19,9 +20,9 @@ if [ "$files" -eq 5 ]; then
       gh release upload nightly got/dist/* --clobber
     else
       gh release create nightly got/dist/* --prerelease --verify-tag --title "预览版 Preview $version (${GITHUB_SHA:0:7})" --notes-file "$notes"
-    fi && echo "release nightly renewed" || echo "FAIL: release nightly"
+    fi && complete nightly renewed || echo "FAIL: release nightly"
     grep -q FAIL build-report/summary.txt || case $version in 0.*) ;; *) # a real release only if nothing is wrong with any package
-      gh release view "v$version" > /dev/null 2>&1 || { gh release create "v$version" got/dist/* --latest --target "$GITHUB_SHA" --title "Clawd Tamagotchi $version" --notes-file "$final" && echo "release v$version made" || echo "FAIL: release v$version"; } ;;
+      gh release view "v$version" > /dev/null 2>&1 || { gh release create "v$version" got/dist/* --latest --target "$GITHUB_SHA" --title "Clawd Tamagotchi $version" --notes-file "$final" && complete "v$version" made || echo "FAIL: release v$version"; } ;;
     esac
   } > build-report/release.txt 2>&1
   grep -E '^(release|FAIL)' build-report/release.txt | sed 's/^release/ok   release/' >> build-report/summary.txt

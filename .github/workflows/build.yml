@@ -8,10 +8,6 @@ on:
     paths-ignore: ["docs/**", "**.md"]
   workflow_dispatch:
 
-concurrency:
-  group: build
-  cancel-in-progress: true
-
 permissions:
   contents: write
 
@@ -26,6 +22,9 @@ jobs:
           - {name: windows-arm64, os: windows-11-arm}
           - {name: linux-x64, os: ubuntu-22.04} # an old one: what is built here runs on everything newer
           - {name: linux-arm64, os: ubuntu-22.04-arm}
+    concurrency: # a newer push stops the packing of an older one, but never a release that is just being put together
+      group: package-${{ matrix.name }}
+      cancel-in-progress: true
     runs-on: ${{ matrix.os }}
     timeout-minutes: 25
     steps:
@@ -53,7 +52,10 @@ jobs:
 
   release:
     needs: package
-    if: always() && !cancelled()
+    if: ${{ !cancelled() && needs.package.result != 'cancelled' }}
+    concurrency:
+      group: release
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

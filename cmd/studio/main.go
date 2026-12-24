@@ -14,7 +14,7 @@ import (
 
 func main() {
 	if len(os.Args) < 2 {
-		fmt.Println("studio sheets|shots|films|play folder [album [english]]")
+		fmt.Println("studio sheets|shots|films|play|saves folder [album [english]]")
 		os.Exit(2)
 	}
 	dir := "."
@@ -33,6 +33,12 @@ func main() {
 		films(dir)
 	case "play":
 		play()
+	case "saves": // two worlds as this version writes them, see game.Samples
+		for name, b := range game.Samples() {
+			if err := os.WriteFile(filepath.Join(dir, name+".json"), b, 0o644); err != nil {
+				panic(err)
+			}
+		}
 	}
 }
 

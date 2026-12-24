@@ -132,5 +132,6 @@ Fusion Pixel 的 BDF ──(CI)──▶ assets/font/*.bin ───────
 * **主页的图**：`python3 tools/readme_pictures.py` 从最近一次报告里挑出截图和动图，放大两倍存进 `docs/img/`。哪张用哪幅截图写在脚本开头。
 * **发正式版**：把 `VERSION` 改成更大的号（≥ `1.0.0`）再推送。`build` 成功后，如果还没有 `v<VERSION>` 这个 Release，就自动创建并附上五个安装包和校验值。正式版的说明在 `tools/pack/release.md`，预览版的在 `tools/pack/nightly.md`。已经发出去的正式版不会被改动。
 * **测试**在 `internal/*/*_test.go`：每个动作都不割裂，每扇门都出得去，每个节日和突发事件都有始有终、不留东西，机器人能把每个小游戏玩到底，关几天再开世界接得上，独处的小克饿不着。
+* **旧存档的保险**：`internal/game/testdata/` 里留着每个正式版写出的两份存档，`TestOldSaves` 每次都读一遍：能不能打开，有没有丢东西，每一页开不开得了。发新的正式版时，从报告的 `.ci/saves/` 里取 `every.json` 和 `lived.json`，改名成 `版本号-every.json`、`版本号-lived.json` 放进去（`sample.go`）。
 * `cmd/studio play` 让小克自己过几天，`.ci/play.log` 里有他去了哪里、做了什么、哪件事隔得最久。
 * 本机不编译游戏，所以推送前用 `gofmt -l internal cmd` 看一眼格式。常见的坑：精灵名字写错会直接崩溃；用 `min`、`max` 当变量名会挡住内建函数；`init()` 按文件名的顺序执行，互相引用的表放进 `setup.go`。

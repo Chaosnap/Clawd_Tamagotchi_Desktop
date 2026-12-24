@@ -42,6 +42,7 @@ if then_ build go build -gcflags='github.com/Chaosnap/...=-e' -o /tmp/studio ./c
   if [[ $asked == *english* ]]; then mkdir -p report/english; for a in menus shops story; do also "en_$a" /tmp/studio shots report/english "$a" english; done; fi
   if [[ $asked == *everything* ]]; then mkdir -p report/all; for a in uses ideas; do also "$a" /tmp/studio shots report/all "$a"; done; fi
   also play /tmp/studio play
+  mkdir -p report/saves; also saves /tmp/studio saves report/saves
   also music tunes
   wait
   then_ bench go test -run XXX -bench . -benchtime 60x ./internal/game
