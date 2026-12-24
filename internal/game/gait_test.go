@@ -289,6 +289,7 @@ func TestSwing(t *testing.T) {
 // Everything on the instruments does something, and tells what.
 func TestInstruments(t *testing.T) {
 	g, w := playing(t)
+	g.Set.Hud = hudFull
 	p := g.Top().(*play)
 	g.wait(60)
 	click := func(x, y int) {
@@ -320,5 +321,49 @@ func TestInstruments(t *testing.T) {
 	click(beltX+5*beltStep+10, H-20)
 	if w.HotAt != 5 {
 		t.Error("a click on the belt chooses nothing")
+	}
+}
+
+// Usually the picture belongs to the world: the instruments come when they are wanted, and go again.
+func TestSlim(t *testing.T) {
+	g, w := playing(t)
+	p := g.Top().(*play)
+	g.hover(400, W/2, H/2)
+	if p.in != [3]int{} {
+		t.Fatalf("instruments are there without a reason: %v", p.in)
+	}
+	g.press(K4)
+	g.hover(20, W/2, H/2)
+	if p.in != [3]int{0, 0, 256} || w.HotAt != 3 {
+		t.Errorf("after choosing something: %v", p.in)
+	}
+	g.hover(300, W/2, H/2)
+	if p.in != [3]int{} {
+		t.Errorf("they do not go again: %v", p.in)
+	}
+	for i, q := range [3][2]int{{60, 4}, {W - 40, 10}, {W / 2, H - 4}} {
+		g.In.MMoved, g.still = true, 0
+		g.hover(30, q[0], q[1])
+		if p.in[i] != 256 || p.in[0]+p.in[1]+p.in[2] != 256 {
+			t.Errorf("the mouse at the edge %v: %v", q, p.in)
+		}
+		g.hover(60, W/2, H/2)
+	}
+	g.press(KPeek)
+	g.wait(30)
+	if p.in != [3]int{256, 256, 256} {
+		t.Errorf("H does not show them: %v", p.in)
+	}
+	g.wait(400)
+	g.Set.Hud = hudNone
+	g.press(K3)
+	g.hover(20, 60, 4)
+	if p.in != [3]int{} {
+		t.Errorf("hidden, but there: %v", p.in)
+	}
+	g.Set.Hud = hudFull
+	g.wait(30)
+	if p.in != [3]int{256, 256, 256} {
+		t.Errorf("always there, but not there: %v", p.in)
 	}
 }

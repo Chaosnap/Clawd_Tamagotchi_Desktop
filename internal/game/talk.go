@@ -273,8 +273,11 @@ func (w *World) overlay(g *Game, busy bool) {
 	z := v.Zoom / 16
 	if n := w.near; n != nil && w.steered() && !busy && w.talk == nil && !w.hero.busy() {
 		x, y := at(n.x0, n.y0)
-		y += px.Sin(w.T*5) * 3 >> 14
-		g.mark(x, y&^1)
+		if n.hint != "" && g.Set.Hints && g.Set.Hud != hudNone && w.hero.bubbleT == 0 {
+			g.prompt(x, y, g.keyName(KA), n.hint)
+		} else {
+			g.mark(x, (y+px.Sin(w.T*5)*3>>14)&^1)
+		}
 	}
 	if g.Set.Names && w.steered() {
 		hx, hy := w.hero.Px()
@@ -301,6 +304,13 @@ func (w *World) overlay(g *Game, busy bool) {
 		say(&f.Actor, f.def.Hover+px.Get(f.def.Sprite).F[0].H)
 	}
 	say(&w.hero.Actor, 22)
+	if h := w.hero; h.busy() && h.soft && h.moved == 0 && h.set != "" && w.steered() && w.talk == nil && !busy { // how he gets up again, for some seconds
+		if h.sat++; h.sat < 240 && g.Set.Hints && g.Set.Hud != hudNone {
+			g.keyHint(W/2, H-28, pick("WASD", "方向键"), pick("get up", "起来"))
+		}
+	} else {
+		h.sat = 0
+	}
 	if h := w.hero; h.labelT > 0 && h.bubbleT == 0 && w.talk == nil {
 		x, y := at(h.Px())
 		top := 20
@@ -313,6 +323,23 @@ func (w *World) overlay(g *Game, busy bool) {
 		}
 		g.label(x, y-16, h.label, h.labelT)
 	}
+}
+
+// prompt says what a key does with the thing below it.
+func (g *Game) prompt(x, y int, key, text string) {
+	kw, tw := capWidth(key), px.Text12.Width(text)
+	wd := kw + tw + 14
+	bx, by := clamp(x-wd/2, 4, W-wd-4)&^1, clamp(y-26, 4, H-26)&^1
+	c, dark := g.C, px.RGB(24, 18, 40)
+	c.Glaze(bx+2, by, wd-4, 22, dark, 176)
+	c.Glaze(bx, by+2, 2, 18, dark, 176)
+	c.Glaze(bx+wd-2, by+2, 2, 18, dark, 176)
+	if x = clamp(x, bx+10, bx+wd-10) &^ 1; y > 32 {
+		c.Glaze(x-4, by+22, 8, 2, dark, 176)
+		c.Glaze(x-2, by+24, 4, 2, dark, 176)
+	}
+	g.keyCap(bx+3, by+3, key, false)
+	px.Text12.Text(c, bx+kw+8, by+4, text, px.Wood[8], -1)
 }
 
 // mark is a small arrow that points down.

@@ -34,6 +34,7 @@ const (
 	KMute
 	KErase
 	KEnter
+	KPeek // shows the instruments for a moment
 	keys
 )
 

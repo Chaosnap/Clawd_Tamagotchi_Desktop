@@ -41,6 +41,7 @@ type Settings struct {
 	Names   bool // names over the heads
 	Simple  bool // light without shadows of lamps, glow and fog
 	Calm    bool // the world is painted thirty times a second instead of sixty
+	Hud     int  // the instruments: 0 come when they are wanted, 1 always, 2 never
 }
 
 // Screen is something that fills the window or lies above others. Run draws it and, if it is on top, takes the input.
@@ -78,6 +79,8 @@ type Game struct {
 	head      *[Slots + 1]*Head // what the list of worlds shows
 	tilt      *tilt             // the camera turns
 	wantPhoto string            // name under which the picture of this tick is kept
+	toastY    int               // where messages begin
+	still     int               // ticks since the mouse was moved
 }
 
 type toast struct {
@@ -187,6 +190,10 @@ func (g *Game) Tick(in *Input) {
 	}
 	c := g.C
 	c.X0, c.Y0, c.X1, c.Y1 = 0, 0, W, H
+	g.toastY = 64
+	if g.still++; in.MMoved || in.MHeld != 0 {
+		g.still = 0
+	}
 	real := *in
 	n := len(g.stack)
 	from := 0
@@ -222,7 +229,7 @@ func (g *Game) Tick(in *Input) {
 	if w := g.wipe; w != nil {
 		g.drawWipe(w)
 	}
-	if g.ui.mouse && !g.Blind && g.wipe == nil {
+	if g.ui.mouse && !g.Blind && g.wipe == nil && g.still < 240 { // an arrow that rests goes out of the picture
 		g.drawMouse()
 	}
 }
@@ -301,7 +308,7 @@ func isqrt(n int) int {
 }
 
 func (g *Game) drawToasts() {
-	y := 64
+	y := g.toastY
 	for i := 0; i < len(g.toasts); i++ {
 		t := &g.toasts[i]
 		t.t++

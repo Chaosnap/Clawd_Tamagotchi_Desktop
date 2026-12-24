@@ -7,9 +7,25 @@ import (
 )
 
 // The instruments over the world: a slim strip with his face, the three needs and the coins (top left), a small card with the hour, the
-// map and the date (top right), the belt (below). They leave the picture to the world: each shows one thing at a glance, with room
-// around it, and nothing twice. Everything can be clicked: under the mouse it lights up, and a slip beside it tells what it is in
-// words and numbers, what a click does and which key does the same.
+// map and the date (top right), the belt (below). The picture belongs to the world, so usually none of them is there: only the hour
+// stands in the corner. Each comes when it is wanted: the belt when something else is taken from it, the strip when a need changes,
+// all of them when the mouse goes to their edge of the window or H is pressed. Whoever likes them always there, or never, can say so.
+// Everything can be clicked: under the mouse it lights up, and a slip beside it tells what it is in words and numbers, what a click
+// does and which key does the same.
+
+// Ways of showing the instruments: Settings.Hud.
+const (
+	hudSlim = iota
+	hudFull
+	hudNone
+)
+
+// The three groups of instruments.
+const (
+	gStrip = iota
+	gCard
+	gBelt
+)
 
 const (
 	hudM      = 8 // distance from the edge of the window
@@ -136,7 +152,7 @@ func (g *Game) slip(x, y, at int, head, act string, key Btn) {
 func (p *play) hudAt(w *World, x, y int) string {
 	in := func(a, b, wd, ht int) bool { return x >= a && y >= b && x < a+wd && y < b+ht }
 	switch {
-	case in(hudM, hudM, p.statW(), statH):
+	case p.in[gStrip] > 200 && in(hudM, hudM, p.statW(), statH):
 		switch {
 		case x < needX:
 			return "face"
@@ -144,12 +160,12 @@ func (p *play) hudAt(w *World, x, y int) string {
 			return "need" + num((x-needX)/needW)
 		}
 		return "coins"
-	case in(W-hudM-dayW, hudM, dayW, dayH):
+	case p.in[gCard] > 200 && in(W-hudM-dayW, hudM, dayW, dayH):
 		if y < hudM+2+skyH || y > hudM+dayH-lineH-2 {
 			return "sky"
 		}
 		return "map"
-	case in(beltX-6, H-48, 8*beltStep+6, 48):
+	case p.in[gBelt] > 200 && in(beltX-6, H-48, 8*beltStep+6, 48):
 		if i := (x - beltX) / beltStep; x >= beltX && i < 8 && (x-beltX)%beltStep < 32 {
 			return "belt" + num(i)
 		}
@@ -158,13 +174,53 @@ func (p *play) hudAt(w *World, x, y int) string {
 	return ""
 }
 
+// wants tells which instruments should be there at the moment.
+func (p *play) wants(g *Game, w *World, on bool) (l [3]bool) {
+	if on && g.In.Press(KPeek) {
+		p.peek = 300 * b2i(p.peek == 0)
+		g.Sound("tick")
+	}
+	p.peek = max(0, p.peek-1)
+	for i := range p.wake {
+		p.wake[i] = max(0, p.wake[i]-1)
+	}
+	if on && g.Set.Hud == hudSlim {
+		if in := g.In; in.MIn && g.still < 200 { // the mouse at an edge, or already on what has come from there
+			near := func(i, small, large int, d int) {
+				if d < small || p.in[i] > 0 && d < large {
+					p.wake[i] = max(p.wake[i], 14)
+				}
+			}
+			if in.MX < p.statW()+20 {
+				near(gStrip, 12, hudM+statH+12, in.MY)
+			}
+			if in.MX > W-hudM-dayW-16 {
+				near(gCard, 28, hudM+dayH+12, in.MY)
+			}
+			if in.MX > beltX-24 && in.MX < beltX+8*beltStep+24 {
+				near(gBelt, 10, 56, H-in.MY)
+			}
+		}
+		if w.hotT > 0 {
+			p.wake[gBelt] = max(p.wake[gBelt], 40)
+		}
+	}
+	if w.auto || w.hideHud > 0 || g.tilt != nil {
+		return
+	}
+	for i := range l {
+		l[i] = g.Set.Hud == hudFull || p.peek > 0 || g.Set.Hud == hudSlim && p.wake[i] > 0
+	}
+	return
+}
+
 func (p *play) statW() int { return coinX - hudM + 22 + px.Text12.Width(num(p.coin)) + 10 }
 
 // over tells whether the mouse is on an instrument, and uses it.
 func (p *play) over(g *Game, in *Input) bool {
 	w := g.W
 	p.hot, p.down = "", false
-	if !in.MIn || p.hud < 200 || w.talk != nil {
+	if !in.MIn || w.talk != nil {
 		return false
 	}
 	was := p.was
@@ -242,15 +298,77 @@ func (w *World) atOnce(verb string, clips []string, f func(i int)) {
 // ---- the cards
 
 func (p *play) instruments(g *Game, w *World, on bool) {
-	off := (256 - p.hud) * 100 / 256 &^ 1
 	if !on {
 		p.hot = ""
 	}
-	p.status(g, w, hudM-off)
-	p.today(g, w, W-hudM-dayW+off*5/4)
-	p.belt(g, w, H-42+off, on)
+	want, off := p.wants(g, w, on), [3]int{}
+	for i := range want {
+		p.in[i] = clamp(p.in[i]+b2i(want[i])*44-22, 0, 256)
+		k := 256 - p.in[i]
+		off[i] = k * k >> 8 // it comes to rest softly
+	}
+	p.needs(w)
+	if p.in[gStrip] > 0 {
+		p.status(g, w, hudM-off[gStrip]*44>>8&^1)
+	}
+	if p.in[gCard] > 0 {
+		p.today(g, w, W-hudM-dayW+off[gCard]*112>>8&^1)
+	}
+	if p.in[gBelt] > 0 {
+		p.belt(g, w, H-42+off[gBelt]*50>>8&^1)
+	}
+	if g.Set.Hud == hudSlim && !w.auto && w.hideHud == 0 && g.tilt == nil {
+		if p.in[gCard] < 100 {
+			s := clockText(w.Clock.Min())
+			px.Text12.Outlined(g.C, W-10-px.Text12.Width(s), 7, s, px.Wood[8], px.Ink[1])
+		}
+		if p.in[gStrip] < 100 {
+			p.warn(g, w)
+		}
+	}
+	if g.Set.Hud == hudNone && w.hotT > 0 && p.in[gBelt] == 0 && w.talk == nil { // what he has taken in his claw, over his head
+		x, y := w.hero.Px()
+		x, y = g.view.SX(x)*2-16, g.view.SY(y-24-w.hero.Z)*2-36
+		g.block(x, y, 32, 32, px.Wood[2], 1)
+		g.C.Rect(x+2, y+2, 28, 28, px.Wood[8])
+		w.hotIcon(g, w.held(), x+2, y+2)
+	}
+	w.hotT = max(0, w.hotT-1)
+	g.toastY = 8 + p.in[gStrip]*36>>8
 	if p.hot != "" && p.since > 8 {
 		p.tell(g, w)
+	}
+}
+
+// needs watches how he is: the strip comes when something has done him good.
+func (p *play) needs(w *World) {
+	for i, v := range [3]int{w.Food, w.Rest, w.Fun} {
+		if v > p.last[i]+12 && p.t > 10 {
+			p.bump[i] = 24
+			if v > p.last[i]+40 {
+				p.wake[gStrip] = 150
+			}
+		}
+		p.last[i] = v
+		p.bump[i] = max(0, p.bump[i]-1)
+	}
+	if d := w.Coins - p.coin; d != 0 { // the number runs after the true one
+		p.coin += sgn(d) * max(1, abs(d)/8)
+	}
+}
+
+// warn shows a need that has become low, and nothing else.
+func (p *play) warn(g *Game, w *World) {
+	x := hudM
+	for i, v := range [3]int{w.Food, w.Rest, w.Fun} {
+		if v >= 200 {
+			continue
+		}
+		hop := abs(px.Sin(g.T*3)) * 3 >> 15 &^ 1
+		g.plate(x, hudM, 58, 22, false)
+		barIcon(g.C, i, x+6, hudM+4-hop)
+		g.pill(x+26, hudM+7, 26, 8, v, px.Red[3], px.Red[2])
+		x += 64
 	}
 }
 
@@ -266,13 +384,6 @@ func (p *play) status(g *Game, w *World, y int) {
 		g.block(x, y+3, w, statH-6, k, 1)
 	}
 	for i, v := range [3]int{w.Food, w.Rest, w.Fun} {
-		if v > p.last[i]+12 && p.t > 10 {
-			p.bump[i] = 24
-		}
-		p.last[i] = v
-		if p.bump[i] > 0 {
-			p.bump[i]--
-		}
 		x := needX + i*needW
 		if p.hot == "need"+num(i) {
 			lit(x, needW-2)
@@ -289,9 +400,6 @@ func (p *play) status(g *Game, w *World, y int) {
 		}
 		barIcon(c, i, x+4, y+7-hop)
 		g.pill(x+22, y+10, 26, 8, v, col, low)
-	}
-	if d := w.Coins - p.coin; d != 0 { // the number runs after the true one
-		p.coin += sgn(d) * max(1, abs(d)/8)
 	}
 	if p.hot == "coins" {
 		lit(coinX+2, wd-(coinX-hudM)-6)
@@ -382,7 +490,7 @@ func (p *play) today(g *Game, w *World, x int) {
 	}
 }
 
-func (p *play) belt(g *Game, w *World, y int, on bool) {
+func (p *play) belt(g *Game, w *World, y int) {
 	c := g.C
 	for i, id := range w.Hot {
 		sx := beltX + i*beltStep
@@ -403,13 +511,7 @@ func (p *play) belt(g *Game, w *World, y int, on bool) {
 		w.hotIcon(g, id, sx+2, sy+2)
 	}
 	if s := w.heldName(); s != "" && w.hotT > 0 {
-		w.hotT--
 		px.Text12.Outlined(c, W/2-px.Text12.Width(s)/2, y-26, s, px.Grey[7], cEdge)
-	} else if n := w.near; n != nil && n.hint != "" && !w.hero.busy() && w.talk == nil && g.Set.Hints && on {
-		g.keyHint(W/2, y-28, g.keyName(KA), n.hint)
-	}
-	if w.hero.busy() && w.hero.soft && w.talk == nil && w.hero.labelT == 0 && w.hero.set != "" && w.hero.moved == 0 && g.Set.Hints {
-		g.keyHint(W/2, y-28, pick("WASD", "方向键"), pick("get up", "起来"))
 	}
 }
 

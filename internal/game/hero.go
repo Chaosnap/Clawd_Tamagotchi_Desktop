@@ -27,6 +27,7 @@ type Hero struct {
 	food    string  // what he holds while he eats
 	board   bool    // stands on the skateboard
 	push    int     // how fast the player makes him go in this tick
+	sat     int     // ticks that he has been sitting or lying
 }
 
 // morph is something he has turned into.

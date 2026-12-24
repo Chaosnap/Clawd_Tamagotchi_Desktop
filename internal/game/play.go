@@ -6,7 +6,9 @@ import (
 
 // play is the screen on which the world goes on.
 type play struct {
-	hud  int // 0..256: how far the instruments have come in
+	in   [3]int // 0..256: how far the groups of instruments have come in
+	wake [3]int // ticks for which they stay
+	peek int    // ticks for which all of them stay, because H was pressed
 	bump [3]int
 	last [3]int
 	coin int // the number that is shown runs after the true one
@@ -44,15 +46,8 @@ func (p *play) Run(g *Game, on bool) {
 		g.drawTilt()
 	}
 	w.overlay(g, busy)
-	want := 256
-	if w.auto || w.hideHud > 0 || g.tilt != nil {
-		want = 0
-	}
-	p.hud += sgn(want-p.hud) * min(abs(want-p.hud), 14)
-	if p.hud > 0 {
-		p.instruments(g, w, on)
-	}
-	if p.hud < 256 {
+	p.instruments(g, w, on)
+	if w.auto {
 		p.quiet(g, w)
 	}
 	if w.talk != nil {
@@ -60,6 +55,10 @@ func (p *play) Run(g *Game, on bool) {
 	}
 	if !on || g.wipe != nil || g.tilt != nil || g.Top() != Screen(p) || w.talk != nil {
 		return
+	}
+	if p.t == 300 && g.Set.Hud == hudSlim && w.Flags["told:hud"] == 0 {
+		w.Flags["told:hud"] = 1
+		g.Toast("", pick(g.keyName(KPeek)+" shows his needs and the map for a moment, "+g.keyName(KBag)+" opens the bag", "按 "+g.keyName(KPeek)+" 看一眼状态和地图，"+g.keyName(KBag)+" 打开背包"))
 	}
 	in := g.In
 	switch {
@@ -257,13 +256,14 @@ func (p *play) quiet(g *Game, w *World) {
 	if w.hideHud > 0 {
 		return
 	}
-	y := 8 - p.hud*30/256
 	s := clockText(w.Clock.Min())
 	c := g.C
-	px.Text12.Outlined(c, W-14-px.Text12.Width(s), y, s, px.Wood[8], px.Ink[1])
-	if (g.T/60)%8 < 5 {
+	if g.Set.Hud != hudNone {
+		px.Text12.Outlined(c, W-10-px.Text12.Width(s), 7, s, px.Wood[8], px.Ink[1])
+	}
+	if (g.T/60)%30 < 5 {
 		s = pick("He lives by himself · any key to steer", "他在自己过日子 · 按任意键接手")
-		px.Text10.Outlined(c, W-14-px.Text10.Width(s), y+16, s, px.Wood[7], px.Ink[1])
+		px.Text10.Outlined(c, W-10-px.Text10.Width(s), 23, s, px.Wood[7], px.Ink[1])
 	}
 }
 

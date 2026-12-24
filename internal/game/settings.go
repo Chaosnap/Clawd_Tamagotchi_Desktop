@@ -52,6 +52,10 @@ func (g *Game) settingsPage(tab *int, w *World, x, y, wd, ht int) {
 		hint("full", T("F11 switches at any time, Alt+Enter too.", "随时可以按 F11 或 Alt+回车切换。"))
 		u.Toggle("mini", x, row(), cw, pick("Mini window", "迷你窗口"), &s.Mini)
 		hint("mini", T("A small window above all others, for the corner of the desktop. He lives in it while you work.", "一个总在最前面的小窗口，摆在桌面角落。你干活，他在里面过日子。"))
+		if k := [3]int{1, 0, 2}[clamp(s.Hud, 0, 2)]; u.Choice("hud", x, row(), cw, pick("Instruments", "界面显示"), &k, []string{pick("always", "完整"), pick("when wanted", "极简"), pick("hidden", "隐藏")}) {
+			s.Hud = [3]int{hudFull, hudSlim, hudNone}[k]
+		}
+		hint("hud", [3]Tx{T("Only the hour is there. The belt, his needs and the map come when they are wanted: when you choose something, at the edge of the window, or with H.", "画面上只留一个时间。换物品、鼠标移到边上，或者按 H 的时候，物品栏、状态和地图才出来，过一会儿自己退下。"), T("The strip, the map and the belt are always there.", "状态、地图和物品栏一直都在。"), T("Nothing but the world. H shows everything for a moment.", "画面上什么都不放。想看的时候按一下 H。")}[clamp(s.Hud, 0, 2)])
 		two("light", pick("Light", "光影"), &s.Simple, pick("fine", "精致"), pick("simple", "简单"))
 		hint("light", T("Simple light has no shadows of lamps, no glow and no layers of fog.", "简单模式没有灯影、泛光和层层的雾，更省电。"))
 		two("rate", pick("Pictures a second", "每秒画面"), &s.Calm, "60", "30")
@@ -117,7 +121,7 @@ func (g *Game) settingsPage(tab *int, w *World, x, y, wd, ht int) {
 	case 3:
 		k := []struct{ key, do string }{
 			{pick("W  A  S  D", "W  A  S  D"), pick("walk (arrows, too)", "走路，方向键也行")}, {"Shift", pick("run", "跑")}, {pick("E  Space  Enter", "E  空格  回车"), pick("use, talk, confirm", "使用、说话、确定")}, {pick("Esc  X", "Esc  X"), pick("back, this computer", "返回、打开小电脑")}, {"F", pick("use what he holds", "用手里的东西")}, {"1 – 8  " + pick("wheel", "滚轮"), pick("choose from the belt", "换腰带上的东西")},
-			{"Tab  I", pick("bag", "背包")}, {"M", pick("map", "地图")}, {"Q  R", pick("page before, after", "换一页")}, {"Z  C", pick("tab before, after", "换标签")}, {"N", pick("mute", "静音")}, {"F11", pick("full screen", "全屏")}, {"F12", pick("screenshot", "截图")},
+			{"Tab  I", pick("bag", "背包")}, {"M", pick("map", "地图")}, {"Q  R", pick("page before, after", "换一页")}, {"Z  C", pick("tab before, after", "换标签")}, {"H", pick("look at everything", "看一眼状态")}, {"N", pick("mute", "静音")}, {"F11", pick("full screen", "全屏")}, {"F12", pick("screenshot", "截图")},
 		}
 		for i, q := range k {
 			kx, ky := x+i/7*(wd/2+8), y+30+i%7*24

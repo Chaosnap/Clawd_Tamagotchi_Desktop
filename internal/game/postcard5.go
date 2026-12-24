@@ -84,6 +84,24 @@ func MoveCards() (l []Postcard) {
 		l = append(l, g.snap([]string{"308_swing_morning", "309_swing_evening"}[i]))
 	}
 
+	world(1, 725, Sunny, "land", "plaza", 0, 40)
+	l = append(l, g.snap("320_slim"))
+	g.press(K3)
+	g.wait(24)
+	l = append(l, g.snap("321_slim_belt"))
+	g.W.Food, g.W.Rest = 120, 160
+	world(0, 1080, Sunny, "land", "home", 0, 20)
+	g.W.Food, g.W.Fun = 120, 160
+	g.wait(200)
+	l = append(l, g.snap("322_slim_needs"))
+	world(3, 900, Snow, "home", "in", 70, 0)
+	l = append(l, g.snap("323_slim_home"))
+	g.Set.Hud = hudNone
+	world(2, 1050, Sunny, "land", "farm", 0, 0)
+	g.press(K4)
+	g.wait(20)
+	l = append(l, g.snap("324_none"))
+	g.Set.Hud = hudFull
 	world(1, 725, Sunny, "land", "plaza", 0, 20)
 	l = append(l, g.snap("310_hud_noon"))
 	g.hover(20, needX+needW+10, hudM+14)
