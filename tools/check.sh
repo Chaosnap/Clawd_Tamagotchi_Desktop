@@ -13,6 +13,13 @@ step() {
 also() { n=$((n + 1)); step "$@" & }
 then_() { n=$((n + 1)); step "$@"; }
 mod() { go mod tidy && mkdir -p report/mod && cp go.mod go.sum report/mod/; }
+# what passing tests have to tell goes into told.log; test.log has only what went wrong
+tests() {
+  local r=0
+  go test -v ./internal/... > /tmp/tests 2>&1 || r=1
+  awk '/^=== RUN/{b="";next} /^=== /{next} /^--- PASS/{printf "%s\n%s", $0, b > "report/told.log"; b="";next} /^--- /{print; printf "%s", b; b="";next} /^    /{b=b $0 "\n";next} {print} END{printf "%s", b}' /tmp/tests
+  return $r
+}
 art() { python3 art/build.py report/sheets && python3 art/icon.py; }
 
 also font python3 art/font.py
@@ -23,7 +30,7 @@ mkdir -p report/assets && cp -r assets/gfx assets/font assets/icon report/assets
 if then_ build go build -gcflags='github.com/Chaosnap/...=-e' -o /tmp/studio ./cmd/studio; then
   also window env GOOS=windows CGO_ENABLED=0 go vet ./cmd/clawd
   also vet go vet ./internal/... ./assets ./cmd/studio
-  also test go test ./internal/...
+  also test tests
   also sheets /tmp/studio sheets report/sheets
   for a in land places menus work shops moves lens alone water doors folk story chance feasts games; do also "$a" /tmp/studio shots report/shots "$a"; done
   also play /tmp/studio play

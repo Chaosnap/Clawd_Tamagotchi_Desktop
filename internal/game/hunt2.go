@@ -827,7 +827,18 @@ func (m *hunting) blue() {
 	if t < 14 {
 		return
 	}
-	g.huge("T_T", 128, 54, 6, px.Blue[7])
+	for i, r := range []string{"##########....##########", "##########....##########", "....##............##....", "....##............##....", "....##............##....", "....##....####....##....", "....##...#....#...##....", "....##............##...."} { // it is crying
+		for j := range len(r) {
+			if r[j] == '#' {
+				c.Rect(72+j*8, 62+i*8, 8, 8, px.Blue[7])
+			}
+		}
+	}
+	for i := range 4 {
+		if y := (g.T + i*17) % 68; y < 44 {
+			c.Rect(108+i%2*96+i/2*4, 126+y/4*4, 4, 8, px.Blue[6])
+		}
+	}
 	y := 160
 	n := min((t-14)*100/170, 100)
 	for i, s := range []string{pick("The kernel is on strike. It has been bitten, and it takes that personally.", "内核罢工了。它被咬了，而且往心里去了。"), pick("Collecting tears: ", "正在收集眼泪：") + num(n) + "%",
@@ -970,7 +981,9 @@ func (q *specimens) Run(g *Game, on bool) {
 		u.own()
 		g.box(cx, cy, 48, 48, px.Wood[7])
 		c.Rect(cx+2, cy+44, 44, 2, px.Wood[6])
+		done := c.Clip(cx+2, cy+2, 44, 42) // the large ones look out of their boxes
 		huntPortrait(g, k, cx+24, cy+23, 1, n > 0)
+		done()
 		if i == q.at {
 			g.markBox([4]int{cx, cy, 48, 48})
 		}

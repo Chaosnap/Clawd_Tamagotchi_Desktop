@@ -418,6 +418,26 @@ func (m *running) woods(q *runMood, mood int) {
 		c.Glaze(0, gy-48+i*4, ViewW, 4, q.Sky[3], i*(10+4*night))
 	}
 	m.layer("r1_near", 112, -3, 192, px.Opt{Tint: q.at(90), TintA: 26})
+	top := runLow + (-m.a.Y-runLow)*224>>8 + 4 - 150 // above the crowns are more of them
+	if top <= 0 {
+		return
+	}
+	leaf := func(k uint8) uint32 { return px.Mix(px.Pal[k], q.at(90), 26) }
+	c.Box(0, 0, ViewW, top, leaf(px.Green[3]))
+	for x := -mod(m.a.X*112>>8, 192); x < ViewW+20; x += 96 {
+		for i, d := range [5][3]int{{6, 16, 17}, {48, 6, 20}, {84, 24, 15}, {28, 38, 18}, {70, 48, 20}} {
+			cx, cy, rx := x+d[0], top-d[1], d[2]
+			ry := rx * 3 / 4
+			k := leaf(px.Green[4])
+			if i&1 == 1 {
+				k = leaf(px.Green[2])
+			}
+			for y := max(cy-ry, 0); y < min(cy+ry, top); y++ {
+				w := isqrt(max(ry*ry-(y-cy)*(y-cy), 0)) * rx / ry
+				c.Box(cx-w, y, w*2, 1, k)
+			}
+		}
+	}
 }
 
 func (m *running) city(q *runMood, mood int) {

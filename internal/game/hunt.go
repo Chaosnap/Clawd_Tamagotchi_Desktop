@@ -745,8 +745,7 @@ func (m *hunting) slap(h huntHands) {
 	m.kx, m.ky = m.kx+px.Cos(dir)*210>>14, m.ky+px.Sin(dir)*210>>14
 	hit := false
 	var at *crawler
-	for i := 0; i < len(m.bugs); i++ {
-		b := m.bugs[i]
+	for _, b := range m.bugs { // not those that come out of a fork just now
 		if !b.here() {
 			continue
 		}
@@ -967,8 +966,7 @@ func (m *hunting) sweep() {
 	from := m.netDir
 	m.netDir += 14
 	r := m.netR()
-	for i := 0; i < len(m.bugs); i++ {
-		b := m.bugs[i]
+	for _, b := range m.bugs {
 		if !b.here() || b.shy {
 			continue
 		}
@@ -989,7 +987,7 @@ func (m *hunting) sweep() {
 	m.netAt = max(230-34*m.have[cardNet]-24*m.have[cardCoffee], 60)
 	if n := m.caught; n > 2 {
 		m.score += n * n * 3
-		m.say(m.x>>8, m.y>>8-26, num(n)+pick(" at once  +", " 只一网打尽  +")+num(n*n*3), px.Gold[5])
+		m.say(m.x>>8, m.y>>8-38, num(n)+pick(" at once  +", " 只一网打尽  +")+num(n*n*3), px.Gold[5])
 		m.a.sound("cheer", m.x>>8)
 		m.a.quake = max(m.a.quake, 4)
 	}

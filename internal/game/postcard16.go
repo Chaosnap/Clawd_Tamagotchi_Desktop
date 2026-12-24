@@ -116,6 +116,7 @@ func (g *Game) huntPictures(shot func(string)) (l []Postcard) {
 	g.wait(420)
 	shot("828_hunt_loop")
 	m.stage(3, -1, cardNet, cardClaw)
+	g.press(KDown)
 	m.bot, m.phase, m.phaseT, m.queue, m.bugs = false, 1, 95, nil, nil
 	g.wait(60)
 	shot("829_hunt_cards")
