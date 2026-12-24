@@ -10,6 +10,8 @@ func GameCards() (l []Postcard) {
 		l = append(l, g.snap(name))
 	}
 	l = append(l, g.mineCards(shot)...)
+	g.wait(80)
+	l = append(l, g.runnerCards(shot)...)
 	return
 }
 
@@ -110,7 +112,8 @@ func (g *Game) mineCards(shot func(name string)) (l []Postcard) {
 	m.open("lift")
 	g.wait(20)
 	shot("770_mine_lift")
-	g.Pop()
+	g.press(KB)
+	g.wait(3)
 	m.liftTo(10)
 	l = append(l, g.strip("771_mine_ride", 7))
 	g.wait(60)

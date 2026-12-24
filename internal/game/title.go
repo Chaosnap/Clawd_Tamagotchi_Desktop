@@ -230,77 +230,27 @@ func (t *title) logo(g *Game, on bool) {
 }
 
 func (t *title) menu(g *Game, on bool) {
-	c, u := g.C, &g.ui
 	if t.t < 70 {
 		if on && (g.In.any == 0 && t.t > 6) {
 			t.t = 100 // whoever is in a hurry
 		}
 		return
 	}
-	type line struct{ id, text, small string }
-	var l []line
+	var l []menuLine
 	any := false
 	for _, h := range g.heads(false)[1:] {
 		any = any || h != nil
 	}
 	last := clamp(g.Set.Last, 1, Slots)
 	if h := g.heads(false)[last]; h != nil {
-		l = append(l, line{"go", pick("Continue", "继续"), h.Name + pick(", day ", "，第 ") + num(int(h.Clock.Age/1440)+1) + pick("", " 天")})
+		l = append(l, menuLine{"go", pick("Continue", "继续"), h.Name + pick(", day ", "，第 ") + num(int(h.Clock.Age/1440)+1) + pick("", " 天")})
 	}
-	l = append(l, line{"new", pick("New world", "新的世界"), ""})
+	l = append(l, menuLine{"new", pick("New world", "新的世界"), ""})
 	if any {
-		l = append(l, line{"slots", pick("Worlds", "存档"), ""})
+		l = append(l, menuLine{"slots", pick("Worlds", "存档"), ""})
 	}
-	l = append(l, line{"settings", pick("Settings", "设置"), ""}, line{"quit", pick("Leave", "离开"), ""})
-	u.begin("title"+num(len(l)), on)
-	const y, high = 142, 36
-	at, used := -1, ""
-	for i, q := range l {
-		hot, hit := u.Area(q.id, 40, y+i*high, 250, high-2)
-		u.own()
-		if hot {
-			at = i
-		}
-		if hit {
-			used = q.id
-		}
-	}
-	extra := func(i int) int {
-		if l[i].small == "" {
-			return 0
-		}
-		return px.Text12.Width(l[i].small) + 14
-	}
-	if at >= 0 { // a soft strip and a line glide to what is chosen
-		to := [2]int{(y + at*high) * 16, (px.Text12.Width(l[at].text)*2 + extra(at)) * 16}
-		if t.band[0] == 0 {
-			t.band = [2]int{to[0], 0}
-		}
-		for i := range to {
-			if d := to[i] - t.band[i]; abs(d) < 24 {
-				t.band[i] = to[i]
-			} else {
-				t.band[i] += d / 3
-			}
-		}
-		by, bw := t.band[0]/16, t.band[1]/16
-		for i := 0; i < bw+96; i += 4 {
-			c.Glaze(28+i, by, 4, high-2, px.RGB(18, 12, 34), min(i*5, (bw+96-i)*3, 150))
-		}
-		c.Rect(62, by+high-6, bw&^1, 2, px.Crab[3])
-	}
-	for i, q := range l {
-		in := clamp((t.t-70-i*5)*20, 0, 200)
-		x, ly, col := 62-(200-in)*(200-in)/200, y+i*high, px.Wood[8]
-		if i == at {
-			col = px.Gold[5]
-		}
-		px.Text12.Big(c, x+2, ly+4, q.text, px.Ink[1])
-		px.Text12.Big(c, x, ly+2, q.text, col)
-		if q.small != "" {
-			px.Text12.Outlined(c, x+px.Text12.Width(q.text)*2+14, ly+10, q.small, px.Wood[7], px.Ink[1])
-		}
-	}
+	l = append(l, menuLine{"settings", pick("Settings", "设置"), ""}, menuLine{"quit", pick("Leave", "离开"), ""})
+	used := g.bigMenu("title"+num(len(l)), on, 62, 142, 36, t.t-70, l, &t.band)
 	for _, q := range l {
 		if q.id != used {
 			continue
@@ -320,7 +270,6 @@ func (t *title) menu(g *Game, on bool) {
 			g.Quit = true
 		}
 	}
-	u.end()
 }
 
 // play goes into a world.

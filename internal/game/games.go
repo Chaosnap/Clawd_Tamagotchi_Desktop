@@ -31,6 +31,14 @@ func setGames() {
 				T("{o}E{} uses what he holds: ladder, rope, bomb, oil, food. {o}Q{} and {o}R{} choose.", "{o}E{} 用手里的东西：梯子、绳子、炸弹、灯油、吃的。{o}Q{}、{o}R{} 切换。"), T("{o}The pack{} is emptied in the hall. Whoever faints loses half of it.", "{o}背包{}到大厅才会清空。晕倒会丢一半。"),
 				T("What glitters in the dark is meant for him.", "黑暗里会闪的，都是留给他的。")},
 			New: newMiner},
+		{ID: "runner", Name: T("Crab Runner", "螃蟹快跑"), Unit: func(n int) string { return num(n) + pick(" m", " 米") }, Medals: [3]int{500, 1500, 3000},
+			Rivals: []rival{{"pip", 2600}, {"bolt", 1800}, {"fern", 1100}, {"otto", 700}, {"pagu", 320}, {"moss", 60}},
+			Help: []Tx{T("He runs by himself. {o}Space{} jumps, and once more in the air. Let go early and he jumps low.", "他自己会跑。{o}空格{}起跳，在空中还能再跳一次。早点松开就跳得低。"),
+				T("{o}Down{} ducks; in the air it brings him down quickly.", "{o}↓{} 蹲下；在空中按，落得快。"),
+				T("Bugs can be jumped on. The more without touching the ground, the more coins.", "虫子可以踩。不落地连着踩，钱币翻倍。"),
+				T("After a bump the giant gull is behind him for ten seconds. A second one, and it takes him home.", "撞一次，大海鸥会追他十秒。这时候再撞一次，就被叼回去了。"),
+				T("C, L, A, W, D: whoever finds them all runs on gold.", "集齐 C、L、A、W、D，路上会全是金子。")},
+			New: newRunner},
 	}
 }
 
@@ -76,7 +84,11 @@ func (w *World) playGame(id string) {
 		copy(d.old, g.C.P)
 		d.glass = g.mouthOf(i)
 	}
-	g.Push(i.New(g))
+	s := i.New(g)
+	g.Push(s)
+	if m, ok := s.(machine); ok {
+		g.front(i, m)
+	}
 	g.dive = d
 	g.Sound("tunnel")
 }
@@ -143,9 +155,10 @@ func (w *World) meanwhile() {
 // ---- a sheet with a few choices over a game
 
 type option struct {
-	id, icon string
+	id, icon string // icon: a thing or a sprite
 	text     string
 	note     string
+	tip      string // written below as long as this one is chosen
 	off      bool
 	do       func()
 }
@@ -157,6 +170,7 @@ type sheet struct {
 	t     int
 	wide  int
 	key   string
+	at    string // what is chosen at the beginning
 	esc   func()
 }
 
@@ -192,6 +206,13 @@ func (q *sheet) Run(g *Game, on bool) {
 	if len(l) > 0 {
 		ht += 8
 	}
+	tips := false
+	for _, o := range q.opts {
+		tips = tips || o.tip != ""
+	}
+	if tips {
+		ht += 36
+	}
 	x, y := (W-q.wide)/2, (H-ht)/2&^1
 	g.Window(x, y, q.wide, ht, q.title, 2)
 	u.begin("sheet:"+q.key, on)
@@ -208,13 +229,16 @@ func (q *sheet) Run(g *Game, on bool) {
 		ty += 8
 	}
 	for i, o := range q.opts {
-		if q.t == 1 && i == 0 {
+		if q.t == 1 && (i == 0 || o.id == q.at) {
 			u.Focus(o.id)
 		}
 		by := ty + i*30
 		if o.off {
 			g.box(x+16, by, q.wide-32, 24, px.Wood[7])
 			px.Text12.Text(c, x+48, by+5, o.text, cDim, -1)
+			if o.tip != "" { // it can be read even so
+				u.Area(o.id, x+16, by, q.wide-32, 24)
+			}
 		} else if u.Button(o.id, x+16, by, q.wide-32, 24, "") {
 			g.Pop()
 			if o.do != nil {
@@ -228,8 +252,15 @@ func (q *sheet) Run(g *Game, on bool) {
 			}
 			px.Text12.Text(c, x+48, by+5, o.text, ink, -1)
 		}
-		if o.icon != "" {
+		if px.Has(o.icon) {
+			p := *px.Get(o.icon).F[0]
+			p.AX, p.AY = p.W/2, p.H/2
+			c.Draw(&p, x+32, by+12, px.Opt{})
+		} else if o.icon != "" {
 			g.fit(o.icon, x+22, by+2, 20, 20, 1, px.Opt{})
+		}
+		if o.tip != "" && u.focus["sheet:"+q.key] == o.id {
+			g.para(x+20, y+ht-38, q.wide-40, o.tip, cDim)
 		}
 		if o.note != "" {
 			col := cDim
@@ -259,22 +290,22 @@ func (i *gameInfo) help() (l []string) {
 // ---- the reckoning
 
 type verdict struct {
-	i       *gameInfo
-	score   int
-	was     int // the best before
-	t       int
-	coins   int
-	things  []Stack
-	word    string
-	beaten  []string
-	rows    []rival
-	again   func()
-	at      int
-	unasked bool
+	i      *gameInfo
+	score  int
+	was    int // the best before
+	t      int
+	coins  int
+	things []Stack
+	word   string
+	beaten []string
+	rows   []rival
+	again  func()
+	menu   func() // back to the front of the machine
+	at     int
 }
 
 // reckon notes a score, pays, tells who was beaten and shows the card. word: a sentence below it.
-func (w *World) reckon(i *gameInfo, score, coins int, things []Stack, word string, again func()) {
+func (w *World) reckon(i *gameInfo, score, coins int, things []Stack, word string, again func()) *verdict {
 	g := w.g
 	v := &verdict{i: i, score: score, was: w.Best[i.ID], coins: coins, things: things, word: word, again: again}
 	if i.ID == "miner" { // it is written down on the way
@@ -319,6 +350,7 @@ func (w *World) reckon(i *gameInfo, score, coins int, things []Stack, word strin
 		v.rows = append(v.rows, rival{"", max(v.was, score)})
 	}
 	g.Push(v)
+	return v
 }
 
 // Over leaves the game visible.
@@ -341,7 +373,7 @@ func (v *verdict) Run(g *Game, on bool) {
 	c, u := g.C, &g.ui
 	c.Glaze(0, 0, W, H, px.RGB(18, 12, 34), min(v.t*14, 140))
 	const wd = 440
-	ht := 252
+	ht := 252 + max(0, len(v.rows)-6)*18
 	x, y := (W-wd)/2, (H-ht)/2&^1-max(0, 12-v.t)*max(0, 12-v.t)/2&^1
 	g.Window(x, y, wd, ht, v.i.Name.String(), 2)
 	// how far
@@ -422,15 +454,19 @@ func (v *verdict) Run(g *Game, on bool) {
 	}
 	u.begin("verdict", on && v.t > 30)
 	if v.t == 1 {
-		u.Focus("out")
+		u.Focus("again")
 	}
-	again := v.again != nil && u.Button("again", x+wd-256, y+ht-36, 116, 24, pick("Once more", "再来一次"))
-	out := u.Button("out", x+wd-132, y+ht-36, 116, 24, pick("Enough", "回去"))
+	menu := v.menu != nil && u.Button("menu", x+wd-314, y+ht-36, 92, 24, pick("Menu", "菜单"))
+	again := v.again != nil && u.Button("again", x+wd-214, y+ht-36, 98, 24, pick("Once more", "再来一次"))
+	out := u.Button("out", x+wd-108, y+ht-36, 92, 24, pick("Enough", "回去"))
 	u.end()
 	if on && v.t > 30 && (g.In.Press(KB) || g.In.Press(KMenu)) {
 		out = true
 	}
 	switch {
+	case menu:
+		g.Pop()
+		v.menu()
 	case again:
 		g.Pop()
 		v.again()

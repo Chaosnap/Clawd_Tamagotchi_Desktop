@@ -258,7 +258,7 @@ func (v *View) stars(c *px.Canvas, h *hour, s *Scene, base, end int, add func(x,
 // aurora: curtains of green light that fold slowly, violet at their upper edge.
 func (v *View) aurora(c *px.Canvas, a, t, end int) {
 	for k := range 3 {
-		for x := range ViewW {
+		for x := max(c.X0, 0); x < min(c.X1, ViewW); x++ {
 			foot := 58 + k*16 + px.Sin(x*(2+k)/2+t/(4+k)+k*70)*(12-k*2)>>14 + noise(x+t/5, k, 60, 410)*20>>8
 			ray := (noise(x*3+t/2, k, 11, 411)/2 + noise(x+t/9, k+9, 50, 412)*3/4 - 60) * 3 / 2
 			if ray <= 0 {
