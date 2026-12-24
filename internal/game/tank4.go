@@ -1162,6 +1162,11 @@ func (m *tanking) robot() {
 		m.brush = d.r
 		k, n := m.deedT, max(d.n-1, 1)
 		x, y := d.x0+(d.x1-d.x0)*k/n, d.y0+(d.y1-d.y0)*k/n
+		if d.y0 < 0 { // just above whatever lies there
+			for y = 0; y < tankH-1 && open(m.q.m[m.q.at(x, y+1)]) && phase[m.q.m[m.q.at(x, y+1)]] != phLiquid; {
+				y++
+			}
+		}
 		m.x, m.y = x<<8, y<<8
 		m.pour(x, y, true, false)
 	}

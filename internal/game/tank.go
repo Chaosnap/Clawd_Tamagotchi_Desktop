@@ -238,7 +238,7 @@ func (q *tank) grain(i int, k uint8) {
 			}
 			return
 		}
-		if q.rnd()&512 != 0 {
+		if q.rnd()&512 != 0 || q.m[i+q.dn] == mtOil && q.odds(900) { // it holds on to what it burns
 			return
 		}
 	case mtEmber:
@@ -488,6 +488,21 @@ type reaction struct {
 	Note uint8
 }
 
+// bake turns a lump of mud into bricks: the heat goes through.
+func (q *tank) bake(i int) {
+	q.put(i, mtWall)
+	l := []int{i}
+	for k := 0; k < len(l) && len(l) < 150; k++ {
+		for _, d := range tankFour {
+			if j := l[k] + d; q.m[j] == mtMud && q.odds(940) {
+				q.put(j, mtWall)
+				l = append(l, j)
+			}
+		}
+	}
+	q.show("steam", i, len(l))
+}
+
 func (q *tank) react(i, j int, c *reaction) bool {
 	if !q.odds(c.P) {
 		return false
@@ -495,6 +510,10 @@ func (q *tank) react(i, j int, c *reaction) bool {
 	q.tell(c.Note, i)
 	if q.m[j] == mtHero {
 		q.hit |= hitHot
+	}
+	if q.m[j] == mtMud && c.B == mtWall {
+		q.bake(j)
+		return false
 	}
 	switch c.B {
 	case mtSame:

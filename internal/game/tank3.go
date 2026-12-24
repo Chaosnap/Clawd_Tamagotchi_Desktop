@@ -331,15 +331,16 @@ tap snow 5,2 24 10`, 2},
 
 const trialText = `
 = 1|A hole in the gutter|水槽漏了|The glass is over there. The water does not know that yet.|杯子在那边，水还不知道。
+line wood 8,30 8,40 1
 line wood 8,40 82,52 1
 line wood 96,54 158,64 1
 cup glass 146,92 46,52 3
-kit wood 60 water 1200
-want have water 500 149,95 40,46
-best 800 1000
+kit wood 60 water 1000
+want have water 420 149,95 40,46
+best 760 940
 do wood 82,51 97,54 1 16
-do water 20,28 20,28 2 70
-do wait 500
+do water 30,28 30,28 2 84
+do wait 600
 = 1|The clever bird|口渴的皮皮|Pip is thirsty. The water stands too low, and Pip does not dive.|皮皮口渴了。水太低，皮皮又不会潜水。
 cup glass 96,70 44,74 3
 fill water 99,96 38,45
@@ -347,7 +348,7 @@ pic k_pip 96,70
 kit sand 1000
 want have water 60 99,71 38,8
 best 820 920
-do sand 118,56 118,56 1 125
+do sand 118,56 118,56 1 246
 do wait 500
 = 1|Only the oil, please|只要油|The salad wants oil. Of water it has had enough.|沙拉只要油，水它喝够了。
 glass 50,40 3,60
@@ -359,7 +360,7 @@ kit water 1200
 want have oil 400 117,107 50,34
 want most water 40 117,107 50,34
 best 960 1080
-do water 84,54 84,54 2 84
+do water 80,54 80,54 2 172
 do wait 500
 = 1|Rain on the biscuits|下雨了|Keep the biscuits dry for ten seconds.|让饼干在雨里干上十秒。
 tap water 6,3 24 10
@@ -390,11 +391,11 @@ want have oil 120 97,112 44,14
 want have water 120 97,126 44,9
 want have brine 90 97,135 44,6
 hold 90
-best 860 1000
+best 930 1080
 do water 118,50 118,50 2 48
 do wait 60
-do salt 112,50 124,50 0 9
-do wait 300
+do salt 104,50 132,50 0 28
+do wait 500
 do oil 118,50 118,50 2 16
 do wait 500
 = 2|Only ice and fire|只用冰和火|Light the lamp. There is nothing else in the house.|把灯点亮。家里只剩这两样了。
@@ -404,7 +405,7 @@ lamp 139,133
 kit ice 260 fire 420
 want lit 1
 hold 60
-best 460 580
+best 550 640
 do ice 102,110 137,110 1 20
 do fire 102,114 137,114 1 12
 do wait 60
@@ -420,7 +421,7 @@ wall 100,122 4,22
 wall 136,122 4,22
 kit sand 200 lava 200
 want have glass 50 88,100 64,18
-best 270 340
+best 320 380
 do sand 90,96 150,96 0 24
 do wait 20
 do sand 150,96 90,96 0 24
@@ -454,39 +455,37 @@ ice 198,98 8,10
 kit water 320
 want have ice 2020 150,90 62,54
 hold 900
-best 220 270
+best 235 290
 do water 60,42 86,50 1 32
 do wait 1100
 = 2|Salt from the sea|晒盐|There is salt in the sea. Somewhere.|海里有盐。反正就在里面。
 cup wall 70,104 100,40 4
 fill brine 74,124 92,16
-kit oil 420 fire 60
-want have salt 50 74,104 92,36
-best 360 420
+kit oil 420 fire 80
+want have salt 40 74,104 92,36
+hold 10
+best 400 460
 do oil 80,112 160,112 1 36
 do wait 40
-do fire 82,120 90,120 1 6
+do fire 82,-1 90,-1 1 6
 do wait 500
 = 2|The missing piece of wall|补墙|A piece of the wall is missing. Earth, water and fire are here.|墙缺了一截。土、水和火都在这儿。
 wall 40,112 68,32
 wall 132,112 68,32
-kit earth 300 water 160 fire 500
-want have wall 40 108,112 24,32
-best 420 560
-do earth 112,120 128,120 1 14
-do wait 50
-do water 112,120 128,120 1 6
-do wait 160
-do fire 109,136 130,136 1 14
+wall 108,130 24,14
+kit earth 400 water 400 fire 200
+want have wall 230 108,112 24,18
+best 680 820
+do water 112,104 128,104 1 26
 do wait 60
-do earth 112,120 128,120 1 9
-do wait 50
-do water 112,120 128,120 1 4
-do wait 160
-do fire 109,132 130,132 1 14
+do earth 111,104 129,104 1 14
 do wait 60
-do fire 130,131 109,131 1 14
-do wait 200
+do earth 129,104 111,104 1 14
+do wait 240
+do fire 110,-1 130,-1 1 14
+do wait 60
+do fire 130,-1 110,-1 1 14
+do wait 400
 = 3|Over the wall|翻过墙去|The battery is on this side. The lamp is on that one.|电池在这边，灯在那边。
 wall 30,100 20,44
 bat 37,93
@@ -562,7 +561,7 @@ cup glass 80,84 80,60 3
 drop glitch 88,137 12 6
 kit water 1000 spark 6
 want most glitch 0 0,0 240,144
-best 720 860
+best 740 880
 do water 120,76 120,76 2 60
 do wait 60
 do spark 120,137 120,137 1 1
@@ -633,19 +632,19 @@ do wait 900
 drop ant 104,143 2 32
 kit crumbs 160
 want have ant 10 0,0 240,144
-best 90 120
-do crumbs 100,138 140,138 0 40
-do wait 200
-do crumbs 140,138 100,138 0 40
+best 100 130
+do crumbs 100,138 140,138 0 12
+do wait 300
+do crumbs 136,138 104,138 0 8
 do wait 2400
 = 4|Up to the moon|够到月亮|A vine goes where the water is. The moon is up there.|藤往有水的地方长。月亮在上面。
 pic z_moon 120,36
 cup wall 104,120 34,24 4
 fill earth 108,130 26,10
 drop seed 116,129 2 8
-kit water 700
+kit water 900
 want have plant 3 96,20 48,26
-best 420 560
+best 700 840
 do water 120,112 120,112 1 8
 do wait 300
 do water 114,84 126,84 1 9
@@ -671,11 +670,11 @@ line plant 182,143 186,98 0
 line plant 183,126 170,110 0
 line plant 184,118 200,104 0
 kit coffee 260
-want have flower 50 30,70 180,74
+want have flower 40 30,70 180,74
 best 150 200
-do coffee 46,80 74,80 1 6
-do coffee 106,72 138,72 1 7
-do coffee 170,82 200,82 1 6
+do coffee 46,80 74,80 0 14
+do coffee 106,72 138,72 0 16
+do coffee 170,82 200,82 0 15
 do wait 600
 = 5|A happy new year|新年快乐|The sky is empty. That can be changed.|天上空空的。这好办。
 wall 20,130 30,14
@@ -760,11 +759,12 @@ do wait 1200
 pull 4
 bat 60,70
 lamp 170,70
-kit water 500
+kit water 700
 want lit 1
 hold 60
-best 340 420
-do water 68,73 168,73 1 30
+best 480 600
+do water 68,73 168,73 1 24
+do water 168,73 68,73 1 24
 do wait 400
 = 5|And then …|然后就……|Everything is ready. Nearly everything. Then one spark.|都准备好了。差不多都准备好了。然后，一个火花。
 cup wall 30,18 80,34 3
