@@ -87,13 +87,11 @@ func TestClawOdds(t *testing.T) {
 		t.Error("that is not fair")
 	}
 	have := 0
-	for _, s := range m.w.Bag {
-		if kind, id := kindOf(s.ID); kind == "u" && Furnitures[id] != nil && Furnitures[id].Group == "fun" {
-			have++
-		}
+	for i := range plushies {
+		have += b2i(m.w.Store["plush_"+plushies[i].ID] > 0)
 	}
-	if have < m.w.hugged() || m.w.Best["claw"] != m.w.hugged() {
-		t.Errorf("%d kinds won, %d in the bag, best %d", m.w.hugged(), have, m.w.Best["claw"])
+	if have != m.w.hugged() || m.w.Best["claw"] != m.w.hugged() {
+		t.Errorf("%d kinds won, %d in the store, best %d", m.w.hugged(), have, m.w.Best["claw"])
 	}
 }
 

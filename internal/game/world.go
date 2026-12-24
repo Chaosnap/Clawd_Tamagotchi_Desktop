@@ -175,6 +175,10 @@ func (g *Game) enter(w *World, slot int) {
 	w.live = live{g: g, slot: slot, bolt: 999, places: map[string]*Place{}, plotAt: map[plotKey]*Plot{}, painted: -1, miniKey: -1, feastDay: -1}
 	g.W, g.pc = w, nil
 	w.fill()
+	for _, s := range w.Lent { // the game was closed while the stall was open
+		w.add(s.ID, s.N, s.Q)
+	}
+	w.Lent = nil
 	w.rnd = NewRand(uint64(w.Seed)*77 + uint64(w.Clock.Age) + 5)
 	w.land = newLand()
 	w.places["land"] = w.land

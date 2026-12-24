@@ -91,8 +91,9 @@ type toy struct {
 	ox, oy int // where it was before
 	a      int // how it is turned, 65536 is the whole circle
 	held   bool
-	rest   int // ticks that it has not moved
-	out    int // ticks since it fell into the chute
+	rest   int  // ticks that it has not moved
+	out    int  // ticks since it fell into the chute
+	near   bool // it touches another one
 }
 
 func (q *toy) asleep() bool { return q.rest > 40 }
@@ -185,7 +186,7 @@ func (m *clawing) fill() {
 				}
 			}
 		}
-		for i := range 26 {
+		for i := range 32 {
 			if i < 3 && len(fresh) > 0 {
 				l = append(l, One(r, fresh))
 			} else {
@@ -265,7 +266,10 @@ func (m *clawing) fall() {
 		q.a += dx * 4
 		if q.y >= clawFloor-toyR-64 { // it rubs
 			q.ox += dx / 5
+		} else if q.near {
+			q.ox, q.oy = q.ox+dx/8, q.oy+dy/8
 		}
+		q.near = false
 		if q.rest++; abs(dx)+abs(dy) > 44 {
 			q.rest = 0
 		}
@@ -292,6 +296,7 @@ func (m *clawing) part() {
 			}
 			d := max(isqrt(d2), 1)
 			k := 2*toyR - d
+			p.near, q.near = true, true
 			if k < 40 {
 				continue
 			}
@@ -589,7 +594,7 @@ func (m *clawing) grip() {
 	q.held, q.rest = true, 0
 	m.gx, m.gy = q.x-x, q.y-y
 	m.wear = 0
-	m.hold = 262 - abs(m.gx)*26>>8 - plushies[q.k].Weight + 24*m.up("grip") - m.r.N(24)
+	m.hold = 200 - abs(m.gx)*18>>8 - plushies[q.k].Weight + 24*m.up("grip") - m.r.N(70)
 }
 
 // jolt: it slips a little.
@@ -659,7 +664,7 @@ func (m *clawing) win(i int) {
 	w.Daily["claw:"+id]++
 	m.fresh = w.Flags["plush:"+id] == 1
 	w.Best["claw"] = max(w.Best["claw"], w.hugged())
-	w.add("u:plush_"+id, 1, 0)
+	w.Store["plush_"+id]++
 	m.bag = append(m.bag, Stack{"u:plush_" + id, 1, 0})
 	w.feel(0, 0, 40)
 	m.him.Dir = Front

@@ -2,6 +2,7 @@ package game
 
 import (
 	"slices"
+	"strings"
 
 	"github.com/Chaosnap/Clawd_Tamagotchi_Desktop/internal/px"
 )
@@ -56,7 +57,7 @@ func (m *clawing) paint() {
 		a.X = -78
 	}
 	win := m.st == cwPrize
-	a.open([3]int{138, 126, 150})
+	a.open([3]int{172, 160, 184})
 	back, front := px.Get("o_caseback").F[0], px.Get("o_case")
 	if m.demo {
 		a.pic(back, -324, 0, px.Opt{Map: clawBlue})
@@ -107,7 +108,8 @@ func (m *clawing) paint() {
 		if win {
 			col = px.Pal[px.Glow[[4]int{1, 8, 5, 2}[(i+a.T/8)%4]]] & 0xFFFFFF
 		}
-		a.lamp(40+i*80, 34, 88, col, 170+a.flicker(i, 10))
+		a.lamp(40+i*80, 40, 100, col, 150+a.flicker(i, 10))
+		a.lamp(40+i*80, 122, 70, col, 90)
 	}
 	for i := range 10 {
 		a.lamp(11+i*32, 9, 24, px.RGB(255, 214, 120), 46)
@@ -124,6 +126,7 @@ func (m *clawing) paint() {
 	}
 	if q := &m.him; q.pic != nil && !m.demo {
 		a.glaze(q.X>>8-15, 177, 30, 3, 0, 90)
+		a.lamp(q.X>>8, 158, 46, white, 130)
 		a.large(q.pic, q.X>>8+q.px*2, q.Y>>8+q.py*2+4, 2, px.Opt{Flip: q.flip, Lit: 110})
 	}
 	a.close(60)
@@ -244,14 +247,18 @@ func (m *clawing) card() {
 	in := max(0, 14-t)
 	x, y := 50, 86+in*in/2&^1
 	g.Panel(x, y, wd, ht)
-	g.box(x+14, y+14, 116, ht-28, px.Gold[4])
+	sun := [2]uint8{px.Gold[4], px.Gold[5]}
+	if strings.Contains("clawd duck tiger fox pig", p.ID) { // golden ones do not show on gold
+		sun = [2]uint8{px.Sea[4], px.Sea[5]}
+	}
+	g.box(x+14, y+14, 116, ht-28, sun[0])
 	done := c.Clip(x+16, y+16, 112, ht-32)
 	cx, cy := x+72, y+ht/2
 	for i := range 10 { // rays
 		for r := 20; r < 90; r += 4 {
 			k := i*256/10 + m.a.T/5
 			n := (r/7 + 2) &^ 1
-			c.Rect((cx+px.Cos(k)*r>>14-n/2)&^1, (cy+px.Sin(k)*r>>14-n/2)&^1, n, n, px.Gold[5])
+			c.Rect((cx+px.Cos(k)*r>>14-n/2)&^1, (cy+px.Sin(k)*r>>14-n/2)&^1, n, n, sun[1])
 		}
 	}
 	done()
@@ -259,7 +266,7 @@ func (m *clawing) card() {
 	if t < 60 {
 		hop = abs(px.Sin(t*6)) * (60 - t) / 5 >> 14 &^ 1
 	}
-	g.pic(m.turned(m.won, px.Sin(t*3)*7>>14), cx, cy-hop, 4, px.Opt{})
+	g.pic(m.turned(m.won, 0), cx, cy-hop, 4, px.Opt{})
 	name := p.name().String()
 	tx := x + 146
 	px.Text12.Big(c, tx, y+14, name, px.Crab[2])

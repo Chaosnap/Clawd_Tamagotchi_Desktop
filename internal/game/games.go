@@ -79,6 +79,14 @@ func setGames() {
 				T("The nearer to the middle, the better it holds. Heavy ones slip more easily.", "抓得越靠中间越牢。重的更容易滑。"),
 				T("What he wins he may put anywhere at home. And hug it.", "抓到的玩偶可以摆在家里，也可以抱。")},
 			New: newClawing},
+		{ID: "stall", Name: T("Night Stall", "夜宵摊"), Unit: func(n int) string { return num(n) + pick(" coins", " 币") }, Medals: [3]int{300, 900, 2000}, At: "stall", Glass: stallGlass,
+			Rivals: []rival{{"pagu", 1800}, {"otto", 1100}, {"mole", 640}, {"moss", 210}, {"kernel", 9}},
+			Help: []Tx{T("Before the fires are lit he writes the board. What the bag has is his own, the rest Pagu brings.", "先排好今晚的菜牌。包里有料的用自己的，缺的由帕古送来。"),
+				T("Guests do not name a dish, they show what they feel like. {o}1–6{} or a click on a slip puts a dish on the fire.", "客人不报菜名，只说想吃什么样的。{o}1–6{} 或点菜牌，菜就下锅。"),
+				T("{o}E{} or a click takes it off: when the gauge is golden it is just right. Then to the guest while it is hot.", "{o}E{} 或点锅起锅，指针走到金色时恰到好处。趁热端给客人。"),
+				T("Every word that fits counts. What somebody does not like is written in the book about the guests.", "对上的口味越多越好。谁不吃什么，客人册里都会记下来。"),
+				T("Good evenings get about, and then others come, too.", "口碑传开了，会有不一样的客人来。")},
+			New: newStalling},
 	}
 }
 

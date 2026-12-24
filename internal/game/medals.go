@@ -92,5 +92,6 @@ var medals = []medal{
 	{"tank", T("Peer reviewed", "已发表"), T("Work out or find forty things in the tank", "在沙盒里做成、发现四十件事"), "glass", 40, func(w *World) int { return w.Best["tank"] }},
 	{"darts", T("Ten out of ten", "十个对手"), T("Beat all ten at darts", "飞镖赢过全部十位对手"), "dart", 10, func(w *World) int { return w.dartWon() }},
 	{"plush", T("Both arms full", "抱了个满怀"), T("Win twelve different soft toys", "抓到十二种不同的玩偶"), "u:plush_bear", 12, func(w *World) int { return w.hugged() }},
+	{"stall", T("Talk of the square", "有口皆碑"), T("Make the night stall known to everybody", "让夜宵摊人人都知道"), "lantern", 600, func(w *World) int { return w.Count["fame"] }},
 	{"end", T("Understood", "明白了"), T("Answer the question in the wafer", "回答晶圆里的问题"), "fragment", 1, func(w *World) int { return w.Flags["ending"] }},
 }

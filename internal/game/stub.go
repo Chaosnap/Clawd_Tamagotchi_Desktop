@@ -4,7 +4,6 @@ package game
 
 func (w *World) music() {}
 
-func nightStall(s *S, t *Thing)   { s.Do("shrug") }
 func paintPicture(s *S, t *Thing) { s.spend("paint", "paint", 300, 60, nil) }
 
 type song struct {

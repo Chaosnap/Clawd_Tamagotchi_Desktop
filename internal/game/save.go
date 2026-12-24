@@ -131,7 +131,9 @@ type World struct {
 	Best       map[string]int
 	Recipes    map[string]int // how often a dish was cooked; 0: known, never cooked
 	Pictures   []Painting
-	Tank       []byte // what is in the particle tank, see tank4.go
+	Tank       []byte      // what is in the particle tank, see tank4.go
+	Tonight    []stallPlan // the board of the night stall as it was the last time
+	Lent       []Stack     // what lies ready behind its counter
 	Count      map[string]int
 	Drops      []Drop
 	Trees      map[int]int // day when the fruit of a tree was taken
