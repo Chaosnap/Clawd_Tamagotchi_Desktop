@@ -229,6 +229,7 @@ func (a *atlas) Run(g *Game, on bool) {
 	at := func(x, y int) (int, int) { return x0 + x/T8*2, y0 + y/T8*2 }
 	u.begin("atlas", on)
 	hot := ""
+	var names []func()
 	for _, l := range landmarks {
 		p, ok := w.land.Spots[l.Spot]
 		if !ok {
@@ -242,9 +243,11 @@ func (a *atlas) Run(g *Game, on bool) {
 			c.Rect(x-2, y-2, 4, 4, cEdge)
 			c.Rect(x-1, y-1, 2, 2, px.Gold[5])
 		}
-		if l.Big && !h {
-			s := l.Name.String()
-			px.Text10.Outlined(c, x-px.Text10.Width(s)/2, y+4, s, cInk, px.Wood[8])
+		if l.Big && !h { // written last, so that nothing covers it
+			names = append(names, func() {
+				s := l.Name.String()
+				px.Text10.Outlined(c, x-px.Text10.Width(s)/2, y+4, s, cInk, px.Wood[8])
+			})
 		}
 		if hit {
 			spot := l.Spot
@@ -299,6 +302,9 @@ func (a *atlas) Run(g *Game, on bool) {
 			x, y := at(p[0], p[1])
 			g.iconAt("firework", x, y-16+bob, 1, px.Opt{})
 		}
+	}
+	for _, f := range names {
+		f()
 	}
 	for _, l := range landmarks {
 		if l.Spot == hot {

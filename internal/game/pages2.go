@@ -54,25 +54,19 @@ func (w *World) about(x, y int) string {
 func (p *computer) friends(g *Game, w *World, x, y, wd, ht int) {
 	c, u := g.C, &g.ui
 	id := func(i int) string { return folkDefs[i].ID }
-	at, used := p.tiles(g, "folk", x, y, 1, 11, 186, 23, len(folkDefs), func(i, sx, sy int) (hot, hit bool) {
+	at, used := p.tiles(g, "folk", x, y, 1, 11, 190, 23, len(folkDefs), func(i, sx, sy int) (hot, hit bool) {
 		d := folkDefs[i]
 		f := w.Friends[d.ID]
-		hot, hit = u.Area("folk:"+num(i), sx, sy, 186, 22)
-		switch {
-		case hot:
-			g.block(sx, sy, 186, 22, px.Wood[6], 1)
-		case p.sel["folk"] == d.ID:
-			g.block(sx, sy, 186, 22, px.Wood[7], 1)
-		}
-		off := c.Clip(sx, sy, 186, 22)
-		g.face(d, sx+16, sy+21, 1, f.Met)
+		hot, hit = u.Line("folk:"+num(i), sx, sy, 190, 22, p.sel["folk"] == d.ID)
+		off := c.Clip(sx+2, sy, 186, 22)
+		g.face(d, sx+18, sy+21, 1, f.Met)
 		off()
 		if !f.Met {
 			g.dim(sx+36, sy+4, "？？？")
 			return
 		}
 		g.text(sx+36, sy+4, d.Name.String())
-		g.hearts(sx+118, sy+7, f.P, 5)
+		g.hearts(sx+122, sy+7, f.P, 5)
 		return
 	})
 	k := p.chosen(g, "folk", len(folkDefs), at, used, id)
@@ -81,7 +75,7 @@ func (p *computer) friends(g *Game, w *World, x, y, wd, ht int) {
 	}
 	d := folkDefs[k]
 	f := w.Friends[d.ID]
-	dx, dw := x+204, wd-204
+	dx, dw := x+212, wd-212
 	col := d.Col()
 	g.box(dx, y, 124, 116, px.Wood[5])
 	c.Rect(dx+2, y+2, 120, 112, px.Darker[col])
@@ -213,7 +207,7 @@ func (p *computer) calendar(g *Game, w *World, x, y, wd, ht int) {
 		if today.Own {
 			fill = [4]uint8{px.Pink[5], px.Green[6], px.Orange[5], px.Blue[6]}[d.M-1]
 		}
-		if hot || p.sel["day"] == num(from+i) {
+		if p.sel["day"] == num(from+i) {
 			fill = px.Wood[6]
 		}
 		edge := fill
@@ -299,9 +293,8 @@ func (p *computer) calendar(g *Game, w *World, x, y, wd, ht int) {
 func (p *computer) diary(g *Game, w *World, x, y, wd, ht int) {
 	c, u := g.C, &g.ui
 	t := p.tab["diary"]
-	u.Tabs(x, y, &t, pick("Diary", "日记"), pick("Letters", "信件"), pick("Paintings", "画作"), pick("Photos", "照片"))
-	p.tab["diary"], p.tabbed = t, true
-	c.Rect(x, y+20, wd, 2, cEdge)
+	u.Tabs(x, y, wd, &t, pick("Diary", "日记"), pick("Letters", "信件"), pick("Paintings", "画作"), pick("Photos", "照片"))
+	p.tab["diary"] = t
 	y, ht = y+28, ht-28
 	dx, dw := x+268, wd-268
 	page := func(x, w int) { // a sheet of the book
@@ -322,14 +315,8 @@ func (p *computer) diary(g *Game, w *World, x, y, wd, ht int) {
 		id := func(i int) string { return num(n - i) }
 		at, used := p.tiles(g, "note", x, y, 1, 9, 248, 25, n, func(i, sx, sy int) (hot, hit bool) {
 			q := &w.Diary[n-1-i]
-			hot, hit = u.Area("note:"+num(i), sx, sy, 248, 24)
-			switch {
-			case hot:
-				g.block(sx, sy, 248, 24, px.Wood[6], 1)
-			case p.sel["note"] == id(i):
-				g.block(sx, sy, 248, 24, px.Wood[7], 1)
-			}
-			px.Text10.Text(c, sx+6, sy+6, w.Clock.dateOf(q.Day).String(), cDim, -1)
+			hot, hit = u.Line("note:"+num(i), sx, sy, 248, 24, p.sel["note"] == id(i))
+			px.Text10.Text(c, sx+8, sy+6, w.Clock.dateOf(q.Day).String(), cDim, -1)
 			px.Text12.Text(c, sx+62, sy+4, fitted(px.Text12, q.Text.String(), 180), cInk, -1)
 			return
 		})
@@ -363,13 +350,7 @@ func (p *computer) diary(g *Game, w *World, x, y, wd, ht int) {
 		id := func(i int) string { return num(l[i]) }
 		at, used := p.tiles(g, "mail", x, y, 1, 9, 248, 25, len(l), func(i, sx, sy int) (hot, hit bool) {
 			q := &w.Mail[l[i]]
-			hot, hit = u.Area("mail:"+num(i), sx, sy, 248, 24)
-			switch {
-			case hot:
-				g.block(sx, sy, 248, 24, px.Wood[6], 1)
-			case p.sel["mail"] == id(i):
-				g.block(sx, sy, 248, 24, px.Wood[7], 1)
-			}
+			hot, hit = u.Line("mail:"+num(i), sx, sy, 248, 24, p.sel["mail"] == id(i))
 			if d := folkByID(q.From); d != nil {
 				off := c.Clip(sx, sy, 36, 24)
 				g.face(d, sx+18, sy+23, 1, true)
@@ -406,7 +387,7 @@ func (p *computer) diary(g *Game, w *World, x, y, wd, ht int) {
 		at, used := p.tiles(g, "pict", x, y, 3, 4, 80, 58, n, func(i, sx, sy int) (hot, hit bool) {
 			hot, hit = u.Area("pict:"+num(i), sx, sy, 76, 54)
 			edge := px.Wood[3]
-			if hot || p.sel["pict"] == id(i) {
+			if p.sel["pict"] == id(i) {
 				edge = px.Crab[3]
 			}
 			c.Rect(sx, sy, 76, 54, edge)
@@ -437,7 +418,7 @@ func (p *computer) diary(g *Game, w *World, x, y, wd, ht int) {
 		at, used := p.tiles(g, "phot", x, y, 2, 3, 122, 74, n, func(i, sx, sy int) (hot, hit bool) {
 			hot, hit = u.Area("phot:"+num(i), sx, sy, 116, 70)
 			edge := px.Grey[7]
-			if hot || p.sel["phot"] == id(i) {
+			if p.sel["phot"] == id(i) {
 				edge = px.Crab[3]
 			}
 			c.Glaze(sx+2, sy+2, 116, 70, 0, 60)

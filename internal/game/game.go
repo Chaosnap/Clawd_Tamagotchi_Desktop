@@ -69,7 +69,6 @@ type Game struct {
 	shot      func(name string, c *px.Canvas) // takes a photograph of the window
 	Shots     []Postcard                      // photographs that the window should write to disk
 	tune      string
-	cursor    int
 	doll      *Doll      // for pictures of him in the interface
 	pc        *computer  // its little computer remembers the page
 	back      *px.Canvas // the world of the last tick, see Settings.Calm
@@ -196,6 +195,7 @@ func (g *Game) Tick(in *Input) {
 		}
 	}
 	l := g.stack
+	g.ui.point = false
 	for i := from; i < n && i < len(l); i++ {
 		on := i == n-1 && g.wipe == nil
 		if !on {
@@ -223,7 +223,6 @@ func (g *Game) Tick(in *Input) {
 	if g.ui.mouse && !g.Blind && g.wipe == nil {
 		g.drawMouse()
 	}
-	g.cursor = 0
 }
 
 // over is a screen that leaves the one below visible.
@@ -238,7 +237,7 @@ func pick2(on bool) string {
 
 func (g *Game) drawMouse() {
 	if g.In.MIn {
-		g.pointer(g.In.MX+14, g.In.MY+6, g.In.MHeld&1 != 0)
+		g.pointer(g.In.MX, g.In.MY, g.ui.point, g.In.MHeld&1 != 0)
 	}
 }
 

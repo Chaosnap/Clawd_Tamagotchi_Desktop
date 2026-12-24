@@ -547,8 +547,7 @@ func (k *kitchen) choose(g *Game, on bool) {
 	w, c, u := g.W, g.C, &g.ui
 	g.Window(12, 12, 312, 336, pick("What shall we cook?", "做点什么？"), 0)
 	u.begin("kitchen", on)
-	u.Tabs(24, 40, &k.tab, pick("Recipes", "菜谱"), pick("My own idea", "自由发挥"))
-	c.Rect(24, 60, 288, 2, cEdge)
+	u.Tabs(24, 40, 288, &k.tab, pick("Recipes", "菜谱"), pick("My own idea", "自由发挥"))
 	if k.tab == 0 {
 		k.recipes(g, w)
 	} else {

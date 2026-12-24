@@ -15,7 +15,8 @@ type title struct {
 	eye  int    // where the picture floats round
 	drop [5]int // ticks that a letter goes on hopping
 	tab  int
-	slot int // of the list of worlds, under the claw
+	slot int    // the chosen one in the list of worlds
+	band [2]int // the soft strip behind the chosen line: its y and its width, in sixteenths
 	form form
 }
 
@@ -113,13 +114,13 @@ func (t *title) Run(g *Game, on bool) {
 	w.g.paintWorld(w)
 
 	// darker at the left, where the menu is
-	for i := 0; i < 240; i += 8 {
-		c.Glaze(i, 0, 8, H, px.RGB(18, 12, 34), (240-i)*110/240)
+	for i := 0; i < 320; i += 8 {
+		c.Glaze(i, 0, 8, H, px.RGB(18, 12, 34), (320-i)*130/320)
 	}
-	quiet := t.mode != ""
-	t.logo(g, on && !quiet)
-	if quiet {
-		c.Glaze(0, 0, W, H, px.RGB(18, 12, 34), min(t.m*14, 110))
+	if t.mode != "" {
+		c.Glaze(0, 0, W, H, px.RGB(18, 12, 34), min(t.m*14, 120))
+	} else {
+		t.logo(g, on)
 	}
 	switch t.mode {
 	case "":
@@ -130,8 +131,11 @@ func (t *title) Run(g *Game, on bool) {
 		t.slots(g, on)
 	case "settings":
 		x, y := 48, 24
-		g.Window(x, y, W-96, H-60, pick("Settings", "设置"), 2)
+		g.Window(x, y, W-96, H-52, pick("Settings", "设置"), 2)
 		u.begin("title-settings", on)
+		if u.Key(KMenu, x+W-106-capWidth(g.keyName(KMenu)), y+3) {
+			t.turn(g, "")
+		}
 		g.settingsPage(&t.tab, nil, x+14, y+32, W-124, H-104)
 		u.end()
 		t.leave(g, on)
@@ -249,25 +253,56 @@ func (t *title) menu(g *Game, on bool) {
 	}
 	l = append(l, line{"settings", pick("Settings", "设置"), ""}, line{"quit", pick("Leave", "离开"), ""})
 	u.begin("title"+num(len(l)), on)
-	y := 146
+	const y, high = 142, 36
+	at, used := -1, ""
+	for i, q := range l {
+		hot, hit := u.Area(q.id, 40, y+i*high, 250, high-2)
+		u.own()
+		if hot {
+			at = i
+		}
+		if hit {
+			used = q.id
+		}
+	}
+	extra := func(i int) int {
+		if l[i].small == "" {
+			return 0
+		}
+		return px.Text12.Width(l[i].small) + 14
+	}
+	if at >= 0 { // a soft strip and a line glide to what is chosen
+		to := [2]int{(y + at*high) * 16, (px.Text12.Width(l[at].text)*2 + extra(at)) * 16}
+		if t.band[0] == 0 {
+			t.band = [2]int{to[0], 0}
+		}
+		for i := range to {
+			if d := to[i] - t.band[i]; abs(d) < 24 {
+				t.band[i] = to[i]
+			} else {
+				t.band[i] += d / 3
+			}
+		}
+		by, bw := t.band[0]/16, t.band[1]/16
+		for i := 0; i < bw+96; i += 4 {
+			c.Glaze(28+i, by, 4, high-2, px.RGB(18, 12, 34), min(i*5, (bw+96-i)*3, 150))
+		}
+		c.Rect(62, by+high-6, bw&^1, 2, px.Crab[3])
+	}
 	for i, q := range l {
 		in := clamp((t.t-70-i*5)*20, 0, 200)
-		x := 60 - (200-in)*(200-in)/200
-		hot, hit := u.Area(q.id, 56, y, 190, 30)
-		col := px.Wood[8]
-		if hot {
+		x, ly, col := 62-(200-in)*(200-in)/200, y+i*high, px.Wood[8]
+		if i == at {
 			col = px.Gold[5]
-			x += 6
-			c.Glaze(40, y, 210, 30, px.RGB(18, 12, 34), 90)
-			c.Rect(40, y, 4, 30, px.Crab[3])
 		}
-		px.Text12.Big(c, x+2, y+5, q.text, px.Ink[1])
-		px.Text12.Big(c, x, y+3, q.text, col)
+		px.Text12.Big(c, x+2, ly+4, q.text, px.Ink[1])
+		px.Text12.Big(c, x, ly+2, q.text, col)
 		if q.small != "" {
-			px.Text12.Outlined(c, x+px.Text12.Width(q.text)*2+12, y+10, q.small, px.Wood[7], px.Ink[1])
+			px.Text12.Outlined(c, x+px.Text12.Width(q.text)*2+14, ly+10, q.small, px.Wood[7], px.Ink[1])
 		}
-		y += 33
-		if !hit {
+	}
+	for _, q := range l {
+		if q.id != used {
 			continue
 		}
 		switch q.id {
@@ -326,11 +361,14 @@ func (t *title) language(g *Game, on bool) {
 
 func (t *title) slots(g *Game, on bool) {
 	u := &g.ui
-	x, y := 50, 52
-	g.Window(x, y, 540, 266, pick("Worlds", "存档"), 1)
+	x, y := 50, 46
+	g.Window(x, y, 540, 272, pick("Worlds", "存档"), 1)
 	u.begin("title-slots", on)
+	if u.Key(KMenu, x+530-capWidth(g.keyName(KMenu)), y+3) {
+		t.turn(g, "")
+	}
 	for i := 1; i <= Slots; i++ {
-		cx, cy := x+12+(i-1)%3*(cardW+6), y+32+(i-1)/3*(cardH+6)
+		cx, cy := x+12+(i-1)%3*(cardW+6), y+34+(i-1)/3*(cardH+8)
 		_, hit := g.slotCard("slot"+num(i), cx, cy, i, i == g.Set.Last)
 		if hit && g.heads(false)[i] != nil {
 			t.play(g, i)
@@ -342,7 +380,7 @@ func (t *title) slots(g *Game, on bool) {
 	if ok && u.on {
 		t.slot = at
 	}
-	by := y + 234
+	by := y + 238
 	if u.Button("shut", x+12, by, 100, 24, pick("Back", "返回")) {
 		t.turn(g, "")
 	}

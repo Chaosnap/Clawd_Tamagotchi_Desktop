@@ -319,21 +319,11 @@ func (p *play) instruments(g *Game, w *World, on bool) {
 
 // keyHint writes what a key does.
 func (g *Game) keyHint(x, y int, key, text string) {
-	kw, tw := px.Text10.Width(key)+10, px.Text12.Width(text)
+	kw, tw := capWidth(key), px.Text12.Width(text)
 	x -= (kw + tw + 8) / 2
-	c := g.C
-	c.Glaze(x-6, y-2, kw+tw+20, 20, px.RGB(24, 18, 40), 150)
-	c.Rect(x, y, kw, 16, cEdge)
-	c.Rect(x+1, y+1, kw-2, 12, px.Wood[8])
-	px.Text10.Text(c, x+5, y+2, key, cInk, -1)
-	px.Text12.Text(c, x+kw+8, y+1, text, px.Wood[8], -1)
-}
-
-func (g *Game) keyName(k Btn) string {
-	if g.In.Pad {
-		return map[Btn]string{KA: "A", KB: "B", KMenu: "≡", KBag: "Y", KTool: "X", KMap: "⧉"}[k]
-	}
-	return map[Btn]string{KA: "E", KB: "Esc", KMenu: "Esc", KBag: "Tab", KTool: "F", KMap: "M"}[k]
+	g.C.Glaze(x-6, y-2, kw+tw+20, 20, px.RGB(24, 18, 40), 150)
+	g.keyCap(x, y, key, false)
+	px.Text12.Text(g.C, x+kw+8, y+1, text, px.Wood[8], -1)
 }
 
 func barIcon(c *px.Canvas, i, x, y int) {
@@ -462,7 +452,7 @@ func (w *World) hotIcon(g *Game, id string, x, y int) {
 	switch {
 	case id == "":
 	case id == "hand":
-		g.pointer(x+20, y+14, false)
+		g.sprite("j_hand", x+14, y+14, px.Opt{})
 	case id == "seeds":
 		if l := w.seedNow(); l != nil {
 			g.icon("seed:"+l.Crop, x, y, px.Opt{})

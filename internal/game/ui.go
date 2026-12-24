@@ -6,29 +6,36 @@ import (
 	"github.com/Chaosnap/Clawd_Tamagotchi_Desktop/internal/px"
 )
 
-// UI draws windows and buttons and asks at the same time whether they were used. Arrows move a claw from button to button, the mouse
-// points at them; every screen works with keyboard, mouse and gamepad without further ado.
+// UI draws windows and buttons and asks at the same time whether they were used. Arrows move from one to the next, the mouse points at
+// them; every screen works with keyboard, mouse and gamepad without further ado. What is chosen is never covered: buttons and lines
+// change their colour, everything else gets four corners round it.
 type UI struct {
-	g     *Game
-	c     *px.Canvas
-	on    bool   // the screen on top takes the input
-	key   string // name of the screen
-	focus map[string]string
-	now   []widget
-	last  map[string][]widget
-	mouse bool
-	claw  [4]int // where the claw is, moving to where it belongs
-	tip   string
-	tipX  int
-	tipY  int
-	grab  string // the slider that the mouse holds
-	field string
-	still bool // a list has moved the claw already
+	g       *Game
+	c       *px.Canvas
+	on      bool   // the screen on top takes the input
+	key     string // name of the screen
+	focus   map[string]string
+	now     []widget
+	mouse   bool
+	over    int    // the widget under the mouse, -1: none
+	point   bool   // the mouse is over something that can be used
+	corner  [4]int // where the corners are, in sixteenths; they glide to where they belong
+	cornerO string // the screen for which that is true
+	snap    int    // ticks since something was used, backwards
+	tip     string
+	tipX    int
+	tipY    int
+	grab    string // the slider that the mouse holds
+	field   string
+	still   bool // a list has moved the choice already
 }
 
 type widget struct {
 	id         string
 	x, y, w, h int
+	own        bool // shows by itself that it is chosen
+	row        int  // part of a row that is entered at the place where it stands: 1 tabs, 2 keys of the computer
+	sel        bool // this is the place
 }
 
 // Colours of the windows.
@@ -41,15 +48,11 @@ func init() {
 }
 
 func (u *UI) begin(key string, on bool) {
-	u.on, u.key, u.now, u.tip, u.still = on, key, nil, "", false
+	u.on, u.key, u.now, u.tip, u.still, u.over = on, key, u.now[:0], "", false, -1
 }
 
 func (u *UI) end() {
 	in := u.g.In
-	if u.last == nil {
-		u.last = map[string][]widget{}
-	}
-	u.last[u.key] = u.now
 	if !u.on || len(u.now) == 0 {
 		return
 	}
@@ -59,9 +62,14 @@ func (u *UI) end() {
 			at = i
 		}
 	}
-	if at < 0 {
+	if at < 0 { // nothing is chosen yet: the first thing on the page itself
 		at = 0
-		u.focus[u.key] = u.now[0].id
+		for i := len(u.now) - 1; i >= 0; i-- {
+			if u.now[i].row == 0 {
+				at = i
+			}
+		}
+		u.focus[u.key] = u.now[at].id
 	}
 	dx, dy := 0, 0
 	switch {
@@ -94,34 +102,60 @@ func (u *UI) end() {
 			}
 		}
 		if best >= 0 {
-			u.focus[u.key] = u.now[best].id
+			if r := u.now[best].row; r != 0 && r != a.row {
+				for i, b := range u.now {
+					if b.row == r && b.sel {
+						best = i
+					}
+				}
+			}
+			at = best
+			u.focus[u.key] = u.now[at].id
 			u.g.Sound("tick")
 		}
 	}
-	for _, w := range u.now {
-		if w.id == u.focus[u.key] && !u.mouse && !strings.HasPrefix(w.id, "tab") {
-			u.hand(w)
-		}
+	if u.mouse {
+		at = u.over
+	}
+	if at >= 0 && !u.now[at].own {
+		u.corners(u.now[at])
+	} else {
+		u.cornerO = ""
 	}
 	if u.tip != "" {
 		u.drawTip()
 	}
 }
 
-// hand draws the claw that points at the focused widget.
-func (u *UI) hand(w widget) {
-	x, y := w.x-9, w.y+w.h/2
-	if u.claw[2] != 1 {
-		u.claw = [4]int{x, y, 1, 0}
+// corners frames the chosen widget. The corners glide from one to the next, breathe, and close when it is used.
+func (u *UI) corners(w widget) {
+	to := [4]int{w.x * 16, w.y * 16, (w.x + w.w) * 16, (w.y + w.h) * 16}
+	f := &u.corner
+	if u.cornerO != u.key { // they come from a little further away
+		u.cornerO = u.key
+		*f = [4]int{to[0] - 128, to[1] - 128, to[2] + 128, to[3] + 128}
 	}
-	u.claw[0] += (x-u.claw[0])/2 + sgn((x-u.claw[0])%2)
-	u.claw[1] += (y-u.claw[1])/2 + sgn((y-u.claw[1])%2)
-	u.g.pointer(u.claw[0]+px.Sin(u.g.T*4)*2>>14, u.claw[1], false)
+	for i := range f {
+		if d := to[i] - f[i]; abs(d) < 24 {
+			f[i] = to[i]
+		} else {
+			f[i] += d * 2 / 5
+		}
+	}
+	o := 3 + (px.Sin(u.g.T*3)+16384)>>14
+	if u.snap > 0 {
+		u.snap--
+		o = 1
+	}
+	x0, y0, x1, y1 := f[0]/16-o, f[1]/16-o, f[2]/16+o, f[3]/16+o
+	for _, r := range [8][4]int{{x0, y0, 8, 2}, {x0, y0, 2, 8}, {x1 - 8, y0, 8, 2}, {x1 - 2, y0, 2, 8}, {x0, y1 - 2, 8, 2}, {x0, y1 - 8, 2, 8}, {x1 - 8, y1 - 2, 8, 2}, {x1 - 2, y1 - 8, 2, 8}} {
+		u.c.Rect(r[0], r[1], r[2], r[3], px.Crab[3])
+	}
 }
 
 // Area is the root of all widgets: is it the chosen one, and was it used?
 func (u *UI) Area(id string, x, y, w, h int) (hot, hit bool) {
-	u.now = append(u.now, widget{id, x, y, w, h})
+	u.now = append(u.now, widget{id: id, x: x, y: y, w: w, h: h})
 	if !u.on {
 		return
 	}
@@ -132,22 +166,39 @@ func (u *UI) Area(id string, x, y, w, h int) (hot, hit bool) {
 	if u.mouse && in.in(x, y, w, h) && in.in(u.c.X0, u.c.Y0, u.c.X1-u.c.X0, u.c.Y1-u.c.Y0) {
 		if u.focus[u.key] != id && in.MMoved {
 			u.focus[u.key] = id
+			u.g.Snd.Play("tick", 40, 0)
 		}
 		if u.focus[u.key] == id || in.MHit != 0 {
 			u.focus[u.key] = id
-			return true, in.MHit&1 != 0
+			u.over, u.point, hit = len(u.now)-1, true, in.MHit&1 != 0
 		}
 	}
+	hot = u.over == len(u.now)-1
 	if u.focus[u.key] == id && !u.mouse {
-		return true, in.Press(KA) && u.field == ""
+		hot, hit = true, in.Press(KA) && u.field == ""
+	}
+	if hit {
+		u.snap = 8
 	}
 	return
 }
 
-// Focus puts the claw on a widget.
+// own: the widget that was just made shows by itself that it is chosen.
+func (u *UI) own() *widget {
+	w := &u.now[len(u.now)-1]
+	w.own = true
+	return w
+}
+
+// down tells whether the chosen widget is being pressed at the moment.
+func (u *UI) down() bool {
+	return u.on && (u.mouse && u.g.In.MHeld&1 != 0 || !u.mouse && u.g.In.Is(KA) && u.field == "")
+}
+
+// Focus chooses a widget.
 func (u *UI) Focus(id string) { u.focus[u.key] = id }
 
-// Focused gives the widget with the claw.
+// Focused gives the chosen widget.
 func (u *UI) Focused() string { return u.focus[u.key] }
 
 // ---- pictures of the interface: everything in steps of two pixels, like the world
@@ -172,16 +223,21 @@ func (g *Game) Panel(x, y, w, h int) {
 func (g *Game) Window(x, y, w, h int, title string, bar int) {
 	g.Panel(x, y, w, h)
 	x, y, w = x&^1, y&^1, w&^1
+	g.titleBar(x+2, y+2, w-4, title, bar)
+}
+
+// titleBar is a strip of 20 pixels and the line below it.
+func (g *Game) titleBar(x, y, w int, title string, bar int) {
 	a := [][]uint8{{px.Crab[3], px.Crab[4], px.Pink[3]}, {px.Sea[3], px.Sea[4], px.Mint[2]}, {px.Indigo[1], px.Indigo[2], px.Purple[4]}}[bar%3]
-	for i := 0; i < w-4; i += 2 {
+	for i := 0; i < w; i += 2 {
 		for j := 0; j < 18; j += 2 {
-			t := i * (len(a) - 1) * 16 / (w - 4)
+			t := i * (len(a) - 1) * 16 / w
 			k := (t + px.Bayer[j/2&3<<2|i/2&3]) / 16
-			g.C.Rect(x+2+i, y+2+j, 2, 2, a[min(k, len(a)-1)])
+			g.C.Rect(x+i, y+j, 2, 2, a[min(k, len(a)-1)])
 		}
 	}
-	g.C.Rect(x+2, y+20, w-4, 2, cEdge)
-	px.Text12.Text(g.C, x+10, y+4, title, px.Grey[7], -1)
+	g.C.Rect(x, y+18, w, 2, cEdge)
+	px.Text12.Text(g.C, x+10, y+2, title, px.Grey[7], -1)
 }
 
 func (g *Game) text(x, y int, s string) { px.Text12.Text(g.C, x, y, s, cInk, -1) }
@@ -250,48 +306,91 @@ func (g *Game) iconAt(id string, x, y, n int, o px.Opt) {
 	g.C.Draw(&q, x-p.W*n/2, y-p.H*n/2, o)
 }
 
-// pointer is the claw.
-func (g *Game) pointer(x, y int, shut bool) {
-	art := claw
-	if shut {
-		art = clawShut
+// pointer is the arrow of the mouse; it turns to gold over something that can be used.
+func (g *Game) pointer(x, y int, gold, down bool) {
+	fill := px.Wood[8]
+	if gold {
+		fill = px.Gold[4]
 	}
-	for j, r := range art {
+	if down {
+		x, y = x+1, y+1
+	}
+	for j, r := range arrow {
 		for i, ch := range r {
 			switch ch {
 			case 'k':
-				g.C.Rect(x-14+i*2, y-8+j*2, 2, 2, px.Wood[1])
-			case 'C':
-				g.C.Rect(x-14+i*2, y-8+j*2, 2, 2, px.Crab[3])
-			case 'H':
-				g.C.Rect(x-14+i*2, y-8+j*2, 2, 2, px.Crab[2])
+				g.C.Rect(x+i*2, y+j*2, 2, 2, px.Ink[1])
+			case 'w':
+				g.C.Rect(x+i*2, y+j*2, 2, 2, fill)
 			}
 		}
 	}
 }
 
-var claw = strings.Fields("....kkk. ...kCCCk kkkCCk.. CCCCCk.. HHHCCk.. kkkCCCkk ...kCCCk ....kkk.")
-var clawShut = strings.Fields("........ ....kkk. kkkkCCCk CCCCCkkk HHHCCCCk kkkkkkk. ........ ........")
+var arrow = strings.Fields("k...... kk..... kwk.... kwwk... kwwwk.. kwwwwk. kwwkkkk kwk.... kk.....")
 
-// ---- widgets
+// ---- keys
 
-// Button draws a button.
+// The names of the keys on the keyboard and on a gamepad.
+var keyNames = map[Btn]string{KA: "E", KB: "X", KMenu: "Esc", KBag: "Tab", KTool: "F", KMap: "M", KPrev: "Q", KNext: "R", KZ: "Z", KC: "C"}
+var padNames = map[Btn]string{KA: "A", KB: "B", KMenu: "Start", KBag: "Y", KTool: "X", KMap: "Back", KPrev: "LB", KNext: "RB", KZ: "LT", KC: "RT"}
+
+func (g *Game) keyName(k Btn) string {
+	if g.In.Pad {
+		return padNames[k]
+	}
+	return keyNames[k]
+}
+
+func capWidth(s string) int { return max(16, px.Text10.Width(s)+8) }
+
+// keyCap draws a key, 16 pixels high, and gives its width; down: it is being pressed.
+func (g *Game) keyCap(x, y int, s string, down bool) int {
+	c, w, h := g.C, capWidth(s), 16
+	if down {
+		y, h = y+2, 14
+	}
+	c.Rect(x+1, y, w-2, h, cEdge)
+	c.Rect(x, y+1, w, h-2, cEdge)
+	c.Rect(x+1, y+1, w-2, h-2, cPaper)
+	if !down {
+		c.Rect(x+1, y+h-3, w-2, 2, px.Wood[5])
+	}
+	px.Text10.Center(c, x, y+1, w+1, s, cInk)
+	return w
+}
+
+// Key draws a key that can be clicked as well. It tells whether one of the two happened.
+func (u *UI) Key(k Btn, x, y int) bool {
+	g := u.g
+	s := g.keyName(k)
+	over := u.on && g.In.in(x-2, y-2, capWidth(s)+4, 20)
+	u.point = u.point || over
+	g.keyCap(x, y, s, u.on && g.In.Is(k) || over && g.In.MHeld&1 != 0)
+	return u.on && u.field == "" && (g.In.Press(k) || over && g.In.MHit&1 != 0)
+}
+
+// ---- widgets// ---- widgets
+
+// Button draws a button. It goes down while it is pressed.
 func (u *UI) Button(id string, x, y, w, h int, label string) bool {
 	hot, hit := u.Area(id, x, y, w, h)
-	c := u.c
-	fill, edge, ink := px.Wood[7], px.Wood[3], cInk
+	u.own()
+	c, d := u.c, 0
+	fill, edge, low, ink := px.Wood[7], px.Wood[3], px.Wood[6], cInk
 	if hot {
-		fill, edge, ink = px.Crab[3], px.Crab[1], px.Grey[7]
+		fill, edge, low, ink = px.Crab[3], px.Crab[0], px.Crab[2], px.Grey[7]
+		if u.down() {
+			d = 2
+		}
 	}
-	c.Rect(x+2, y, w-4, h, edge)
-	c.Rect(x, y+2, w, h-4, edge)
-	c.Rect(x+2, y+2, w-4, h-4, fill)
-	if hot {
-		c.Rect(x+2, y+h-4, w-4, 2, px.Crab[2])
-	} else {
-		c.Rect(x+2, y+h-4, w-4, 2, px.Wood[6])
+	c.Rect(x+2, y+d, w-4, h-d, edge)
+	c.Rect(x, y+d+2, w, h-d-4, edge)
+	c.Rect(x+2, y+d+2, w-4, h-d-4, fill)
+	if d == 0 {
+		c.Rect(x+2, y+h-4, w-4, 2, low)
 	}
-	px.Text12.Center(c, x, y+(h-14)/2, w, label, ink)
+	px.Text12.Center(c, x, y+(h-15+d)/2, w, label, ink)
 	if hit {
 		u.g.Sound("ok")
 	}
@@ -301,12 +400,13 @@ func (u *UI) Button(id string, x, y, w, h int, label string) bool {
 // Row is a line of a list.
 func (u *UI) Row(id string, x, y, w, h int, label, right string, dim bool) (hot, hit bool) {
 	hot, hit = u.Area(id, x, y, w, h)
+	u.own()
 	ink := cInk
 	if dim {
 		ink = px.Wood[4]
 	}
 	if hot {
-		u.c.Rect(x, y, w, h, px.Crab[3])
+		u.g.block(x, y, w, h, px.Crab[3], 1)
 		ink = px.Grey[7]
 	}
 	px.Text12.Text(u.c, x+6, y+(h-14)/2, label, ink, -1)
@@ -319,6 +419,22 @@ func (u *UI) Row(id string, x, y, w, h int, label, right string, dim bool) (hot,
 	return
 }
 
+// Line is a line of a list that is painted by whoever asks for it; this is its background. on: it is the one that is being looked at.
+func (u *UI) Line(id string, x, y, w, h int, on bool) (hot, hit bool) {
+	hot, hit = u.Area(id, x, y, w, h)
+	u.own()
+	switch {
+	case hot:
+		u.g.block(x, y, w, h, px.Wood[6], 1)
+	case on:
+		u.g.block(x, y, w, h, px.Wood[7], 1)
+	}
+	if hot || on {
+		u.c.Rect(x, y+4, 2, h-8, px.Crab[3])
+	}
+	return
+}
+
 // Slot is a square with a thing in it.
 func (u *UI) Slot(id string, x, y int, thing string, n int, on bool) (hot, hit bool) {
 	hot, hit = u.Area(id, x, y, 32, 32)
@@ -326,10 +442,6 @@ func (u *UI) Slot(id string, x, y int, thing string, n int, on bool) (hot, hit b
 	edge, fill := px.Wood[5], px.Wood[7]
 	if on {
 		edge, fill = px.Crab[3], px.Gold[5]
-	}
-	if hot {
-		edge = px.Crab[2]
-		fill = px.Wood[6]
 	}
 	c.Rect(x+2, y, 28, 32, edge)
 	c.Rect(x, y+2, 32, 28, edge)
@@ -369,9 +481,10 @@ func (u *UI) Toggle(id string, x, y, w int, label string, v *bool) bool {
 // Slider changes a number from 0 to top.
 func (u *UI) Slider(id string, x, y, w int, label string, v *int, top int) bool {
 	hot, _ := u.Area(id, x, y, w, 20)
+	u.own()
 	ink := cInk
 	if hot {
-		u.c.Rect(x, y, w, 20, px.Crab[3])
+		u.g.block(x, y, w, 20, px.Crab[3], 1)
 		ink = px.Grey[7]
 	}
 	px.Text12.Text(u.c, x+6, y+3, label, ink, -1)
@@ -450,7 +563,7 @@ func (u *UI) Choice(id string, x, y, w int, label string, v *int, names []string
 func (u *UI) Arrow(id string, x, y, dir int) bool {
 	hit := u.Button(id, x, y, 28, 20, "")
 	k := cInk
-	if u.focus[u.key] == id && u.on {
+	if q := u.now[len(u.now)-1]; u.on && (u.mouse && u.over == len(u.now)-1 || !u.mouse && u.focus[u.key] == q.id) {
 		k = px.Grey[7]
 	}
 	for i := range 4 {
@@ -459,46 +572,68 @@ func (u *UI) Arrow(id string, x, y, dir int) bool {
 	return hit
 }
 
-// Tabs shows names in a row and changes v.
-func (u *UI) Tabs(x, y int, v *int, names ...string) bool {
-	old := *v
+// Tabs shows names in a row above a page that is wd pixels wide, and changes v. The row is 22 pixels high; the chosen tab is one with
+// the page. Z and C turn the tabs from everywhere, the arrows as soon as they are chosen.
+func (u *UI) Tabs(x, y, wd int, v *int, names ...string) bool {
+	c, in, old := u.c, u.g.In, *v
+	c.Rect(x, y+20, wd, 2, cEdge)
+	to := old
 	for i, n := range names {
-		w := px.Text12.Width(n) + 18
+		w := px.Text12.Width(n) + 20
 		hot, hit := u.Area("tab"+num(i), x, y, w, 20)
-		fill, ink := px.Wood[6], cDim
-		if i == *v {
-			fill, ink = cPaper, cInk
+		q := u.own()
+		q.row, q.sel = 1, i == old
+		fill, ink, d, low := px.Wood[6], cDim, 2, 20
+		switch {
+		case i == old && hot && !u.mouse:
+			fill, ink, d = px.Crab[3], px.Grey[7], 0
+		case i == old:
+			fill, ink, d, low = cPaper, cInk, 0, 22
+		case hot:
+			fill, ink, d = px.Wood[7], cInk, 0
 		}
-		if hot {
-			fill, ink = px.Crab[3], px.Grey[7]
+		c.Rect(x+2, y+d, w-4, low-d, cEdge)
+		c.Rect(x, y+d+2, w, low-d-2, cEdge)
+		c.Rect(x+2, y+d+2, w-4, low-d-2, fill)
+		if fill == cPaper {
+			c.Rect(x+2, y+2, w-4, 2, px.Crab[3])
 		}
-		u.c.Rect(x+2, y, w-4, 20, cEdge)
-		u.c.Rect(x, y+2, w, 18, cEdge)
-		u.c.Rect(x+2, y+2, w-4, 18, fill)
-		px.Text12.Center(u.c, x, y+4, w, n, ink)
-		if hit {
-			*v = i
+		px.Text12.Center(c, x, y+4+d/2, w, n, ink)
+		if hit || hot && !u.mouse {
+			to = i
 		}
-		x += w - 2
+		x += w + 2
 	}
+	d := 0
 	if u.on && u.field == "" {
-		if u.g.In.Press(KPrev) {
-			*v = (*v + len(names) - 1) % len(names)
+		d = b2i(in.Press(KC)) - b2i(in.Press(KZ))
+	}
+	if u.g.Set.Hints && len(names) > 1 {
+		if x += 6; u.Key(KZ, x, y+1) {
+			d = -1
 		}
-		if u.g.In.Press(KNext) {
-			*v = (*v + 1) % len(names)
+		if x += capWidth(u.g.keyName(KZ)) + 2; u.Key(KC, x, y+1) {
+			d = 1
 		}
 	}
-	if *v != old {
-		u.g.Sound("tab")
-		return true
+	if d != 0 {
+		to = mod(old+d, len(names))
+		if _, ok := after(u.focus[u.key], "tab"); ok {
+			u.focus[u.key] = "tab" + num(to)
+		}
 	}
-	return false
+	if to == old {
+		return false
+	}
+	*v = to
+	u.g.Sound("tab")
+	return true
 }
 
 // Field takes a line of text.
 func (u *UI) Field(id string, x, y, w int, v *string, most int) {
 	hot, hit := u.Area(id, x, y, w, 22)
+	u.own()
 	c, in := u.c, u.g.In
 	edge := px.Wood[4]
 	if u.field == id {
@@ -534,7 +669,7 @@ func (u *UI) Field(id string, x, y, w int, v *string, most int) {
 	}
 }
 
-// Tip shows a note beside the mouse or the claw at the end of the tick.
+// Tip shows a note at the end of the tick.
 func (u *UI) Tip(s string, x, y int) { u.tip, u.tipX, u.tipY = s, x, y }
 
 func (u *UI) drawTip() {

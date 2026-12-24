@@ -7,8 +7,8 @@ import (
 	"github.com/Chaosnap/Clawd_Tamagotchi_Desktop/internal/px"
 )
 
-// The little computer that he carries: everything that can be looked up, chosen or set. The pictures at the left are its programs,
-// the window beside them shows one of them.
+// The little computer that he carries: everything that can be looked up, chosen or set. Every page has a key below the screen; Q and R
+// go from one to the next, Z and C turn the tabs of a page.
 
 type app struct {
 	ID   string
@@ -32,7 +32,7 @@ type computer struct {
 	t      int // ticks since it was opened
 	since  int // ticks since the page was turned
 	off    int // ticks since it is being closed
-	tabbed bool
+	dir    int // from which side the page came in
 	tab    map[string]int
 	top    map[string]int    // rows that are scrolled away
 	sel    map[string]string // what was chosen on a page
@@ -51,7 +51,7 @@ func newComputer(g *Game, page string) Screen {
 	if page != "" {
 		p.page = page
 	}
-	p.t, p.since, p.off, p.month = 0, 0, 0, 0
+	p.t, p.since, p.off, p.month, p.dir = 0, 0, 0, 0, 0
 	return p
 }
 
@@ -59,9 +59,23 @@ func newComputer(g *Game, page string) Screen {
 func (p *computer) Over() {}
 
 const (
-	pcX, pcY = 72, 20 // the window on its screen
-	pcW, pcH = 544, 300
+	pcX, pcY   = 14, 8 // its screen
+	pcW, pcH   = 612, 296
+	keyY       = 309 // its keys
+	keyW, keyH = 40, 32
 )
+
+// keyX is the left edge of key number i; they stand in groups of three.
+func keyX(i int) int { return 39 + i*45 + i/3*9 }
+
+func appAt(id string) int {
+	for i := range apps {
+		if apps[i].ID == id {
+			return i
+		}
+	}
+	return 0
+}
 
 func (p *computer) open(g *Game, page string) {
 	if page == "map" {
@@ -70,6 +84,7 @@ func (p *computer) open(g *Game, page string) {
 		g.Sound("page")
 		return
 	}
+	p.dir = sgn(appAt(page) - appAt(p.page))
 	p.page, p.since = page, 0
 	g.ui.field = ""
 	g.Sound("tab")
@@ -100,67 +115,42 @@ func (p *computer) Run(g *Game, on bool) {
 		k = 9 - p.off
 	}
 	c.Glaze(0, 0, W, H, px.RGB(22, 14, 38), k*17)
-	p.frame(g, (9-k)*(9-k)*4)
-	if k < 9 {
-		return
+	dy := (9 - k) * (9 - k) * 4
+	p.frame(g, dy)
+	now := &apps[appAt(p.page)]
+	if now.Run == nil {
+		now = &apps[0]
 	}
-	if p.t < 15 { // the screen comes on: a bright line that opens
-		h := (p.t - 8) * 306 / 6 &^ 1
-		c.Rect(22, 169-h/2, 596, h, px.Wood[8])
-		return
-	}
-	h := &g.view.Hour
-	for j := 0; j < 306; j += 6 { // the sky of the hour
-		c.Box(22, 16+j, 596, 6, px.Mix(px.Mix(h.top, h.mid, j*256/306), px.RGB(70, 60, 90), 50))
-	}
-	now := &apps[0]
-	for i := range apps {
-		if apps[i].ID == p.page && apps[i].Run != nil {
-			now = &apps[i]
+	if k < 9 || p.t < 15 { // the screen comes on: a bright line that opens
+		if k == 9 {
+			h := (p.t - 8) * pcH / 6 &^ 1
+			c.Rect(pcX, pcY+pcH/2-h/2, pcW, h, cPaper)
 		}
+		u.begin("pc", false)
+		p.keys(g, w, dy, now)
+		return
 	}
-	p.tabbed = false
+	c.Rect(pcX, pcY, pcW, pcH, cPaper)
+	g.titleBar(pcX, pcY, pcW, now.Name.String(), now.Bar)
 	u.begin("pc:"+now.ID, on)
-	g.Window(pcX, pcY, pcW, pcH, now.Name.String(), now.Bar)
-	now.Run(p, g, w, pcX+12, pcY+30, pcW-24, pcH-40)
+	d := w.Clock.Today()
+	px.Text10.Right(c, pcX+pcW-22-capWidth(g.keyName(KMenu)), pcY+4, d.String()+" "+weekdays[d.Wd].String()+"  "+clockText(w.Clock.Min()), px.Grey[7])
+	if u.Key(KMenu, pcX+pcW-12-capWidth(g.keyName(KMenu)), pcY+1) {
+		p.shut(g)
+	}
+	open := c.Clip(pcX, pcY+20, pcW, pcH-20)
+	s := max(0, 7-p.since)
+	now.Run(p, g, w, pcX+12+p.dir*s*s*2, pcY+30, pcW-24, pcH-36)
+	open()
 	if g.Top() != Screen(p) && on { // the page led somewhere else
 		u.end()
 		return
 	}
-	if _, hit := u.Area("shut", pcX+pcW-24, pcY+2, 20, 18); hit {
-		p.shut(g)
-	}
-	g.cross(pcX+pcW-19, pcY+6, px.Grey[7])
-	for i := range apps {
-		a := &apps[i]
-		y := 19 + i*25
-		hot, hit := u.Area("app:"+a.ID, 26, y, 40, 24)
-		dy := 0
-		if a == now {
-			c.Rect(28, y, 48, 24, cEdge)
-			c.Rect(26, y+2, 2, 20, cEdge)
-			c.Rect(28, y+2, 46, 20, cPaper)
-		} else if hot {
-			c.Glaze(26, y, 42, 24, 0xFFFFFF, 70)
-			dy = -2 + g.T/14&1*2
-		}
-		g.sprite("j_"+a.ID, 48, y+12+dy, px.Opt{})
-		if n := p.badge(w, a.ID); n > 0 {
-			c.Rect(59, y+1, 9, 9, cEdge)
-			c.Rect(60, y+2, 7, 7, px.Red[3])
-		}
-		if hot && a != now {
-			u.Tip(a.Name.String(), 74, y+2)
-		}
-		if hit && a != now {
-			p.open(g, a.ID)
-		}
+	if i := p.keys(g, w, 0, now); i >= 0 && &apps[i] != now {
+		p.open(g, apps[i].ID)
 	}
 	u.end()
-	if !on || g.Top() != Screen(p) || p.off > 0 {
-		return
-	}
-	if u.field != "" {
+	if !on || g.Top() != Screen(p) || p.off > 0 || u.field != "" {
 		return
 	}
 	switch {
@@ -174,24 +164,74 @@ func (p *computer) Run(g *Game, on bool) {
 		}
 	case in.Press(KMap):
 		p.open(g, "map")
-	case !p.tabbed && (in.Press(KPrev) || in.Press(KNext)):
-		at := 0
-		for i := range apps {
-			if apps[i].ID == p.page {
-				at = i
-			}
-		}
-		d := 1
-		if in.Press(KPrev) {
-			d = -1
-		}
-		at = mod(at+d, len(apps))
-		if apps[at].Run == nil {
-			at = mod(at+d, len(apps))
-		}
-		p.open(g, apps[at].ID)
 	}
 }
+
+// keys draws the keys below the screen and gives the number of the one that was chosen, or -1.
+func (p *computer) keys(g *Game, w *World, dy int, now *app) int {
+	c, u, used := g.C, &g.ui, -1
+	for i := range apps {
+		a := &apps[i]
+		x, y := keyX(i), keyY+dy
+		hot, hit := false, false
+		if u.on {
+			hot, hit = u.Area("app:"+a.ID, x, y, keyW, keyH)
+			q := &u.now[len(u.now)-1]
+			q.row, q.sel = 2, a == now
+		}
+		if hit {
+			used = i
+		}
+		fill, low, ink, down := px.Ink[3], px.Ink[2], cDim, 0
+		switch {
+		case a == now:
+			fill, ink, down = px.Gold[5], cInk, 2
+		case hot && u.down():
+			fill, ink, down = px.Ink[4], cInk, 2
+		case hot:
+			fill, low, ink = px.Ink[4], px.Ink[3], cInk
+		}
+		g.block(x, y+down, keyW, keyH-down, cEdge, 1)
+		c.Rect(x+2, y+down+2, keyW-4, keyH-down-4, fill)
+		if down == 0 {
+			c.Rect(x+2, y+keyH-4, keyW-4, 2, low)
+		}
+		hop := 0
+		if hot && down == 0 {
+			hop = 2
+		}
+		g.sprite("j_"+a.ID, x+keyW/2, y+15+down-hop, px.Opt{})
+		px.Text10.Center(c, x-6, y+keyH+1, keyW+12, a.short(), ink)
+		if p.badge(w, a.ID) > 0 {
+			c.Rect(x+keyW-7, y+down-3, 10, 10, cEdge)
+			c.Rect(x+keyW-5, y+down-1, 6, 6, px.Red[4])
+		}
+	}
+	d := 0
+	if u.Key(KPrev, 16, keyY+8+dy) {
+		d = -1
+	}
+	if u.Key(KNext, W-16-capWidth(g.keyName(KNext)), keyY+8+dy) {
+		d = 1
+	}
+	if d != 0 {
+		used = mod(appAt(now.ID)+d, len(apps))
+		if apps[used].Run == nil { // the map is a sheet of its own
+			used = mod(used+d, len(apps))
+		}
+	}
+	return used
+}
+
+// short is the name that fits below a key.
+func (a *app) short() string {
+	if s, ok := shortNames[a.ID]; ok && english {
+		return s
+	}
+	return a.Name.String()
+}
+
+var shortNames = map[string]string{"book": "Finds", "wardrobe": "Clothes", "folk": "Friends", "calendar": "Dates", "arrange": "Rooms", "settings": "Setup"}
 
 // badge: a red dot at a program that has something new.
 func (p *computer) badge(w *World, id string) int {
@@ -208,34 +248,10 @@ func (p *computer) badge(w *World, id string) int {
 
 // frame draws the machine; dy: it is still so far down.
 func (p *computer) frame(g *Game, dy int) {
-	c := g.C
-	y := 6 + dy
-	c.Glaze(16, y+348, 608, 4, px.RGB(20, 16, 40), 90)
-	g.block(12, y, 616, 348, px.Wood[1], 4, 2, 1, 1)
-	g.block(14, y+2, 612, 344, px.Wood[8], 4, 2, 1, 1)
-	c.Rect(16, y+318, 608, 2, px.Wood[7])
-	g.block(14, y+338, 612, 8, px.Wood[7], 1, 1)
-	g.block(20, y+8, 600, 310, px.Wood[3], 1)
-	c.Rect(22, y+10, 596, 306, px.Ink[1])
-	// what is below the screen
-	px.Text10.Text(c, 28, y+325, "CLAWD-88", px.Wood[5], -1)
-	for i := range 6 {
-		c.Rect(96+i*6, y+326, 2, 10, px.Wood[6])
-	}
-	c.Rect(500, y+330, 74, 2, px.Wood[4])
-	c.Rect(500, y+326, 74, 4, px.Wood[2])
-	c.Rect(578, y+328, 8, 4, px.Wood[5])
-	led := px.Mint[2]
-	if g.T/40&1 == 1 {
-		led = px.Mint[3]
-	}
-	c.Rect(600, y+327, 8, 6, px.Wood[4])
-	c.Rect(602, y+328, 4, 4, led)
-	s := pick("Q / R  turn pages     Esc  close", "Q / R  翻页     Esc  合上")
-	if g.In.Pad {
-		s = pick("LB / RB  turn pages     B  close", "LB / RB  翻页     B  合上")
-	}
-	px.Text10.Center(c, 140, y+325, 360, s, px.Wood[4])
+	g.block(2, dy, 636, 358, cEdge, 4, 2, 1, 1)
+	g.block(4, 2+dy, 632, 354, cPaper, 4, 2, 1, 1)
+	g.block(pcX-2, pcY-2+dy, pcW+4, pcH+4, cEdge, 1)
+	g.C.Rect(pcX, pcY+dy, pcW, pcH, px.Ink[1])
 }
 
 // ---- small things that all pages use
@@ -389,7 +405,7 @@ func (p *computer) tiles(g *Game, key string, x, y, cols, rows, cw, ch, n int, d
 	return
 }
 
-// chosen moves a choice: the claw takes it along, the mouse has to click.
+// chosen moves a choice: the arrows take it along, the mouse has to click.
 func (p *computer) chosen(g *Game, key string, n, at, used int, id func(i int) string) int {
 	if used >= 0 {
 		p.sel[key] = id(used)

@@ -1,6 +1,8 @@
 package game
 
 import (
+	"strings"
+
 	"github.com/Chaosnap/Clawd_Tamagotchi_Desktop/internal/px"
 )
 
@@ -13,10 +15,10 @@ var autoMinutes = []int{0, 1, 2, 5, 10, 30}
 func (p *computer) settings(g *Game, w *World, x, y, wd, ht int) {
 	t := p.tab["set"]
 	g.settingsPage(&t, w, x, y, wd, ht)
-	p.tab["set"], p.tabbed = t, true
+	p.tab["set"] = t
 }
 
-// settingsPage changes the settings; everything takes effect at once. Left and right change what the claw points at.
+// settingsPage changes the settings; everything takes effect at once. Left and right change what is chosen.
 func (g *Game) settingsPage(tab *int, w *World, x, y, wd, ht int) {
 	c, u, s := g.C, &g.ui, &g.Set
 	names := make([]string, len(setTabs))
@@ -24,10 +26,9 @@ func (g *Game) settingsPage(tab *int, w *World, x, y, wd, ht int) {
 		names[i] = t.String()
 	}
 	*tab = clamp(*tab, 0, len(names)-1)
-	u.Tabs(x, y, tab, names...)
-	c.Rect(x, y+20, wd, 2, cEdge)
+	u.Tabs(x, y, wd, tab, names...)
 	old := *s
-	const cw = 304
+	const cw = 344
 	n := 0
 	row := func() int { n++; return y + 9 + n*23 }
 	help := ""
@@ -79,7 +80,7 @@ func (g *Game) settingsPage(tab *int, w *World, x, y, wd, ht int) {
 				if w.song == q.ID {
 					right = "♪"
 				}
-				if _, hit := u.Row("song"+q.ID, x+k%2*152, top+k/2*20, 150, 20, fitted(px.Text12, q.Name.String(), 120), right, false); hit {
+				if _, hit := u.Row("song"+q.ID, x+k%2*172, top+k/2*20, 170, 20, fitted(px.Text12, q.Name.String(), 120), right, false); hit {
 					if w.song == q.ID {
 						w.song, w.songT = "", 0
 					} else {
@@ -115,20 +116,20 @@ func (g *Game) settingsPage(tab *int, w *World, x, y, wd, ht int) {
 		}
 	case 3:
 		k := []struct{ key, do string }{
-			{pick("WASD  arrows", "WASD  方向键"), pick("walk", "走路")}, {"Shift", pick("run", "跑")}, {pick("E  Space  Enter", "E  空格  回车"), pick("use, talk, confirm", "使用、说话、确定")}, {pick("Esc  X", "Esc  X"), pick("back, this computer", "返回、打开小电脑")}, {"F", pick("use what he holds", "用手里的东西")}, {"1 – 8   " + pick("wheel", "滚轮"), pick("choose from the belt", "换腰带上的东西")},
-			{"Tab  I", pick("bag", "背包")}, {"M", pick("map", "地图")}, {"Q  R", pick("turn pages, choose", "翻页、左右调")}, {"N", pick("mute", "静音")}, {"F11", pick("full screen", "全屏")}, {"F12", pick("screenshot", "截图")},
+			{pick("W  A  S  D", "W  A  S  D"), pick("walk (arrows, too)", "走路，方向键也行")}, {"Shift", pick("run", "跑")}, {pick("E  Space  Enter", "E  空格  回车"), pick("use, talk, confirm", "使用、说话、确定")}, {pick("Esc  X", "Esc  X"), pick("back, this computer", "返回、打开小电脑")}, {"F", pick("use what he holds", "用手里的东西")}, {"1 – 8  " + pick("wheel", "滚轮"), pick("choose from the belt", "换腰带上的东西")},
+			{"Tab  I", pick("bag", "背包")}, {"M", pick("map", "地图")}, {"Q  R", pick("page before, after", "换一页")}, {"Z  C", pick("tab before, after", "换标签")}, {"N", pick("mute", "静音")}, {"F11", pick("full screen", "全屏")}, {"F12", pick("screenshot", "截图")},
 		}
 		for i, q := range k {
-			kx, ky := x+i/6*(wd/2+8), y+34+i%6*24
-			kw := px.Text10.Width(q.key) + 12
-			g.box(kx, ky, kw, 18, px.Wood[7])
-			px.Text10.Text(c, kx+6, ky+3, q.key, cInk, -1)
-			g.text(kx+114, ky+2, q.do)
+			kx, ky := x+i/7*(wd/2+8), y+30+i%7*24
+			for _, k := range strings.Split(q.key, "  ") {
+				kx += g.keyCap(kx, ky, k, false) + 3
+			}
+			g.text(x+i/7*(wd/2+8)+118, ky+1, q.do)
 		}
-		g.line(x, y+190, wd)
-		g.para(x, y+198, wd, pick("The mouse works everywhere: click on the ground to walk, on things to use them. Gamepads work, too.", "鼠标哪里都能用：点地面走过去，点东西就使用。也支持手柄。"), cDim)
+		g.line(x, y+206, wd)
+		g.para(x, y+214, wd, pick("The mouse works everywhere: click on the ground to walk, on things to use them. Gamepads work, too.", "鼠标哪里都能用：点地面走过去，点东西就使用。也支持手柄。"), cDim)
 	}
-	if *tab != 3 { // what the setting under the claw means
+	if *tab != 3 { // what the chosen setting means
 		hx, hw := x+cw+22, wd-cw-22
 		g.block(hx, y+32, hw, 160, px.Wood[7], 1)
 		o := Outfit{}
@@ -218,11 +219,8 @@ func (g *Game) slotCard(id string, x, y, slot int, now bool) (hot, hit bool) {
 	h := g.heads(false)[slot]
 	hot, hit = u.Area(id, x, y, cardW, cardH)
 	edge := px.Wood[4]
-	switch {
-	case hot:
+	if now {
 		edge = px.Crab[3]
-	case now:
-		edge = px.Gold[3]
 	}
 	g.block(x, y, cardW, cardH, edge, 1)
 	if h == nil {
@@ -267,7 +265,7 @@ func (p *computer) saves(g *Game, w *World, x, y, wd, ht int) {
 	}
 	g.dim(x, y, pick("Saved by itself every minute. Choose another place to put a copy there.", "每分钟自动存一次。选别的位置可以存一份副本。"))
 	for i := 1; i <= Slots; i++ {
-		_, hit := g.slotCard("slot"+num(i), x+(i-1)%3*(cardW+7), y+22+(i-1)/3*(cardH+6), i, i == w.slot)
+		_, hit := g.slotCard("slot"+num(i), x+(i-1)%3*(wd-cardW)/2, y+24+(i-1)/3*(cardH+10), i, i == w.slot)
 		if !hit {
 			continue
 		}

@@ -67,7 +67,7 @@ func TestAway(t *testing.T) {
 			t.Errorf("%s died within four days", p.Crop)
 		}
 	}
-	if len(w.Animals) != 2 || w.Animals[0].Love < 200 || eggs(w) < 3 {
+	if len(w.Animals) != 2 || w.Animals[0].Love < 200 || eggs(w) != 2 { // the hen is grown after three days
 		t.Errorf("animals: %d, love %d, eggs %d", len(w.Animals), w.Animals[0].Love, eggs(w))
 	}
 	if _, ok := g.Top().(*awayCard); !ok {

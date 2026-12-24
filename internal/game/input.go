@@ -17,10 +17,11 @@ const (
 	KBag
 	KMap
 	KRun
-	KPrev
+	KPrev // the page before, the page after
 	KNext
+	KZ // the tab before, the tab after
+	KC
 	KTool // use what he holds
-	KTab
 	K1
 	K2
 	K3

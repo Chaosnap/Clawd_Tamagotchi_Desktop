@@ -157,12 +157,13 @@ func (p *computer) today(g *Game, w *World, x, y, wd, ht int) {
 	px.Text10.Text(c, x, y+226, T("Day "+num(days)+" together, "+num(h)+" h played", "在一起的第 "+num(days)+" 天，玩了 "+num(h)+" 小时").String(), cDim, -1)
 
 	// what there is to do
-	mx := x + 184
+	mx := x + 188
 	d := w.Clock.Today()
 	g.text(mx, y, d.String()+"  "+weekdays[d.Wd].String())
-	weatherIcon(c, mx+94, y, w.weather(), w.Clock.Min(), g.T)
-	px.Text12.Text(c, mx+116, y, w.airTo.Name().String()+" "+num(w.airTo.Temp)+"°", cDim, -1)
-	g.line(mx, y+18, 196)
+	air := w.airTo.Name().String() + " " + num(w.airTo.Temp) + "°"
+	px.Text12.Right(c, mx+206, y, air, cDim)
+	weatherIcon(c, mx+206-px.Text12.Width(air)-22, y, w.weather(), w.Clock.Min(), g.T)
+	g.line(mx, y+18, 208)
 	l := w.todos()
 	if len(l) == 0 {
 		g.para(mx, y+28, 190, pick("Nothing urgent today. That is also a plan.", "今天没什么急事。这也算一种安排。"), cDim)
@@ -174,34 +175,35 @@ func (p *computer) today(g *Game, w *World, x, y, wd, ht int) {
 		ty := y + 24 + i*25
 		hot, hit := false, false
 		if t.page != "" {
-			hot, hit = u.Area("todo"+num(i), mx, ty, 196, 24)
+			hot, hit = u.Line("todo"+num(i), mx, ty, 208, 24, false)
+			for k := range 3 { // it leads somewhere
+				c.Rect(mx+198+k*2, ty+7+k*2, 2, 10-k*4, px.Crab[3-b2i(hot)])
+			}
 		}
-		if hot {
-			g.block(mx, ty, 196, 24, px.Wood[7], 1)
-		}
-		g.iconAt(t.icon, mx+13, ty+12, 1, px.Opt{})
-		g.text(mx+28, ty+5, fitted(px.Text12, t.text, 166))
+		g.fit(t.icon, mx+6, ty+3, 18, 18, 1, px.Opt{})
+		g.text(mx+30, ty+5, fitted(px.Text12, t.text, 162))
 		if hit {
 			p.open(g, t.page)
 		}
 	}
 
 	// the coming days and what he has learned
-	rx := x + 396
+	rx := x + 420
 	g.dim(rx, y, pick("Forecast", "天气预报"))
-	g.line(rx, y+18, 124)
+	g.line(rx, y+18, 168)
 	day := w.Clock.Day()
-	for i := 1; i <= 4; i++ {
-		q := planOf(w.Seed, day+i, w.seasonOf(day+i))
-		ry := y + 24 + (i-1)*20
-		px.Text12.Text(c, rx, ry, weekdays[w.Clock.dateOf(day+i).Wd].String(), cInk, -1)
-		weatherIcon(c, rx+42, ry, q.W, 720, g.T)
-		px.Text12.Text(c, rx+66, ry, q.W.String(), cDim, -1)
+	for i := range 4 {
+		q := planOf(w.Seed, day+i+1, w.seasonOf(day+i+1))
+		fx := rx + i*42
+		g.block(fx, y+26, 40, 60, px.Wood[7], 1)
+		px.Text10.Center(c, fx, y+30, 41, weekdays[w.Clock.dateOf(day+i+1).Wd].String(), cDim)
+		weatherIcon(c, fx+12, y+47, q.W, 720, g.T)
+		px.Text10.Center(c, fx, y+69, 41, q.W.String(), cInk)
 	}
-	g.dim(rx, y+112, pick("Skills", "本事"))
-	g.line(rx, y+130, 124)
+	g.dim(rx, y+102, pick("Skills", "本事"))
+	g.line(rx, y+120, 168)
 	for i, n := range skillNames {
-		ry := y + 136 + i*20
+		ry := y + 128 + i*22
 		g.text(rx, ry, n.String())
 		r := w.rank(i)
 		for k := range 10 {
@@ -209,7 +211,7 @@ func (p *computer) today(g *Game, w *World, x, y, wd, ht int) {
 			if k < r {
 				col = px.Mint[1]
 			}
-			c.Rect(rx+58+k*6+k/5*2, ry+3, 4, 8, col)
+			c.Rect(rx+62+k*10+k/5*4, ry+2, 8, 10, col)
 		}
 	}
 }
@@ -271,9 +273,8 @@ func (p *computer) bag(g *Game, w *World, x, y, wd, ht int) {
 		names[i] = t.Name.String()
 	}
 	t := p.tab["bag"]
-	u.Tabs(x, y, &t, names...)
-	p.tab["bag"], p.tabbed = t, true
-	c.Rect(x, y+20, wd, 2, cEdge)
+	u.Tabs(x, y, wd, &t, names...)
+	p.tab["bag"] = t
 	px.Text12.Right(c, x+wd, y+3, num(w.Coins), px.Gold[1])
 	g.iconAt("coin", x+wd-10-px.Text12.Width(num(w.Coins)), y+10, 1, px.Opt{})
 	var l []Stack
@@ -288,11 +289,11 @@ func (p *computer) bag(g *Game, w *World, x, y, wd, ht int) {
 	gy := y + 28
 	for i := range 45 {
 		if i >= len(l)-p.top["bag"]*9 { // empty places
-			g.block(x+i%9*34, gy+i/9*34, 32, 32, px.Wood[7], 1)
-			g.block(x+i%9*34+2, gy+i/9*34+2, 28, 28, cPaper, 1)
+			g.block(x+i%9*36, gy+i/9*36, 32, 32, px.Wood[7], 1)
+			g.block(x+i%9*36+2, gy+i/9*36+2, 28, 28, cPaper, 1)
 		}
 	}
-	at, used := p.tiles(g, "bag", x, gy, 9, 5, 34, 34, len(l), func(i, sx, sy int) (hot, hit bool) {
+	at, used := p.tiles(g, "bag", x, gy, 9, 5, 36, 36, len(l), func(i, sx, sy int) (hot, hit bool) {
 		s := l[i]
 		if isTool(s.ID) {
 			hot, hit = u.Slot("bag:"+num(i), sx, sy, "", 0, p.sel["bag"] == id(i))
@@ -307,7 +308,7 @@ func (p *computer) bag(g *Game, w *World, x, y, wd, ht int) {
 	})
 	k := p.chosen(g, "bag", len(l), at, used, id)
 	if at >= 0 && u.mouse {
-		u.Tip(w.nameOfHeld(l[at].ID), g.In.MX+14, g.In.MY+18)
+		u.Tip(w.nameOfHeld(l[at].ID), g.In.MX+16, g.In.MY+20)
 	}
 	if u.on && at >= 0 { // a number puts it on the belt
 		for i := range 8 {
@@ -322,14 +323,15 @@ func (p *computer) bag(g *Game, w *World, x, y, wd, ht int) {
 	}
 
 	// the belt
-	by := y + 212
-	g.dim(x, by-4, pick("Belt", "腰带"))
+	by := y + 214
+	g.dim(x, by+9, pick("Belt", "腰带"))
 	for i := range 8 {
-		hot, hit := u.Slot("belt"+num(i), x+40+i*34, by-10, "", 0, i == w.HotAt)
-		w.hotIcon(g, w.Hot[i], x+42+i*34, by-8)
-		px.Text10.Outlined(c, x+43+i*34, by-9, num(i+1), px.Grey[6], cEdge)
+		bx := x + 36 + i*36
+		hot, hit := u.Slot("belt"+num(i), bx, by, "", 0, i == w.HotAt)
+		w.hotIcon(g, w.Hot[i], bx+2, by+2)
+		px.Text10.Outlined(c, bx+3, by+1, num(i+1), px.Grey[6], cEdge)
 		if hot && w.Hot[i] != "" {
-			u.Tip(w.nameOfHeld(w.Hot[i])+pick(": again to take it off", "：再按一次取下"), x+40+i*34, by+26)
+			u.Tip(w.nameOfHeld(w.Hot[i])+pick(": again to take it off", "：再按一次取下"), bx, by+36)
 		}
 		if hit {
 			if k >= 0 && w.Hot[i] != l[k].ID {
@@ -340,10 +342,10 @@ func (p *computer) bag(g *Game, w *World, x, y, wd, ht int) {
 			g.Sound("pick")
 		}
 	}
-	px.Text10.Text(c, x, y+ht-22, pick("Choose something, then a place on the belt. Or press 1–8.", "先选东西，再点腰带上的格子；也可以直接按 1–8。"), px.Wood[5], -1)
+	px.Text10.Text(c, x, y+ht-10, pick("Choose something, then a place on the belt. Or press 1–8.", "先选东西，再点腰带上的格子；也可以直接按 1–8。"), px.Wood[5], -1)
 
 	// what it is
-	dx, dw := x+324, wd-324
+	dx, dw := x+344, wd-344
 	if k < 0 {
 		g.para(dx, y+40, dw, pick("Nothing here yet. The world is full of things that lie about.", "这里还是空的。外面到处都是可以捡的东西。"), cDim)
 		return
@@ -357,7 +359,7 @@ func (p *computer) bag(g *Game, w *World, x, y, wd, ht int) {
 		return
 	}
 	g.card(w, dx, y+28, dw, s.ID, s.Q, s.N)
-	if do := usable(s.ID); do != "" && u.Button("do", dx, y+ht-54, dw, 24, do) {
+	if do := usable(s.ID); do != "" && u.Button("do", dx, y+ht-38, dw, 26, do) {
 		g.Pop()
 		w.useItem(s.ID)
 	}
@@ -429,9 +431,8 @@ func (g *Game) card(w *World, x, y, wd int, id string, q, n int) int {
 func (p *computer) seeds(g *Game, w *World, x, y, wd, ht int) {
 	c, u := g.C, &g.ui
 	t := p.tab["seeds"]
-	u.Tabs(x, y, &t, pick("All", "全部"), pick("This season", "当季能种"), pick("Kept", "收藏"))
-	p.tab["seeds"], p.tabbed = t, true
-	c.Rect(x, y+20, wd, 2, cEdge)
+	u.Tabs(x, y, wd, &t, pick("All", "全部"), pick("This season", "当季能种"), pick("Kept", "收藏"))
+	p.tab["seeds"] = t
 	var l []int
 	now := rune('0' + int(w.season()))
 	for i, s := range w.Seeds {
@@ -449,28 +450,22 @@ func (p *computer) seeds(g *Game, w *World, x, y, wd, ht int) {
 	px.Text10.Text(c, x+144, y+27, pick("speed   size    taste", "长势    个头    味道"), cDim, -1)
 	at, used := p.tiles(g, "seeds", x, y+40, 1, 9, 300, 24, len(l), func(i, sx, sy int) (hot, hit bool) {
 		s := w.Seeds[l[i]]
-		hot, hit = u.Area("seeds:"+num(i), sx, sy, 300, 23)
-		switch {
-		case hot:
-			g.block(sx, sy, 300, 23, px.Wood[6], 1)
-		case p.sel["seeds"] == id(i):
-			g.block(sx, sy, 300, 23, px.Wood[7], 1)
-		}
-		g.iconAt(s.Crop, sx+13, sy+11, 1, px.Opt{})
+		hot, hit = u.Line("seeds:"+num(i), sx, sy, 300, 23, p.sel["seeds"] == id(i))
+		g.iconAt(s.Crop, sx+15, sy+11, 1, px.Opt{})
 		col := cInk
 		if !strings.ContainsRune(Crops[s.Crop].Seasons, now) {
 			col = px.Wood[4]
 		}
-		px.Text12.Text(c, sx+28, sy+4, fitted(px.Text12, nameOf(s.Crop), 100), col, -1)
+		px.Text12.Text(c, sx+30, sy+4, fitted(px.Text12, nameOf(s.Crop), 98), col, -1)
 		for k, v := range s.Gene {
 			g.pips(sx+144+k*42, sy+8, v, cols[k])
 		}
 		px.Text12.Right(c, sx+294, sy+4, "×"+num(s.N), col)
-		if s.Kept {
+		if s.Kept && l[i] != w.SeedAt {
 			g.sprite("j_lock", sx+134, sy+11, px.Opt{})
 		}
-		if l[i] == w.SeedAt {
-			c.Rect(sx-4, sy+4, 2, 15, px.Crab[3])
+		if l[i] == w.SeedAt { // this one is in his hand
+			g.sprite("j_check", sx+134, sy+11, px.Opt{})
 		}
 		return
 	})
@@ -490,7 +485,7 @@ func (p *computer) seeds(g *Game, w *World, x, y, wd, ht int) {
 	sp := px.Get("p_" + s.Crop)
 	for i, f := range sp.F {
 		if i < 5 {
-			g.pic(f, dx+22+i*39, y+76, 2, px.Opt{})
+			g.pic(f, dx+30+i*52, y+76, 2, px.Opt{})
 		}
 	}
 	g.text(dx, y+92, nameOf(s.Crop))
@@ -509,7 +504,7 @@ func (p *computer) seeds(g *Game, w *World, x, y, wd, ht int) {
 		g.pips(dx+44, yy+7+i*16, s.Gene[i], cols[i])
 	}
 	g.para(dx+90, yy+4, dw-90, pick("Ripe plants pass on two of their traits.", "成熟的作物会把特点传给种子。"), px.Wood[4])
-	if u.Button("sow", dx, y+ht-54, 100, 24, pick("Sow these", "就种这个")) {
+	if u.Button("sow", dx, y+ht-38, dw/2-4, 26, pick("Sow these", "就种这个")) {
 		w.SeedAt = l[k]
 		has := false
 		for i := range w.Hot {
@@ -526,7 +521,7 @@ func (p *computer) seeds(g *Game, w *World, x, y, wd, ht int) {
 	if s.Kept {
 		kept = pick("Kept", "已收藏")
 	}
-	if u.Button("keep", dx+106, y+ht-54, dw-106, 24, kept) {
+	if u.Button("keep", dx+dw/2+4, y+ht-38, dw/2-4, 26, kept) {
 		s.Kept = !s.Kept
 	}
 }
@@ -582,11 +577,10 @@ func (p *computer) book(g *Game, w *World, x, y, wd, ht int) {
 		names[i] = t.String()
 	}
 	t := p.tab["book"]
-	if u.Tabs(x, y, &t, names...) {
+	if u.Tabs(x, y, wd, &t, names...) {
 		p.top["book"], p.sel["book"] = 0, ""
 	}
-	p.tab["book"], p.tabbed = t, true
-	c.Rect(x, y+20, wd, 2, cEdge)
+	p.tab["book"] = t
 	if t == 6 {
 		p.medals(g, w, x, y+28, wd, ht-28)
 		return
@@ -598,7 +592,7 @@ func (p *computer) book(g *Game, w *World, x, y, wd, ht int) {
 	}
 	px.Text12.Right(c, x+wd, y+3, num(n)+" / "+num(len(l)), cDim)
 	id := func(i int) string { return l[i].id }
-	at, used := p.tiles(g, "book", x, y+28, 9, 6, 34, 34, len(l), func(i, sx, sy int) (hot, hit bool) {
+	at, used := p.tiles(g, "book", x, y+28, 9, 6, 36, 36, len(l), func(i, sx, sy int) (hot, hit bool) {
 		e := l[i]
 		hot, hit = u.Slot("book:"+num(i), sx, sy, "", 0, p.sel["book"] == e.id)
 		o := px.Opt{}
@@ -618,7 +612,7 @@ func (p *computer) book(g *Game, w *World, x, y, wd, ht int) {
 	if k < 0 {
 		return
 	}
-	p.entry(g, w, x+324, y+28, wd-324, ht-28, t, l[k])
+	p.entry(g, w, x+344, y+28, wd-344, ht-28, t, l[k])
 }
 
 var whereNames = map[byte]Tx{'r': T("river", "河里"), 'l': T("lake", "湖里"), 'p': T("ponds", "池塘"), 's': T("sea", "海里"), 'h': T("hot spring", "温泉"), 'd': T("the wafer", "晶圆里")}
@@ -768,28 +762,25 @@ func (p *computer) medals(g *Game, w *World, x, y, wd, ht int) {
 		n += b2i(m.Now(w) >= m.Most)
 	}
 	px.Text12.Right(c, x+wd, y-25, num(n)+" / "+num(len(medals)), cDim)
-	p.tiles(g, "medal", x, y, 2, 6, 258, 38, len(medals), func(i, sx, sy int) (hot, hit bool) {
+	mw := wd/2 - 8
+	p.tiles(g, "medal", x, y, 2, 6, mw+4, 38, len(medals), func(i, sx, sy int) (hot, hit bool) {
 		m := &medals[i]
-		hot, hit = u.Area("medal:"+num(i), sx, sy, 254, 36)
+		hot, hit = u.Area("medal:"+num(i), sx, sy, mw, 34)
 		v := m.Now(w)
 		done := v >= m.Most
-		fill := px.Wood[7]
-		if hot {
-			fill = px.Wood[6]
-		}
-		g.block(sx, sy, 254, 36, fill, 1)
+		g.block(sx, sy, mw, 34, px.Wood[7], 1)
 		o := px.Opt{}
 		if !done {
 			o.Tint, o.TintA = px.Pal[px.Wood[5]], 255
 		}
-		g.iconAt(m.Icon, sx+20, sy+18, 2, o)
-		g.text(sx+40, sy+4, m.Name.String())
+		g.fit(m.Icon, sx+6, sy+3, 28, 28, 2, o)
+		g.text(sx+42, sy+3, m.Name.String())
 		if done {
-			g.sprite("j_star", sx+242, sy+10, px.Opt{})
+			g.sprite("j_star", sx+mw-12, sy+10, px.Opt{})
 		} else {
-			px.Text10.Right(c, sx+248, sy+5, num(v)+"/"+num(m.Most), cDim)
+			px.Text10.Right(c, sx+mw-6, sy+5, num(v)+"/"+num(m.Most), cDim)
 		}
-		px.Text10.Text(c, sx+40, sy+20, fitted(px.Text10, m.Note.String(), 208), cDim, -1)
+		px.Text10.Text(c, sx+42, sy+19, fitted(px.Text10, m.Note.String(), mw-50), cDim, -1)
 		return
 	})
 }
@@ -894,11 +885,10 @@ func (p *computer) wardrobe(g *Game, w *World, x, y, wd, ht int) {
 		names[i] = t.String()
 	}
 	t := p.tab["wear"]
-	if u.Tabs(x, y, &t, names...) {
+	if u.Tabs(x, y, wd, &t, names...) {
 		p.top["wear"] = 0
 	}
-	p.tab["wear"], p.tabbed = t, true
-	c.Rect(x, y+20, wd, 2, cEdge)
+	p.tab["wear"] = t
 
 	// the mirror
 	g.block(x, y+30, 150, 172, px.Wood[3], 2, 1)
@@ -912,10 +902,10 @@ func (p *computer) wardrobe(g *Game, w *World, x, y, wd, ht int) {
 	}
 	clip := [4]string{"", "walk", "backidle", "dance"}[p.turn%4]
 	g.figure(&w.Wear, x+75, y+188, 5, [4]int{x + 4, y + 34, 142, 164}, clip)
-	if u.Button("turn", x, y+208, 72, 24, pick("Turn", "转一转")) {
+	if u.Button("turn", x, y+210, 72, 26, pick("Turn", "转一转")) {
 		p.turn++
 	}
-	if u.Button("keep", x+78, y+208, 72, 24, pick("Keep set", "存搭配")) {
+	if u.Button("keep", x+78, y+210, 72, 26, pick("Keep set", "存搭配")) {
 		have := false
 		for _, s := range w.Sets {
 			have = have || s.Outfit == w.Wear
@@ -933,15 +923,12 @@ func (p *computer) wardrobe(g *Game, w *World, x, y, wd, ht int) {
 		g.para(x+170, y+40, 300, pick("No sets yet. Put things together and press “Keep set”.", "还没有搭配。自己配好以后按“存搭配”。"), cDim)
 		return
 	}
-	at, used := p.tiles(g, "wear", x+168, y+30, 6, 3, 58, 66, len(l), func(i, sx, sy int) (hot, hit bool) {
+	at, used := p.tiles(g, "wear", x+168, y+30, 7, 3, 59, 68, len(l), func(i, sx, sy int) (hot, hit bool) {
 		q := l[i]
 		hot, hit = u.Area("wear:"+num(i), sx, sy, 56, 64)
 		edge, fill := px.Wood[5], px.Wood[7]
 		if q.on {
 			edge, fill = px.Crab[3], px.Gold[5]
-		}
-		if hot {
-			edge = px.Crab[2]
 		}
 		g.block(sx, sy, 56, 64, edge, 1)
 		g.block(sx+2, sy+2, 52, 60, fill, 1)
@@ -964,14 +951,14 @@ func (p *computer) wardrobe(g *Game, w *World, x, y, wd, ht int) {
 		return
 	})
 	if at >= 0 {
-		g.text(x+168, y+232, l[at].nam)
+		g.text(x+168, y+238, l[at].nam)
 		if t == 7 && u.on && g.In.Press(KErase) {
 			w.Sets = append(w.Sets[:at], w.Sets[at+1:]...)
 			g.Sound("paper")
 			return
 		}
 	}
-	px.Text12.Right(c, x+wd-8, y+232, num(len(l)), cDim)
+	px.Text12.Right(c, x+wd-8, y+238, num(len(l)), cDim)
 	if used >= 0 {
 		w.Wear = l[used].put(w.Wear)
 		w.Look = ""
