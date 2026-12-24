@@ -322,8 +322,8 @@ func (p *Pet) Draw(v *View) {
 		}
 		o.H--
 	}
-	v.Blot(x, y-1, max(3, f.W/2-1), 2, 60)
-	v.Put(&q, x, y-z, o)
+	v.Blot(x, y-1, max(3, f.W/2-2), 1, 50)
+	v.Body(&q, x, y-z, y, o)
 	v.Shadow(&q, x, y, z, 5, o.Flip)
 	if p.signT > 0 {
 		v.Sign(p.sign, x+4, y-f.H-2, p.signT)

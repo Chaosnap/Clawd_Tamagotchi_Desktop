@@ -420,8 +420,8 @@ func (f *Folk) Draw(v *View) {
 	}
 	p := s.F[k%len(s.F)]
 	flip := f.Dir == Left
-	v.Blot(x, y-1, max(4, p.W/2-1-z/4), 2, 60)
-	v.Put(p, x, y-z, px.Opt{Flip: flip, Alpha: f.Ghostly, Lit: 112})
+	v.Blot(x, y-1, max(3, p.W/2-3-z/4), 1, 50)
+	v.Body(p, x, y-z, y, px.Opt{Flip: flip, Alpha: f.Ghostly, Lit: 112})
 	if f.Ghostly == 0 {
 		v.Shadow(p, x, y, z, 6, flip)
 	}

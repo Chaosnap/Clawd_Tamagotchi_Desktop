@@ -5,7 +5,7 @@ import "github.com/Chaosnap/Clawd_Tamagotchi_Desktop/internal/px"
 // Clawd is put together from flat parts by a Pose, so every action works with every outfit. All lengths are pixels of the world (two
 // screen pixels), (0, 0) is the ground between his feet. Standing still he is 24 x 16 and one colour: body x -8..7, y -16..-5; arms
 // 4 x 4 beside it at y -12..-9; four legs of 2 x 4; eyes 2 x 2. No outline, no highlight, and a mouth only in rare moments.
-// Seen from the side the far columns are one shade darker. When he leans, whole columns move by a pixel.
+// Body, face, hat and clothes always move together as one block: when he leans, all of it shifts over the feet, and the legs follow.
 
 // Leg: how far the foot is moved to the side and lifted.
 type Leg struct{ X, Up int }
@@ -21,7 +21,7 @@ type Pose struct {
 	X, Y          int // everything, y < 0: off the ground; the caller adds it
 	BX, BY        int // the body against the feet, BY > 0: lower
 	W, H          int // added to the size of the body
-	Tilt          int // so many steps of a pixel from one side to the other; > 0: he leans to the right
+	Tilt          int // he leans: 1 or 2 move the body by one pixel over the feet, 3 or 4 by two; > 0: to the right
 	Turn          int // everything turned, 256 is once round
 	Side          int // -3..3: the whole figure looks to the left or right
 	FX, FY        int // the face on the body
@@ -176,7 +176,6 @@ type drawing struct {
 	mid       int
 	skin      *Skin
 	turned    int // the face moves by so much
-	dark      int // so many columns of the far side are darker
 	arm       int // how far wide clothes push the arms out
 	tint      *px.Map
 	pants     uint8
@@ -188,6 +187,11 @@ type drawing struct {
 // Draw makes the picture of a figure; t is the time in ticks.
 func (d *Doll) Draw(p *Pose, o *Outfit, t int) *px.Pic {
 	d.pic.Clear()
+	if p.Tilt != 0 {
+		q := *p
+		q.BX += (abs(p.Tilt) + 1) / 2 * sgn(p.Tilt)
+		p = &q
+	}
 	g := drawing{Doll: d, p: p, o: o, t: t, skin: skinByID[o.Skin]}
 	if g.skin == nil {
 		g.skin = skins[0]
@@ -196,9 +200,8 @@ func (d *Doll) Draw(p *Pose, o *Outfit, t int) *px.Pic {
 	g.mid = 3 * (len(g.r) - 1) / 6
 	g.tint = px.Swap(px.Crab, g.r)
 	g.turned = min(max(p.FX+p.Side, -4), 4)
-	g.dark = min(abs(g.turned), 3)
 	if p.Back {
-		g.turned, g.dark = 0, 0
+		g.turned = 0
 	}
 	g.sleeve, g.allSleeve = colourOf(o.Arms)
 	for i := range o.Legs {
@@ -246,9 +249,6 @@ func (d *Doll) Draw(p *Pose, o *Outfit, t int) *px.Pic {
 	paint := o.Face != "" && px.Get("f_"+o.Face).Under > 0
 	if paint && !p.Back {
 		b.Put(px.Get("f_"+o.Face).At(t), g.turned, p.FY-16, px.Opt{})
-	}
-	if g.dark > 0 {
-		g.farSide(b)
 	}
 	if o.Neck != "" && !p.Back {
 		b.Put(px.Get("n_"+o.Neck).At(t), 0, -16, px.Opt{})
@@ -321,38 +321,6 @@ func (g *drawing) up(y int) int {
 	return y + g.p.BY - g.p.H
 }
 
-// step tells how far a column has moved down because he leans.
-func (g *drawing) step(x int) int {
-	t := g.p.Tilt
-	if t < 0 {
-		t, x = -t, -1-x
-	}
-	return (t*(2*min(max(x, -20), 19)+17)+16+320)>>5 - 10 - t/2
-}
-
-// farSide darkens the columns that are turned away.
-func (g *drawing) farSide(b *px.Pic) {
-	for y := -16; y < -4; y++ {
-		x0 := -8
-		for x0 > -14 && b.Get(x0-1+b.AX, y+b.AY) != 0 {
-			x0--
-		}
-		if g.turned > 0 {
-			for x := x0; x < x0+g.dark; x++ {
-				b.Set(x, y, px.Darker[b.Get(x+b.AX, y+b.AY)])
-			}
-			continue
-		}
-		x1 := 7
-		for x1 < 13 && b.Get(x1+1+b.AX, y+b.AY) != 0 {
-			x1++
-		}
-		for x := x1; x > x1-g.dark; x-- {
-			b.Set(x, y, px.Darker[b.Get(x+b.AX, y+b.AY)])
-		}
-	}
-}
-
 // fromBehind draws a suit without its details.
 func fromBehind(f *px.Pic, s *suitShape, b *px.Pic) {
 	for y := range f.H {
@@ -390,10 +358,9 @@ func (g *drawing) bend(src *px.Pic) {
 				if v == 0 {
 					continue
 				}
-				down := y + g.step(sx)
 				x, n := g.column(sx)
 				for q := range n {
-					g.pic.Set(x+q+p.BX, down, v)
+					g.pic.Set(x+q+p.BX, y, v)
 				}
 			}
 		}
@@ -429,7 +396,7 @@ func (g *drawing) face() {
 	g.eyes(true, true)
 	if p.Mouth != "" {
 		x := g.turned
-		g.pic.Put(px.Get("m_"+p.Mouth).At(g.t), x+p.BX, g.up(-10)+p.FY+g.step(x), px.Opt{Map: g.tint})
+		g.pic.Put(px.Get("m_"+p.Mouth).At(g.t), x+p.BX, g.up(-10)+p.FY, px.Opt{Map: g.tint})
 	}
 }
 
@@ -458,7 +425,7 @@ func (g *drawing) eyes(l, r bool) {
 			flip = false
 			c++ // the anchor is the right one of the two columns, this eye was given by its left one
 		}
-		g.pic.Put(s.At(g.t), c+p.BX, g.up(-13)+p.FY+g.step(x), px.Opt{Flip: flip, Map: tint})
+		g.pic.Put(s.At(g.t), c+p.BX, g.up(-13)+p.FY, px.Opt{Flip: flip, Map: tint})
 	}
 	if l {
 		put(left, max(-5+g.turned, -7), false)
@@ -503,9 +470,6 @@ func (g *drawing) legs() {
 						c = g.shoe
 					}
 				}
-				if g.turned > 0 && x0+k < -8+g.dark || g.turned < 0 && x0+k >= 8-g.dark {
-					c = px.Darker[c]
-				}
 				g.pic.Set(x+k, y, c)
 			}
 		}
@@ -513,10 +477,14 @@ func (g *drawing) legs() {
 }
 
 func (g *drawing) hand(left bool) Arm {
+	a := g.p.RH
 	if left {
-		return g.p.LH
+		a = g.p.LH
 	}
-	return g.p.RH
+	if a.X > 0 { // beside the body: it comes from the shoulder, not from the chest, or it would hang in the air
+		a.Front = false
+	}
+	return a
 }
 
 // place gives the upper left corner of the hand's block for a right arm, before the body moves.
@@ -570,17 +538,11 @@ func (g *drawing) armBar(a Arm, left, only bool) {
 		if sleeve != 0 && !end(x, y) {
 			c = sleeve
 		}
-		if !a.Front && g.dark > 0 && left == (g.turned > 0) && x >= hx+4-g.dark {
-			c = px.Darker[c]
-		}
-		gx, at := x, 7
+		gx := x
 		if left {
-			gx, at = -1-x, -8
+			gx = -1 - x
 		}
-		if a.Front {
-			at = gx
-		}
-		g.pic.Set(gx+p.BX, g.up(y)+g.step(at), c)
+		g.pic.Set(gx+p.BX, g.up(y), c)
 	}
 	for i := 0; i <= n; i++ {
 		if only && i < n {
@@ -600,16 +562,15 @@ func (g *drawing) tool(name string, a Arm, left bool) {
 	x, y := g.place(a)
 	x, y = x+1+p.TX, g.up(y)+2+p.TY
 	f := px.Get(name).At(g.t)
-	at := 7
 	if left {
-		x, at = -1-x, -8
+		x = -1 - x
 	}
 	if a := (p.TTurn + 8) &^ 15; a&255 != 0 {
 		big := px.NewPic(72, 72, 36, 36)
 		big.Put(f, 0, 0, px.Opt{})
 		f = big.Turned(a, 0, 0)
 	}
-	g.pic.Put(f, x+p.BX, y+g.step(at), px.Opt{Flip: left})
+	g.pic.Put(f, x+p.BX, y, px.Opt{Flip: left})
 }
 
 func floorDiv(a, b int) int {

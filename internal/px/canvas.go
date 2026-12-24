@@ -212,7 +212,7 @@ func (c *Canvas) Draw(p *Pic, x, y int, o Opt) {
 				}
 			}
 			if c.N != nil {
-				c.relief(o.Round, src, p.W, sy, a, (y+j)*c.W+x+a, b-a, o.Flip)
+				c.relief(o.Round, src, p.W, sy, a, (y+j)*c.W+x+a, b-a, o.Flip, o.Fig)
 			}
 		}
 		switch {
@@ -290,7 +290,9 @@ func (c *Canvas) scaled(p *Pic, x, y int, o Opt) {
 					c.Z[(y+j)*c.W+x+i] = c.Base
 					if c.N != nil {
 						n := uint16(0)
-						if o.Round != nil {
+						if o.Fig > 0 {
+							n = figured | uint16(o.Fig)
+						} else if o.Round != nil {
 							if n = o.Round[sy*p.W+sx]; o.Flip && n != 0 {
 								n = n&255 | (256-n>>8)<<8
 							}
@@ -303,8 +305,11 @@ func (c *Canvas) scaled(p *Pic, x, y int, o Opt) {
 	}
 }
 
+// figured marks a pixel of a figure in the plane of the shapes; its number stands in the low byte.
+const figured = 0xFF00
+
 // relief writes the shape of one row of a picture beside its colours.
-func (c *Canvas) relief(l []uint16, src []uint8, w, row, a, at, n int, flip bool) {
+func (c *Canvas) relief(l []uint16, src []uint8, w, row, a, at, n int, flip bool, fig uint8) {
 	out := c.N[at : at+n]
 	for i := range out {
 		k := a + i
@@ -315,7 +320,9 @@ func (c *Canvas) relief(l []uint16, src []uint8, w, row, a, at, n int, flip bool
 			continue
 		}
 		v := uint16(0)
-		if l != nil {
+		if fig > 0 {
+			v = figured | uint16(fig)
+		} else if l != nil {
 			if v = l[row*w+k]; flip && v != 0 {
 				v = v&255 | (256-v>>8)<<8
 			}

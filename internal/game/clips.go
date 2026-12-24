@@ -6,13 +6,13 @@ const clipSource = `
 idle*: 70 | 34 > h1 | 34 > h0
 idle_look*: 60 | 40 fx2 | 40 fx-2 | 30 fx0
 idle_blink: 6 eyes=blink | 6 eyes=open
-walk*: 6 l=w0 by-1 ~step | 6 l=w1 by0 | 6 l=w2 by-1 ~step | 6 l=w3 by0
-run*: 4 l=r0 by-1 h=back ~step | 4 l=r1 by0 h=out | 4 l=r2 by-1 h=back ~step | 4 l=r3 by0 h=out
+walk*: 30
+run*: 30
 sneak*: 14 by2 l=w0 h=front eyes=side fx1 | 14 l=w1 | 14 l=w2 fx-1 | 14 l=w3
-carry*: 6 l=w0 by-1 h=top ~step | 6 l=w1 by0 | 6 l=w2 by-1 ~step | 6 l=w3 by0
+carry*: 30 h=top
 swim*: 14 low5 h=out bx-1 l=air | 14 h=low bx1 y-1
 paddle*: 10 low5 h=low eyes=squeeze | 10 h=out y-1
-climb*: 10 back r=high a=up l=w0 | 10 r=up a=high l=w2 y-1
+climb*: 30 back
 float*: 40 > y-3 l=air h=out | 40 > y-5 l=air2
 fly*: 8 y-7 h=fly l=air | 8 y-6 h=flap l=air2
 jump: 5 by2 h-2 h=down | 10 > 0 y-9 l=air h=up h1 | 8 > y0 l=stand h=out h0 | 5 by2 h-1 w1 h=low ~land | 6 0
@@ -25,7 +25,7 @@ thrown*: 5 turn32 l=air h=up eyes=wide | 5 turn64 | 5 turn96 | 5 turn128 | 5 tur
 splat: 10 by4 h-4 w4 l=wide h=low eyes=cross ~land !dust | 40 eyes=dizzy sign=stars | 12 0
 dizzy*: 14 bx-1 tilt-1 eyes=dizzy sign=stars | 14 bx1 tilt1
 backidle*: 60 back | 40 > h1 | 40 > h0
-backwalk*: 6 back l=w0 by-1 ~step | 6 l=w1 by0 | 6 l=w2 by-1 ~step | 6 l=w3 by0
+backwalk*: 30 back
 
 # hands and head
 wave: 8 r=wave1 eyes=happy | 8 r=wave2 | 8 r=wave1 | 8 r=wave2 | 8 r=wave1 | 8 r=wave2 | 6 0
@@ -142,6 +142,9 @@ slurp*: 14 h=mouth mouth=o eyes=blink ~slurp | 14 fy1
 wash*: 9 r=stir1 a=front eyes=half ~scrub !bubble | 9 r=stir2
 sweep*: 12 h=swing2 tool=t_broom ty-3 ta-16 bx-1 eyes=half ~sweep !dust | 12 ta16 bx1
 mop*: 12 h=hold tool=t_mop ta-16 bx-2 ~sweep | 12 ta16 bx2
+swingsit*: 60 h=up l=sit eyes=happy | 30 eyes=open
+swingfore*: 40 h=up l=fore w2 eyes=happy mouth=smile
+swingback*: 40 h=up l=tuck w-2 eyes=open
 water*: 20 r=out tool=t_can ta16 eyes=happy tilt1 !water ~pour | 20 ty1
 hoe: 12 r=high a=up tool=t_hoe ta-40 eyes=squeeze | 6 r=stir1 a=front ta60 by2 ~dig !dirt | 12 | 8 0
 sow: 10 a=hug r=belly eyes=half | 10 r=point !seed ~seed | 10 r=low | 8 0
@@ -214,7 +217,7 @@ inspect*: 70 r=low tool=t_magnifier eyes=blink/big fx1 | 40 bx2 fy1 | 40 bx-1 fy
 bubbles*: 24 r=front tool=t_bubblewand ty-2 eyes=blink | 50 eyes=happy r=hold !bubble ~blow
 mug*: 60 r=hold tool=t_mug eyes=content | 50 r=chin ty-1 eyes=blink ~sip | 30 r=hold ty0 eyes=content
 readletter*: 80 h=book tool=t_letter tx-5 eyes=half fy1 | 60 eyes=open | 40 eyes=happy
-lampwalk*: 6 l=w0 by-1 r=out tool=t_lamp ~step | 6 l=w1 by0 | 6 l=w2 by-1 ~step | 6 l=w3 by0
+lampwalk*: 30 r=out tool=t_lamp
 lampstand*: 60 r=out tool=t_lamp eyes=open | 40 h1
 sparkler*: 16 r=high tool=t_sparkler eyes=happy tilt1 | 16 r=wave2 tilt-1
 flagwave*: 10 r=high tool=t_flag eyes=happy ta-16 | 10 ta16 tilt1
@@ -227,7 +230,7 @@ maraca*: 8 r=wave1 tool=t_maraca a=hip eyes=happy l=d1 | 8 r=wave2 l=stand | 8 r
 rose: 14 r=point tool=t_rose eyes=content sign=blush | 50 bx1 | 8 0
 lollipop*: 50 r=hold2 tool=t_lollipop tx-3 eyes=content | 40 r=chin ty-1 eyes=blink
 rollpin*: 10 h=pad tool=t_rollingpin tx-5 ty1 eyes=half by1 | 10 bx1 ty2 by2
-potcarry*: 6 l=w0 by-1 h=hold tool=t_pot tx-8 ty0 ~step | 6 l=w1 by0 | 6 l=w2 by-1 ~step | 6 l=w3 by0
+potcarry*: 30 h=hold tool=t_pot tx-8 ty0
 flipcake: 12 r=out tool=t_pan ta16 eyes=side | 8 r=up ta-16 eyes=up !pancake ~swish | 26 | 10 r=out ta0 eyes=wide ~pop | 14 eyes=happy | 8 0
 palette*: 40 a=hold r=up tool=-t_palette eyes=side | 30 r=reach | 40 eyes=half/open
 capewind*: 10 h=hip tilt-1 eyes=open bx1 | 10 bx0
@@ -236,12 +239,12 @@ capewind*: 10 h=hip tilt-1 eyes=open bx1 | 10 bx0
 hungry*: 30 h=belly eyes=sad mouth=drool by1 | 30 h-1 ~growl
 starving*: 50 by4 h-3 w3 l=wide h=low eyes=blank mouth=drool | 40 h-4
 exhausted*: 40 by3 h-2 h=low eyes=tired mouth=tongue sign=sweat | 40 h-1
-cold*: 4 h=hug bx1 eyes=wince sign=frost l=in | 4 bx-1
+cold*: 4 h=hug x1 sign=flake | 4 x-1 | 4 x1 | 4 x-1 | 4 x1 | 4 x-1 | 40 x0 !steam | 6 eyes=blink | 30 eyes=open
 hot*: 24 h=out eyes=tired mouth=tongue sign=sweat by2 | 24 h-1
 wet*: 30 h=out eyes=blank !drops | 5 bx2 eyes=squeeze !drops | 5 bx-2 | 5 bx2 !drops | 5 bx-2 | 20 bx0
 sick*: 50 by3 h-1 h=belly eyes=half sign=blush | 40 tilt1
 zapped: 4 h=high l=wide eyes=shock ~zap !spark | 4 bx1 | 4 bx-1 eyes=glitch | 4 bx1 | 4 bx-1 | 30 bx0 eyes=blank !puff sign=steam | 10 0
-frozen: 90 h=up eyes=wide sign=frost | 10 bx1 | 10 bx-1 | 6 0 ~crack !ice
+frozen: 90 h=up eyes=wide sign=flake | 10 x1 | 10 x-1 | 6 0 ~crack !ice
 reboot: 20 eyes=blank | 40 eyes=load fy1 | 30 eyes=power ~boot | 10 eyes=wide | 10 0
 lowbat*: 60 eyes=lowbat by2 h-1 h=down | 40 h-2
 scan*: 60 eyes=scan | 40 fx2 | 40 fx-2

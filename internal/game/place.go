@@ -40,6 +40,7 @@ type Place struct {
 	block  []uint8
 	cw     int
 	Things []*Thing
+	Swings []*Thing
 	walk   []uint8 // by tile: 1 free, 2 taken; made when a way is looked for
 	Spots  map[string][2]int
 	tall   int // the highest picture, to know how far below the screen one has to look

@@ -232,7 +232,9 @@ func newLand() *Place {
 	l.put("y_mailbox", 160, 68).Use = "mail"
 	l.put("y_bench", 139, 69).Use = "sit"
 	l.put("y_easel", 135, 74).Use = "paint"
-	l.put("y_swing", 131, 67).Use = "swing"
+	swing := l.put("y_swing", 131, 67)
+	swing.Use = "swing"
+	l.Swings = append(l.Swings, swing)
 	l.put("y_hive", 128, 72).Use = "hive"
 	l.put("y_hive", 125, 73).Use = "hive"
 	l.put("y_flowerbed", 145, 69)

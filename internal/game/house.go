@@ -66,8 +66,11 @@ func (p *Place) blockAll() {
 	for _, c := range h.Cells {
 		free(c.X, c.Floorline(), c.W, floorDeep+3)
 	}
-	for _, g := range h.Gaps {
-		free(g[0]-4, g[1], g[2]+8, g[3]+3)
+	for _, g := range h.Gaps { // only their floor: nobody walks up a doorway
+		free(g[0]-4, g[1]+g[3]-floorDeep, g[2]+8, floorDeep+3)
+		if h.Exit > 0 && g[0] <= 40 { // and some steps out of the house
+			free(16, g[1]+g[3]-floorDeep, 28, floorDeep+3)
+		}
 	}
 	for _, l := range h.Ladders {
 		free(l[0]-12, l[1]-8, 24, l[2]-l[1]+16)

@@ -4,12 +4,13 @@ import "github.com/Chaosnap/Clawd_Tamagotchi_Desktop/internal/px"
 
 // scene collects what the view has to know.
 func (w *World) scene() *Scene {
-	s := &Scene{Place: w.here, Minute: w.Clock.Min(), Season: w.season(), Weather: w.weather(), Now: *w.nowAir(), Bolt: w.bolt, BoltAt: w.boltAt, T: w.T, Phase: int((w.Clock.Civ/1440 + 7) % 28)}
-	if !w.Clock.Own {
-		s.Phase = int((w.Clock.Civ/1440 - 6) * 2800 / 2953 % 28) // the true moon
-	}
+	s := &Scene{Place: w.here, Minute: w.Clock.Min(), Season: w.season(), Weather: w.weather(), Now: *w.nowAir(), Bolt: w.bolt, BoltAt: w.boltAt, T: w.T, Phase: w.moonPhase()}
 	if !w.g.Set.Shake { // no flashes for those who do not want them
 		s.Bolt = 999
+	}
+	for _, t := range w.here.Swings { // before him, so he sits on them
+		row, z := t.hang(w.T, w.nowAir())
+		s.Actors = append(s.Actors, seat{t, row, z})
 	}
 	s.Actors = append(s.Actors, w.hero)
 	for _, f := range w.folk {

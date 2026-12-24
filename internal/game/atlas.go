@@ -31,7 +31,7 @@ func (w *World) paintMini() *px.Canvas {
 	snow := w.season() == 3
 	for y := range g.H {
 		for x := range g.W {
-			h := hash(x, y, 71) & 15
+			h := hash(x, y, 71) & 63
 			var k uint8
 			switch g.At(x, y) {
 			case grass:
@@ -41,13 +41,21 @@ func (w *World) paintMini() *px.Canvas {
 				}
 			case meadow:
 				k = px.Grass[5]
-				if h < 2 {
+				if h < 3 {
 					k = px.Bloom[3]
 				}
-			case forest:
-				k = px.Grass[2]
-				if h < 5 {
-					k = px.Grass[3]
+			case forest: // rows of small trees
+				k = px.Grass[3]
+				i, j := (x+y>>2&1*2)&3, y&3
+				if g.At(x-i, y-j) == forest && g.At(x-i+2, y-j+3) == forest {
+					switch {
+					case j == 0 && i == 1 || j == 1 && i < 2:
+						k = px.Leaf[3]
+					case j == 1 && i == 2 || j == 2 && i < 3:
+						k = px.Leaf[2]
+					case j == 3 && i == 1:
+						k = px.Wood[2]
+					}
 				}
 			case path:
 				k = px.Sand[4]
@@ -67,7 +75,7 @@ func (w *World) paintMini() *px.Canvas {
 				k = px.Water[5]
 			case rocky:
 				k = px.Stone[4]
-				if h < 3 {
+				if h < 6 {
 					k = px.Stone[3]
 				}
 			case soft:
@@ -75,9 +83,11 @@ func (w *World) paintMini() *px.Canvas {
 			case plank, stairs:
 				k = px.Wood[5]
 			case plaza:
-				k = px.Stone[5]
-				if (x+y)&1 == 0 {
-					k = px.Stone[4]
+				k = px.Stone[5] // smooth, with a border
+				for _, d := range [4][2]int{{1, 0}, {-1, 0}, {0, 1}, {0, -1}} {
+					if g.At(x+d[0], y+d[1]) != plaza {
+						k = px.Stone[3]
+					}
 				}
 			case cliff:
 				k = px.Stone[2]
@@ -94,7 +104,7 @@ func (w *World) paintMini() *px.Canvas {
 	for _, t := range w.land.Things {
 		x, y := t.X/T8, t.Y/T8
 		switch {
-		case t.Use == "shake" || t.Use == "tree":
+		case (t.Use == "shake" || t.Use == "tree") && g.At(x, y) != forest:
 			top, low := px.Leaf[3], px.Leaf[2]
 			if snow {
 				top, low = px.Grey[7], px.Pine[2]
@@ -123,75 +133,127 @@ func (w *World) paintMini() *px.Canvas {
 	return c
 }
 
-// minimap shows what is round him.
+// onLand is where he is on the wide land; if he is in a house or at a sight: the place from which one gets there.
+func (w *World) onLand() (x, y int) {
+	x, y = w.hero.Px()
+	if w.here == w.land {
+		return
+	}
+	q, ok := w.land.Spots["door:"+w.here.ID]
+	if b, is := w.here.Spots["back"]; !ok && is {
+		q, ok = b, true
+	}
+	if !ok {
+		q = w.land.Spots["home"]
+	}
+	return q[0], q[1]
+}
+
+// whereName is the name of the place where he is.
+func (w *World) whereName() string {
+	x, y := w.hero.Px()
+	if w.here != w.land {
+		if q := w.here.CellAt(x, y); q != nil && w.here.ID == "home" {
+			return q.Name.String()
+		}
+		return w.here.Name.String()
+	}
+	s, near := pick("The valley", "山谷"), 46*T8
+	for _, l := range landmarks {
+		if q, ok := w.land.Spots[l.Spot]; ok {
+			if d := dist(x-q[0], y-q[1]); d < near {
+				s, near = l.Name.String(), d
+			}
+		}
+	}
+	return s
+}
+
+// minimap shows what is round him, like a cut-out of the printed sheet; at home it shows the rooms.
 func (w *World) minimap(g *Game, x, y, wd, ht int) {
 	c := g.C
+	open := c.Clip(x, y, wd, ht)
+	defer open()
+	if w.here.ID == "home" {
+		w.roomMap(g, x, y, wd, ht)
+		return
+	}
+	hx, hy := w.onLand()
+	m := w.paintMini()
+	tw, th := wd/2, ht/2
+	tx, ty := clamp(hx/T8-tw/2, 0, m.W-tw), clamp(hy/T8-th/2, 0, m.H-th)
+	paper := px.Pal[px.Wood[7]] & 0xFFFFFF
+	for j := range th {
+		for i := range tw {
+			c.Box(x+i*2, y+j*2, 2, 2, px.Mix(m.P[(ty+j)*m.W+tx+i]&0xFFFFFF, paper, 48))
+		}
+	}
+	at := func(px0, py0 int) (int, int) { return x + (px0/T8-tx)*2, y + (py0/T8-ty)*2 }
+	for _, f := range w.folk { // whom he knows
+		fx, fy := f.Px()
+		if f.Place != w.land || !w.Friends[f.ID].Met {
+			continue
+		}
+		if i, j := at(fx, fy); i > x+4 && j > y+4 && i < x+wd-6 && j < y+ht-6 {
+			g.block(i-4, j-4, 8, 8, cPaper, 1)
+			c.Rect(i-2, j-2, 4, 4, f.def.Col())
+		}
+	}
+	if q := w.land.Spots["home"]; w.here == w.land { // the way home, if it is not on this part of the sheet
+		if i, j := at(q[0], q[1]); i < x || j < y || i > x+wd || j > y+ht {
+			i, j = clamp(i, x+12, x+wd-12), clamp(j, y+12, y+ht-12)
+			g.block(i-9, j-8, 18, 16, cPaper, 1)
+			pixels(c, i-7, j-6, []string{"...r...", "..rrr..", ".rrrrr.", ".wwwww.", ".wwdww.", ".wwdww."}, map[byte]uint8{'r': px.Crab[3], 'w': px.Wood[6], 'd': px.Wood[2]})
+		}
+	}
+	i, j := at(hx, hy)
+	w.pin(g, clamp(i, x+10, x+wd-10), clamp(j, y+12, y+ht-8))
+}
+
+// pin is he himself on a map: the point is where he stands.
+func (w *World) pin(g *Game, x, y int) {
+	y -= 2 + g.T/30&1*2
+	g.block(x-9, y-11, 18, 14, cPaper, 1)
+	pixels(g.C, x-7, y-9, []string{".xxxxx.", ".oxxxo.", "xxxxxxx", ".xxxxx.", ".x.x.x."}, map[byte]uint8{'x': px.Crab[3], 'o': px.Ink[1]})
+}
+
+// roomMap shows his house cut open, small.
+func (w *World) roomMap(g *Game, x, y, wd, ht int) {
+	c, h := g.C, w.here.House
 	hx, hy := w.hero.Px()
-	blink := g.T/20&1 == 0
-	me := func(px0, py0 int) {
-		c.Rect(px0-4, py0-3, 8, 6, cEdge)
-		k := px.Crab[3]
-		if blink {
-			k = px.Crab[4]
-		}
-		c.Rect(px0-3, py0-3, 6, 5, k)
+	c.Box(x, y, wd, ht, px.Mix(px.Pal[px.Sea[5]]&0xFFFFFF, px.Pal[px.Wood[7]]&0xFFFFFF, 150))
+	x0, x1, y0, y1 := 1<<20, 0, 1<<20, 0
+	for _, q := range h.Cells {
+		x0, x1, y0, y1 = min(x0, q.X), max(x1, q.X+q.W), min(y0, q.Y), max(y1, q.Y+q.H)
 	}
-	p := w.here
-	switch {
-	case p == w.land:
-		m := w.paintMini()
-		tw, th := wd/2, ht/2
-		tx, ty := clamp(hx/T8-tw/2, 0, m.W-tw), clamp(hy/T8-th/2, 0, m.H-th)
-		for j := range th {
-			for i := range tw {
-				c.Box(x+i*2, y+j*2, 2, 2, m.P[(ty+j)*m.W+tx+i])
-			}
-		}
-		for _, f := range w.folk {
-			fx, fy := f.Px()
-			if f.Place != w.land || !w.Friends[f.ID].Met {
-				continue
-			}
-			if i, j := x+(fx/T8-tx)*2, y+(fy/T8-ty)*2; i > x+2 && j > y+2 && i < x+wd-4 && j < y+ht-4 {
-				c.Rect(i-2, j-2, 6, 6, cEdge)
-				c.Rect(i-1, j-1, 4, 4, f.def.Col())
-			}
-		}
-		me(x+(hx/T8-tx)*2, y+(hy/T8-ty)*2)
-	case p.House != nil:
-		c.Rect(x, y, wd, ht, px.Wood[7])
-		k := max(p.W/(wd-8)+1, (p.H-20)/(ht-22)+1)
-		ox, oy := x+(wd-p.W/k)/2, y+(ht-14-p.H/k)/2
-		for _, q := range p.House.Cells {
-			fill := px.Wood[5]
-			if q.Shut {
-				fill = px.Wood[4]
-			} else if hx >= q.X-4 && hx < q.X+q.W+4 && hy >= q.Y && hy <= q.Y+q.H+4 {
-				fill = px.Gold[5]
-			}
-			c.Rect(ox+q.X/k-1, oy+q.Y/k-1, q.W/k+2, q.H/k+2, cEdge)
-			c.Rect(ox+q.X/k, oy+q.Y/k, q.W/k, q.H/k, fill)
-		}
-		me(ox+hx/k, oy+hy/k-3)
-		name := p.Name.String()
-		if q := p.CellAt(hx, hy); q != nil && p.ID == "home" {
-			name = q.Name.String()
-		}
-		px.Text10.Center(c, x, y+ht-13, wd, name, cDim)
-	default:
-		h := &g.view.Hour
-		for j := 0; j < ht-16; j += 2 {
-			c.Box(x, y+j, wd, 2, px.Mix(h.top, h.mid, j*256/(ht-16)))
-		}
-		c.Rect(x, y+ht-16, wd, 16, px.Wood[7])
-		q := p.Spot
-		c.Rect(x, y+ht-26, wd, 10, px.Grass[2])
-		if q.Kind == "lake" || q.Kind == "sea" {
-			c.Rect(x+wd*2/5, y+ht-22, wd*3/5, 6, px.Water[3])
-		}
-		me(x+4+hx*(wd-8)/p.W, y+ht-28)
-		px.Text10.Center(c, x, y+ht-13, wd, p.Name.String(), cDim)
+	k := (wd - 16) * 256 / (x1 - x0) // 1/256
+	ox, oy := x+8, y+ht-8-(y1-y0)*k>>8
+	at := func(i, j int) (int, int) { return (ox + (i-x0)*k>>8) &^ 1, (oy + (j-y0)*k>>8) &^ 1 }
+	for i := range 5 { // the roof
+		c.Rect(ox-6+i*4, oy-2-i*2, wd-4-i*8, 2, px.Crab[3-i&1])
 	}
+	c.Rect(ox-2, oy, wd-12, ht-8-(oy-y)+2, cEdge)
+	for _, q := range h.Cells {
+		a, b := at(q.X, q.Y)
+		e, f := at(q.X+q.W, q.Y+q.H)
+		e, f = e-2, f-2
+		in := hx >= q.X-4 && hx < q.X+q.W+4 && hy >= q.Y && hy <= q.Y+q.H+4
+		wall, floor := px.Pal[wallStyle(q.Wall)(11, 24, 60)]&0xFFFFFF, px.Pal[floorStyle(q.Floor)(9, 5)]&0xFFFFFF
+		if q.Shut {
+			wall, floor = px.Pal[px.Wood[3]]&0xFFFFFF, px.Pal[px.Wood[2]]&0xFFFFFF
+		} else if !in {
+			wall, floor = px.Mix(wall, px.Pal[px.Wood[2]]&0xFFFFFF, 110), px.Mix(floor, px.Pal[px.Wood[2]]&0xFFFFFF, 110)
+		}
+		c.Box(a, b, e-a, f-b, wall)
+		c.Box(a, f-4, e-a, 4, floor)
+		if in {
+			for _, r := range [4][4]int{{a - 2, b - 2, e - a + 4, 2}, {a - 2, f, e - a + 4, 2}, {a - 2, b, 2, f - b}, {e, b, 2, f - b}} {
+				c.Rect(r[0], r[1], r[2], r[3], px.Gold[5])
+			}
+		}
+	}
+	i, j := at(hx, hy)
+	w.pin(g, clamp(i, x+10, x+wd-10), j-2)
 }
 
 // ---- the sheet
@@ -282,16 +344,7 @@ func (a *atlas) Run(g *Game, on bool) {
 		k := 9 * 256 / max(s.W, s.H)
 		c.Draw(&q, x, y+4, px.Opt{W: max(4, s.W*k>>8), H: max(4, s.H*k>>8)})
 	}
-	hx, hy := w.hero.Px() // himself
-	if w.here != w.land {
-		if q, ok := w.land.Spots["door:"+w.here.ID]; ok {
-			hx, hy = q[0], q[1]
-		} else if w.here.Spot != nil {
-			q := w.here.Spots["back"]
-			hx, hy = q[0], q[1]
-		}
-	}
-	x, y := at(hx, hy)
+	x, y := at(w.onLand()) // himself
 	bob := px.Sin(g.T*5) * 2 >> 14 &^ 1
 	pose := Pose{}
 	pic := g.faceDoll().Draw(&pose, &w.Wear, g.T)

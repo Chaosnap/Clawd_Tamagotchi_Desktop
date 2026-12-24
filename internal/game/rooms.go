@@ -176,7 +176,7 @@ func (w *World) buildHome() *Place {
 	gap(4, 5)
 	h.Gaps = append(h.Gaps, [4]int{40, 208 - 32, 8, 32 + floorDeep})
 	h.Ladders = [][3]int{{220, 120, 208}}
-	h.Exit = 42
+	h.Exit = 36
 	p := newHouse("home", T("Home", "家"), 584, 248, h)
 	for _, c := range h.Cells {
 		if c.Shut {
@@ -201,7 +201,7 @@ var shells = map[string][2]string{"shop": {"green", "wood"}, "post": {"red", "wo
 
 func (w *World) buildHouse(r *roomPlan) *Place {
 	c := &Cell{ID: r.ID, Name: r.Name, X: 48, Y: 48, W: r.W, H: 80, Wall: r.Wall, Floor: r.Floor, Lamp: r.Lamp}
-	h := &House{Cells: []*Cell{c}, Ground: 112, Exit: 42, Shell: px.Ramps[shells[r.ID][1]]}
+	h := &House{Cells: []*Cell{c}, Ground: 112, Exit: 36, Shell: px.Ramps[shells[r.ID][1]]}
 	if s := shells[r.ID][0]; s != "" {
 		h.Roof = px.Ramps[s]
 	}
@@ -292,19 +292,6 @@ func (w *World) buildPlaces() {
 	for _, r := range spotPlans {
 		w.places[r.ID] = w.buildSpot(r)
 	}
-}
-
-// onLadder tells whether somebody is climbing between two floors.
-func (p *Place) onLadder(x, y int) bool {
-	if p == nil || p.House == nil {
-		return false
-	}
-	for _, l := range p.House.Ladders {
-		if abs(x-l[0]) < 12 && y > l[1]+floorDeep-3 && y < l[2]+4 {
-			return true
-		}
-	}
-	return false
 }
 
 // drawTank lets fish swim in the glass box.

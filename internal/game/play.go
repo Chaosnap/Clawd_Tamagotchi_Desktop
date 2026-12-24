@@ -10,8 +10,11 @@ type play struct {
 	bump [3]int
 	last [3]int
 	coin int // the number that is shown runs after the true one
-	face string
 	t    int
+
+	hot, was string // the instrument under the mouse, now and one tick ago
+	since    int    // for how long
+	down     bool   // the button of the mouse is held on it
 }
 
 // Run lets the world go on and paints it with its instruments.
@@ -99,46 +102,13 @@ func (g *Game) paintWorld(w *World) {
 	g.backAt = g.T
 }
 
-// over tells whether the mouse is on an instrument, and uses it.
-func (p *play) over(g *Game, in *Input) bool {
-	w := g.W
-	if !in.MIn || p.hud < 200 || w.talk != nil {
-		return false
-	}
-	hit := in.MHit&1 != 0
-	switch x, y := in.MX, in.MY; {
-	case x < 176 && y < 66:
-		if hit {
-			g.Push(newComputer(g, ""))
-			g.Sound("tab")
-		}
-	case x > W-122 && y < 122:
-		if hit {
-			if y > 40 {
-				g.Push(newAtlas(g))
-				g.Sound("page")
-			} else {
-				g.Push(newComputer(g, "calendar"))
-				g.Sound("tab")
-			}
-		}
-	case y > H-44 && x > W/2-140 && x < W/2+140:
-		if hit {
-			if i := (x - W/2 + 136) / 34; i >= 0 && i < 8 {
-				w.HotAt = i
-				g.Sound("tick")
-			}
-		}
-	default:
-		return false
-	}
-	return true
-}
-
 // camera follows him; he stays exactly in his place on the screen while he walks, so that nothing trembles.
 func (w *World) camera() {
 	h := w.hero
 	hx, hy := h.Px()
+	if h.pin != nil {
+		hx, hy = h.pin[0], h.pin[1]
+	}
 	up := 10
 	if w.here.Side() != nil {
 		up = 28
@@ -209,118 +179,6 @@ func (w *World) moodFace() (eyes, mouth string) {
 	return "", ""
 }
 
-func (p *play) instruments(g *Game, w *World, on bool) {
-	c := g.C
-	off := (256 - p.hud) * 80 / 256 &^ 1
-
-	// his face and how he is
-	y := 8 - off
-	g.box(8, y, 56, 56, px.Wood[5])
-	h := &g.view.Hour
-	for j := 0; j < 52; j += 2 { // the sky of the hour behind him
-		c.Box(10, y+2+j, 52, 2, px.Mix(px.Mix(h.top, h.mid, j*5), 0xFFFFFF, 40))
-	}
-	open := c.Clip(10, y+2, 52, 52)
-	if w.hero.morph != nil {
-		s := px.Get(morphs[w.hero.morph.ID].Sprite).At(g.T)
-		q := *s
-		q.AX, q.AY = s.W/2, s.H
-		n := 2
-		if s.H > 26 {
-			n = 1
-		}
-		c.Draw(&q, 36, y+54, px.Opt{W: s.W * n, H: s.H * n, Map: morphs[w.hero.morph.ID].Map})
-	} else {
-		pose := Pose{Side: w.hero.pose.Side / 2}
-		pose.Eyes, pose.Mouth = w.moodFace()
-		if g.T%200 < 7 {
-			pose.Eyes = "blink"
-		}
-		bob := 0
-		if g.T/34&1 == 1 {
-			pose.H = 1
-		}
-		pic := g.faceDoll().Draw(&pose, &w.Wear, g.T)
-		c.Draw(pic, 36, y+58+bob, px.Opt{W: pic.W * 2, H: pic.H * 2})
-	}
-	open()
-	// level
-	lv := num(w.Level)
-	n := px.Text10.Width(lv) + 8
-	c.Rect(62-n, y+42, n, 14, cEdge)
-	c.Rect(62-n, y+44, n-2, 10, px.Crab[3])
-	px.Text10.Text(c, 65-n, y+43, lv, px.Grey[7], -1)
-
-	for i, v := range [3]int{w.Food, w.Rest, w.Fun} {
-		if v > p.last[i]+12 && p.t > 10 {
-			p.bump[i] = 24
-		}
-		p.last[i] = v
-		if p.bump[i] > 0 {
-			p.bump[i]--
-		}
-		by := y + 2 + i*16
-		col := [3]uint8{px.Orange[3], px.Mint[2], px.Pink[2]}[i]
-		low := v < 200 && g.T/16&1 == 0
-		if low {
-			col = px.Red[3]
-		}
-		c.Rect(70, by, 88, 12, cEdge)
-		c.Rect(72, by+2, 84, 8, px.Wood[4])
-		c.Rect(72, by+2, 84*v/1000&^1, 8, col)
-		c.Rect(72, by+2, 84*v/1000&^1, 2, px.Lighter[col])
-		if p.bump[i] > 0 && p.bump[i]/3&1 == 1 {
-			c.Rect(72, by+2, 84*v/1000&^1, 8, px.Grey[7])
-		}
-		barIcon(c, i, 66, by-1)
-	}
-	// coins
-	if d := w.Coins - p.coin; d != 0 {
-		p.coin += sgn(d) * max(1, abs(d)/8)
-	}
-	s := num(p.coin)
-	g.iconAt("coin", 76, y+55, 1, px.Opt{})
-	px.Text12.Outlined(c, 88, y+48, s, px.Gold[5], px.Ink[1])
-
-	// clock and map
-	x := W - 8 - 112 + off*3/2
-	g.box(x, 8, 112, 112, cPaper)
-	d := w.Clock.Wall()
-	px.Text12.Text(c, x+8, 12, d.String(), cInk, -1)
-	px.Text10.Right(c, x+104, 14, weekdays[d.Wd].String(), cDim)
-	px.Text12.Text(c, x+8, 27, clockText(w.Clock.Min()), px.Crab[2], -1)
-	weatherIcon(c, x+88, 27, w.weather(), w.Clock.Min(), g.T)
-	px.Text10.Right(c, x+84, 29, w.airTo.Name().String()+" "+num(w.airTo.Temp)+"°", cDim)
-	w.minimap(g, x+4, 46, 104, 70)
-
-	// belt
-	by := H - 40 + off
-	c.Glaze(W/2-140, by-2, 280, 40, px.RGB(24, 18, 40), 110)
-	for i, id := range w.Hot {
-		sx := W/2 - 136 + i*34
-		on := i == w.HotAt
-		edge, fill := px.Wood[3], px.Wood[6]
-		sy := by
-		if on {
-			edge, fill, sy = px.Crab[3], px.Wood[8], by-4
-		}
-		c.Rect(sx+2, sy, 28, 32, edge)
-		c.Rect(sx, sy+2, 32, 28, edge)
-		c.Rect(sx+2, sy+2, 28, 28, fill)
-		w.hotIcon(g, id, sx+2, sy+2)
-		px.Text10.Outlined(c, sx+3, sy+1, num(i+1), px.Grey[6], cEdge)
-	}
-	if s := w.heldName(); s != "" && w.hotT > 0 {
-		w.hotT--
-		px.Text12.Outlined(c, W/2-px.Text12.Width(s)/2, by-24, s, px.Grey[7], cEdge)
-	} else if n := w.near; n != nil && n.hint != "" && !w.hero.busy() && w.talk == nil && g.Set.Hints && on {
-		g.keyHint(W/2, by-26, g.keyName(KA), n.hint)
-	}
-	if w.hero.busy() && w.hero.soft && w.talk == nil && w.hero.labelT == 0 && w.hero.set != "" && w.hero.moved == 0 && g.Set.Hints {
-		g.keyHint(W/2, by-26, pick("WASD", "方向键"), pick("get up", "起来"))
-	}
-}
-
 // keyHint writes what a key does.
 func (g *Game) keyHint(x, y int, key, text string) {
 	kw, tw := capWidth(key), px.Text12.Width(text)
@@ -328,24 +186,6 @@ func (g *Game) keyHint(x, y int, key, text string) {
 	g.C.Glaze(x-6, y-2, kw+tw+20, 20, px.RGB(24, 18, 40), 150)
 	g.keyCap(x, y, key, false)
 	px.Text12.Text(g.C, x+kw+8, y+1, text, px.Wood[8], -1)
-}
-
-func barIcon(c *px.Canvas, i, x, y int) {
-	art := [3][]string{
-		{"..xx...", ".xxxx..", "xxxxxx.", "xxxxxxx", ".xxxxxx", "..xxxx.", "...xx.."},
-		{"...xxx.", "..xx...", ".xx....", ".xx....", ".xxx..x", "..xxxxx", "...xxx."},
-		{".xx.xx.", "xxxxxxx", "xxxxxxx", "xxxxxxx", ".xxxxx.", "..xxx..", "...x..."},
-	}[i]
-	col := [3]uint8{px.Orange[4], px.Gold[5], px.Pink[3]}[i]
-	c.Rect(x-2, y-1, 18, 16, cEdge)
-	c.Rect(x, y+1, 14, 12, px.Wood[7])
-	for j, r := range art {
-		for i, ch := range r {
-			if ch == 'x' {
-				c.Rect(x+i*2, y+j*2-1+1, 2, 2, px.Darker[col])
-			}
-		}
-	}
 }
 
 // weatherIcon is a small picture of the weather, 16 x 14.
@@ -428,8 +268,11 @@ func (p *play) quiet(g *Game, w *World) {
 
 func (w *World) held() string { return w.Hot[clamp(w.HotAt, 0, 7)] }
 
-func (w *World) heldName() string {
-	switch id := w.held(); id {
+func (w *World) heldName() string { return w.beltName(w.held()) }
+
+// beltName is the name of what lies in a place of the belt.
+func (w *World) beltName(id string) string {
+	switch id {
 	case "":
 		return ""
 	case "hand":

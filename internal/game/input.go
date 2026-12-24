@@ -37,6 +37,9 @@ const (
 	keys
 )
 
+// KNone is no key at all.
+const KNone Btn = 255
+
 // Input is what came in since the last tick.
 type Input struct {
 	Held, Hit  uint32

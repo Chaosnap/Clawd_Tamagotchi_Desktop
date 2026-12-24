@@ -290,7 +290,11 @@ func (w *World) overlay(g *Game, busy bool) {
 	say := func(a *Actor, tall int) {
 		if a.bubbleT > 0 && a.Place == w.here {
 			x, y := at(a.Px())
-			g.bubble(x, y-(tall+a.Z)*2*z-10, a.bubble, a.bubbleT)
+			y -= (tall + a.Z) * 2 * z
+			if a.pin != nil {
+				x, y = at(a.pin[0], a.pin[1]-a.pin[2])
+			}
+			g.bubble(x, y-10, a.bubble, a.bubbleT)
 		}
 	}
 	for _, f := range w.folk {
@@ -303,7 +307,11 @@ func (w *World) overlay(g *Game, busy bool) {
 		if h.pic != nil {
 			top = max(top, h.top)
 		}
-		g.label(x, y-(top+h.Z)*2*z-16, h.label, h.labelT)
+		y -= (top + h.Z) * 2 * z
+		if h.pin != nil {
+			x, y = at(h.pin[0], h.pin[1]-h.pin[2])
+		}
+		g.label(x, y-16, h.label, h.labelT)
 	}
 }
 

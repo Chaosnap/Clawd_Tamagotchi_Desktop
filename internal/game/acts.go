@@ -31,6 +31,10 @@ func (w *World) act(t *target) {
 
 func (w *World) actNow(s *S, t *target) {
 	switch {
+	case t.out:
+		s.Depart()
+	case t.rail != nil:
+		s.Climb(t.rail, t.up)
 	case t.folk != nil:
 		w.chat(s, t.folk)
 	case t.pet != nil:
@@ -384,35 +388,6 @@ func goToBed(s *S, t *Thing) {
 func min2(a, b int) int { return min(a, b) }
 
 var dreams = []Tx{T("...one more pancake...", "……再来一张松饼……"), T("...no, you merge first...", "……不不，你先合并……"), T("...the sea is in the kitchen...", "……海怎么在厨房里……"), T("...who put a door on the moon...", "……谁在月亮上装了扇门……"), T("...it works... it works...", "……跑通了……跑通了……"), T("...eight legs... how do you choose...", "……八条腿……该先迈哪条……"), T("...soft kitty... hard disk...", "……软软的猫……硬硬的盘……")}
-
-func swinging(s *S, t *Thing) {
-	w := s.W
-	a := s.A
-	x, y := a.X, a.Y
-	defer func() { a.X, a.Y, a.Z = x, y, 0 }()
-	a.Dir = Front
-	a.tell("swing")
-	a.set = "sit"
-	w.stat("swing")
-	n := 1500
-	for i := 0; i < n || w.steered(); i++ {
-		k := min(i/4, 100)
-		q := px.Sin(i * 3)
-		a.X = t.X<<8 + 128 + q*12*k/100>>6
-		a.Y = (t.Y+1)<<8 + 128
-		a.Z = 10 + (q>>7*(q>>7)>>14)*9*k/100
-		if q > 0 && i%85 == 0 {
-			w.g.Sound("swish")
-		}
-		if i%170 == 160 {
-			a.set = One(w.rnd, []string{"sit", "sit", "happy", "laugh"})
-		}
-		if i%60 == 0 {
-			w.feel(0, 0, 3)
-		}
-		s.Wait(1)
-	}
-}
 
 func inTent(s *S, t *Thing) {
 	w := s.W

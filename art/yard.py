@@ -50,9 +50,10 @@ def _(c):
     c.rect(-14, -14, 28, 3, wood[4]).rect(-14, -10, 28, 2, wood[4]).rect(-15, -6, 30, 3, wood[5]).rect(-15, -3, 30, 1, wood[3]).rect(-13, -15, 2, 15, stone[2]).rect(11, -15, 2, 15, stone[2])
 
 
-@new("swing", 44, 48, foot=[-19, -3, 38, 4], seat=[0, -9])
+@new("swing", 52, 54, foot=[-23, -3, 46, 4], seat=[0, -9])  # ropes and seat move, so the game draws them
 def _(c):
-    c.line(-17, 0, -12, -40, wood[3], 3).line(17, 0, 12, -40, wood[2], 3).rect(-16, -42, 33, 3, wood[4]).rect(-6, -39, 1, 30, wood[6]).rect(6, -39, 1, 30, wood[6]).rect(-8, -9, 17, 3, red[3])
+    c.line(-22, 0, -16, -44, wood[3], 3).line(22, 0, 16, -44, wood[2], 3).line(-14, -1, -16, -44, wood[2], 2).line(14, -1, 16, -44, wood[1], 2)
+    c.rect(-20, -47, 41, 4, wood[4]).rect(-20, -47, 41, 1, wood[5]).rect(-20, -44, 41, 1, wood[2])
 
 
 rows("mailbox", """

@@ -149,12 +149,13 @@ func (p *computer) today(g *Game, w *World, x, y, wd, ht int) {
 	g.iconAt("coin", x+158-px.Text12.Width(s), y+139, 1, px.Opt{})
 	g.meter(x, y+150, 168, 8, w.XP, w.Level*20+10, px.Gold[4])
 	for i, v := range [3]int{w.Food, w.Rest, w.Fun} {
-		by := y + 166 + i*18
+		by := y + 166 + i*20
 		barIcon(c, i, x+2, by)
-		g.meter(x+22, by+1, 146, 12, v, 1000, [3]uint8{px.Orange[3], px.Mint[2], px.Pink[2]}[i])
+		col, low, _ := needCols(i)
+		g.pill(x+26, by+2, 142, 10, v, col, low)
 	}
 	days, h := int(w.Clock.Age/1440)+1, w.Seconds/3600
-	px.Text10.Text(c, x, y+226, T("Day "+num(days)+" together, "+num(h)+" h played", "在一起的第 "+num(days)+" 天，玩了 "+num(h)+" 小时").String(), cDim, -1)
+	px.Text10.Text(c, x, y+232, T("Day "+num(days)+" together, "+num(h)+" h played", "在一起的第 "+num(days)+" 天，玩了 "+num(h)+" 小时").String(), cDim, -1)
 
 	// what there is to do
 	mx := x + 188

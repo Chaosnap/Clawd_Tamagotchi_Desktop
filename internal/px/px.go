@@ -233,6 +233,7 @@ type Opt struct {
 	Shine  bool     // does not take light
 	Lit    int      // 1..253: at least so much light falls on it
 	Round  []uint16 // its shape, see Round
+	Fig    uint8    // the number of a figure that is lit as a whole, see Stage.Figure
 }
 
 // Put draws q into p, its anchor at (x, y) counted from the anchor of p.

@@ -162,14 +162,17 @@ func topSpan(q *Piece) (a, b int) {
 	return a, a + t[2]
 }
 
-// host finds the table below a point of the room.
-func (d *decor) host(w *World, x int) *Piece {
+// host finds the table below a point: x in the room, y the row on which something would stand.
+func (d *decor) host(w *World, x, y int) (h *Piece) {
+	c, far := d.cell(w), 1<<30
 	for _, q := range d.pieces(w).Pieces {
-		if a, b := topSpan(q); b > a && x >= a && x < b && rowOf(q) == "back" {
-			return q
+		if a, b := topSpan(q); b > a && x >= a && x < b && (rowOf(q) == "back" || rowOf(q) == "front") {
+			if n := abs(footOf(c, q) - topOf(q) - y); n < far {
+				h, far = q, n
+			}
 		}
 	}
-	return nil
+	return
 }
 
 // fits tells why something cannot stand where it is; "" if it can.
@@ -177,10 +180,10 @@ func (d *decor) fits(w *World, q *Piece) string {
 	c := d.cell(w)
 	row := rowOf(q)
 	x, y, bw, bh := boxOf(c, q)
-	if x < c.X-1 || x+bw > c.X+c.W+1 {
+	if row != "rug" && (x < c.X-1 || x+bw > c.X+c.W+1) || q.X < 6 || q.X > c.W-6 { // a mat may lie half in the doorway
 		return pick("The wall is in the way.", "碰到墙了。")
 	}
-	if row == "wall" && (y < c.Y+1 || y+bh > c.Floorline()-1) {
+	if row == "wall" && (y < c.Y-2 || y+bh > c.Floorline()-1) {
 		return pick("Too high or too low.", "太高或者太低了。")
 	}
 	if row == "back" || row == "wall" {
@@ -191,7 +194,7 @@ func (d *decor) fits(w *World, q *Piece) string {
 		}
 	}
 	if row == "top" {
-		a := d.host(w, q.X)
+		a := d.host(w, q.X, footOf(c, q))
 		if a == nil {
 			return pick("There is no table below it.", "下面没有桌子。")
 		}
@@ -254,9 +257,9 @@ func (d *decor) grab(w *World, q *Piece) {
 	d.keep(w)
 	r := d.pieces(w)
 	d.hold, d.was, d.fresh, d.riders, d.row = q, *q, false, nil, rowOf(q)
-	if a, b := topSpan(q); b > a && d.row == "back" {
+	if a, b := topSpan(q); b > a && (d.row == "back" || d.row == "front") {
 		for _, o := range r.Pieces {
-			if o.On > 0 && o.X >= a && o.X < b {
+			if o.On > 0 && o.Y == q.Y && o.X >= a && o.X < b {
 				d.riders = append(d.riders, rider{o, o.X - q.X})
 			}
 		}
@@ -284,7 +287,7 @@ func (d *decor) follow(w *World) {
 	case "front":
 		q.Y = floorDeep + 1
 	case "top":
-		if h := d.host(w, q.X); h != nil {
+		if h := d.host(w, q.X, d.y); h != nil {
 			q.Y, q.On = h.Y, topOf(h)
 		} else {
 			q.Y = 6
@@ -445,7 +448,7 @@ func (d *decor) hands(g *Game, w *World, over bool) {
 			d.x, d.y = d.x+d.off[0], d.y+d.off[1]
 			switch on := standsOn(d.hold.ID); {
 			case on == "wall":
-			case on == "table" && d.y < c.Floorline()+2 && d.host(w, d.x-c.X) != nil:
+			case on == "table" && d.y < c.Floorline()+2 && d.host(w, d.x-c.X, d.y) != nil:
 				d.row = "top"
 			case on == "rug":
 			case d.y > c.Floorline()+13:

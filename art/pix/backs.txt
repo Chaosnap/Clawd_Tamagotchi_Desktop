@@ -469,24 +469,28 @@ YyyyyyyyyyyyyY|
 ..YYyyyyyyyyyy|
 ...YYYyyyyyyyy|
 
-wings_angel n=12 t=16
-..pp............|
+wings_angel n=6 t=16
+.pp.............|
 .pppp...........|
-pppppp..........|
-ppcpppp.........|
-.pcppcpp........|
-..pcppcpp.......|
+.pppppp.........|
+.ppcppppp.......|
+.pppcppppp......|
+..pppcpppp......|
+..ppppcppp......|
 ...pppppp.......|
 ....pppp........|
+.....pp.........|
 --
 ................|
-................|
-..ppp...........|
-ppppppp.........|
+pp..............|
+pppp............|
+pppppp..........|
 ppcppppp........|
-.pcpppppp.......|
-..ppppppp.......|
-....ppp.........|
+.ppcppppp.......|
+.pppcpppp.......|
+..pppppp........|
+...pppp.........|
+.....pp.........|
 
 wings_bee n=11 t=4
 ...ii...........|

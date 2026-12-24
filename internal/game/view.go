@@ -129,6 +129,17 @@ func (v *View) Put(p *px.Pic, x, y int, o px.Opt) {
 	v.C.Draw(p, v.SX(x), v.SY(y), o)
 }
 
+// Body puts somebody who walks about into the picture: he takes one light for all of him, that of the row foot on which he stands.
+func (v *View) Body(p *px.Pic, x, y, foot int, o px.Opt) {
+	a, b, w, h := p.Bounds()
+	a, b = a-p.AX, b-p.AY
+	if o.Flip {
+		a = -a - w + 1
+	}
+	o.Fig = v.S.Figure(v.SX(x+a)-1, v.SY(y+b)-1, v.SX(x+a+w)+1, v.SY(y+b+h)+1, v.SY(foot))
+	v.Put(p, x, y, o)
+}
+
 // Dot fills a small rectangle.
 func (v *View) Dot(x, y, w, h int, c uint8) {
 	a, b := v.SX(x), v.SY(y)
@@ -174,7 +185,7 @@ func (v *View) Light(g Glow, cast bool, room *Cell) {
 
 // Shadow tells the light about somebody who is not a thing.
 func (v *View) Shadow(p *px.Pic, x, y, lift, deep int, flip bool) {
-	v.casters = append(v.casters, px.Caster{P: p, X: v.SX(x), Y: v.SY(y), Lift: lift, Deep: deep, Flip: flip, Fresh: true})
+	v.casters = append(v.casters, px.Caster{P: p, X: v.SX(x), Y: v.SY(y), Lift: lift, Deep: deep, Flip: flip, Fresh: true, Solid: true})
 }
 
 // Blot darkens the ground right below somebody, rx and ry are the radii of the spot.
@@ -356,7 +367,7 @@ func (v *View) shadows(p *Place, s *Scene) {
 		st.Ask = -8 * z
 	}
 	for _, b := range v.blots {
-		st.Contact(v.SX(b[0]), v.SY(b[1]), b[2]*z*2/3, b[3]*z/2, max(3, b[2]*z*2/3), min(b[4]*2, 200))
+		st.Contact(v.SX(b[0]), v.SY(b[1]), max(1, b[2]*z-2), b[3]*z/2, 3*z, min(b[4]*2, 200)) // close to his feet
 	}
 	for i := range v.casters {
 		k := &v.casters[i]

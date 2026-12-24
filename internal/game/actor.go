@@ -22,6 +22,7 @@ type Actor struct {
 	Wide     int // width of the feet
 	Speed    int
 	moved    int // how fast in this tick
+	phase    int // where his legs are, 0..65535, see gait.go
 	ran      bool
 	gear     string // the action with which he walks at the moment: umbrella, skate
 	clip     *Clip
@@ -44,7 +45,8 @@ type Actor struct {
 	Unseen   bool
 	Ghostly  int
 	talkingT int
-	wade     int // how deep he stands in water
+	wade     int     // how deep he stands in water
+	pin      *[3]int // words and camera stay at this point, so high over the ground, while he goes to and fro
 }
 
 // Px gives the place in pixels.
@@ -80,13 +82,11 @@ func (a *Actor) step(vx, vy int) bool {
 	}
 	ok := func(x, y int) bool { return p.Free(x>>8, y>>8, a.Wide) }
 	x, y := a.X, a.Y
-	if !ok(a.X, a.Y) { // he stands in something: let him out
-		a.X, a.Y = clamp(a.X+vx, 0, p.W<<8-1), clamp(a.Y+vy, 0, p.H<<8-1)
-		if a.stuck++; a.stuck > 60 {
-			i, j := p.Near(a.X>>8, a.Y>>8, a.Wide)
-			a.put(p, i, j)
-			a.stuck = 0
-		}
+	if !ok(a.X, a.Y) { // he stands in something, because the room has changed: out by the shortest way, and nowhere else
+		i, j := p.Near(a.X>>8, a.Y>>8, a.Wide)
+		n := max(abs(vx), abs(vy), 256)
+		a.X += clamp(i<<8+128-a.X, -n, n)
+		a.Y += clamp(j<<8+128-a.Y, -n, n)
 		return true
 	}
 	a.stuck = 0
@@ -116,6 +116,9 @@ func (a *Actor) step(vx, vy int) bool {
 // toward goes to a point in pixels; true when it is reached.
 func (a *Actor) toward(x, y, speed int) bool {
 	dx, dy := x<<8+128-a.X, y<<8+128-a.Y
+	if a.Place.ladderAt(a.Px()) != nil {
+		speed = speed * 5 / 8
+	}
 	d := isqrt((dx>>2)*(dx>>2)+(dy>>2)*(dy>>2)) << 2
 	if d <= speed {
 		if a.Place.Free(x, y, a.Wide) {
@@ -163,7 +166,7 @@ func (a *Actor) animate(w *World) Pose {
 	if name == "" || a.moved > 0 && (Clips[name] == nil || !walkable[name]) {
 		run := a.moved > 460
 		switch {
-		case a.moved > 0 && a.Place.onLadder(a.Px()):
+		case a.Place.ladderAt(a.Px()) != nil:
 			name = "climb"
 		case a.gear != "" && (a.moved > 0 || name == "" && a.Dir != Away):
 			name = a.gear
@@ -201,10 +204,20 @@ func (a *Actor) animate(w *World) Pose {
 	a.pose = a.clip.At(a.clipT, &a.from)
 	a.clipT++
 	p := a.pose
+	if name == "climb" {
+		a.climb(w, &p)
+	} else if a.moved > 0 && !glides[name] {
+		a.stride(w, &p, name)
+	}
 	if !p.Back {
 		p.Side = side
 	}
 	return p
+}
+
+// mirrored: he looks to the left with something in his right hand, so his picture is turned over.
+func (a *Actor) mirrored(p *Pose) bool {
+	return a.Dir == Left && !p.Back && handedness[a.clip] && !walkable[a.set]
 }
 
 // Actions during which he can walk.
@@ -258,7 +271,7 @@ func (a *Actor) busy() bool { return !a.script.Done() }
 // stop ends what somebody does.
 func (a *Actor) stop() {
 	a.script.Kill()
-	a.script, a.set, a.way, a.Z = nil, "", nil, 0
+	a.script, a.set, a.way, a.Z, a.pin = nil, "", nil, 0, nil
 }
 
 // Walk goes to a point in pixels and looks for a way; false if he could not come close.

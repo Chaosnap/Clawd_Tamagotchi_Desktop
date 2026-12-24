@@ -54,6 +54,56 @@ type Stage struct {
 	tu     [256]int // light from the sky on it
 	low    [24]int  // light close to the ground
 	tick   int
+	figs   []figure
+	fill   []uint8
+}
+
+// figure is somebody who walks about. Light falls on all of him alike, as on a cut-out of paper: no edge of a shadow or of a room
+// runs across him, he is one flat shape everywhere.
+type figure struct {
+	x0, y0, x1, y1 int    // where he may be in the picture
+	mid, wide      int    // the middle and half the width of his feet
+	foot           int    // the row on which he stands
+	lamp           [3]int // light of the lamps, 8 times
+	sun            int    // how much of the sun reaches him, 0..256
+}
+
+// Figure announces somebody whose picture lies inside of a rectangle and gives the number for Opt.Fig.
+func (s *Stage) Figure(x0, y0, x1, y1, foot int) uint8 {
+	if len(s.figs) == 250 {
+		return 0
+	}
+	s.figs = append(s.figs, figure{x0: max(x0, 0), y0: max(y0, 0), x1: min(x1, s.C.W), y1: min(y1, s.C.H), mid: (x0 + x1) / 2, wide: max((x1-x0)/4, 1), foot: foot})
+	return uint8(len(s.figs))
+}
+
+// gather finds the one light for every figure: the mean of what falls on it.
+func (s *Stage) gather() {
+	w, h := s.C.W, s.C.H
+	for i := range s.figs {
+		f := &s.figs[i]
+		code, n, sum := uint16(figured|(i+1)), 0, [3]int{}
+		for y := f.y0; s.lit && y < f.y1; y++ {
+			for x := f.x0; x < f.x1; x++ {
+				if k := y*w + x; s.C.N[k] == code {
+					l := s.lamp[k*3 : k*3+3]
+					sum[0], sum[1], sum[2], n = sum[0]+int(l[0]), sum[1]+int(l[1]), sum[2]+int(l[2]), n+1
+				}
+			}
+		}
+		for k := range f.lamp {
+			f.lamp[k] = sum[k] / max(n, 1)
+		}
+		f.sun = 256
+		if j := f.foot + s.Ask; s.shady && j >= 0 && j < h {
+			m, n := 0, 0
+			for x := max(0, f.mid-f.wide); x <= min(w-1, f.mid+f.wide); x++ {
+				m += min(255, int(s.near[(2*j*w+x)*2])+int(s.far[j*w+x]))
+				n++
+			}
+			f.sun -= m / max(n, 1) * 220 >> 8
+		}
+	}
 }
 
 type span struct{ a, b int16 } // the left and the right end of a row, from the anchor; a > b: empty
@@ -79,6 +129,7 @@ type Caster struct {
 	Half  int // half the width of its foot, 0: as wide as the picture
 	Fresh bool
 	Leafy bool // light comes through it
+	Solid bool // its shadow has no gaps: between legs there is none to be seen
 }
 
 // Pane is a window through which the sun falls into a room.
@@ -133,6 +184,7 @@ func NewStage(w, h int) *Stage {
 	s := &Stage{Zoom: 16, Flat: 27, Before: 14, C: NewCanvas(w, h), F: NewCanvas(2*w, 2*h), Wet: make([]uint8, n), near: make([]uint8, 4*n), far: make([]uint8, n), ao: make([]uint8, n), lamp: make([]uint16, n*3),
 		mask: make([]uint8, n), wmask: make([]uint8, n), tmp: make([]uint8, 4*n), acc: make([]int32, 2*w), bank: make([]int16, n), edge: make([]uint16, n), spans: map[*Pic][]span{}}
 	s.C.Z, s.C.N = make([]int16, n), make([]uint16, n)
+	s.fill = make([]uint8, 0, 512)
 	s.bw, s.bh = w/2, h/2
 	s.glow, s.work, s.soft, s.wide = make([]int32, s.bw*s.bh*3), make([]int32, s.bw*s.bh*3), make([]int32, s.bw*s.bh*3), make([]int32, (s.bw/2)*(s.bh/2)*3)
 	for y := range h {
@@ -149,6 +201,7 @@ func NewStage(w, h int) *Stage {
 // Begin forgets the last picture. The rows of the ground are set as if there was nothing but ground. Side, High and Zoom must be set.
 func (s *Stage) Begin(t int) {
 	s.tick = t
+	s.figs = s.figs[:0]
 	clear(s.Wet)
 	clear(s.C.N)
 	clear(s.ao)
@@ -243,6 +296,9 @@ func (s *Stage) SunShadow(k Caster, skew, flat int) {
 			x0 -= p.AX * st
 		}
 		soft := min(max(h-4*st, 0)*14/st, 255)
+		if k.Solid {
+			row = filled(row, s.fill[:0])
+		}
 		for q := 0; q < p.W; q++ {
 			u := q
 			if k.Flip {
@@ -283,6 +339,22 @@ func (s *Stage) SunShadow(k Caster, skew, flat int) {
 			}
 		}
 	}
+}
+
+// filled gives a row whose gaps are closed.
+func filled(row, to []uint8) []uint8 {
+	a, b := 0, len(row)-1
+	for a <= b && row[a] == 0 {
+		a++
+	}
+	for b > a && row[b] == 0 {
+		b--
+	}
+	to = append(to, row...)
+	for i := a; i <= b; i++ {
+		to[i] = 1
+	}
+	return to
 }
 
 // Dim takes a part of the sun away from a rectangle, a: 0..255.
@@ -482,7 +554,7 @@ func (s *Stage) Shine(q Lamp, l []Caster) {
 				m := 256
 				if b != y { // it stands: we see its front, which is dark if the lamp is behind it
 					m = min(max(176+(q.Y-b)*120/near, 64), 256)
-					if n := shape[i]; n != 0 {
+					if n := shape[i]; n != 0 && n < figured {
 						m = m * min(max(236+((int(n&255)-128)*dz-(int(n>>8)-128)*dx)*3/r, 90), 400) >> 8
 					}
 				}
@@ -655,6 +727,7 @@ func abs(a int) int {
 // show goes into the glow.
 func (s *Stage) Light() {
 	clear(s.glow)
+	s.gather()
 	Bands(0, s.C.H, 2, func(a, b int) {
 		for y := a; y < b; y++ {
 			s.row(y)
@@ -689,7 +762,16 @@ func (s *Stage) row(y int) {
 		r, g, b := int(p&255), int(p>>8&255), int(p>>16&255)
 		f, i := int(z[x]), y*w+x
 		ka, kf := 256-int(ao[x]), 256
-		if v := shape[x]; v != 0 {
+		if v := shape[x]; v > figured {
+			q := &s.figs[v&255-1]
+			l := [3]int{}
+			for k := range l {
+				l[k] = max(s.Amb[k]+s.Sun[k]*q.sun>>8, e) + q.lamp[k]>>3
+			}
+			p, _ = s.under(r, g, b, l[0], l[1], l[2])
+			o0[2*x], o0[2*x+1], o1[2*x], o1[2*x+1] = p, p, p, p
+			continue
+		} else if v != 0 {
 			kf, ka = max(s.tx[v>>8]+s.ty[v&255], 20), ka*s.tu[v&255]>>8
 		}
 		v0, v1, v2, v3 := 256, 256, 256, 256

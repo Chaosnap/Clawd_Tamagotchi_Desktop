@@ -24,6 +24,7 @@ type live struct {
 	shows      []*co.C // events that run beside everything else
 	camX, camY int
 	camTo      *[2]int // the camera looks at this point instead of at him
+	swung      *Thing  // the swing that he has moved
 	quake      int
 	plan       dayWeather
 	next       dayWeather
@@ -302,6 +303,7 @@ func (w *World) tick() {
 			t.Shake--
 		}
 	}
+	w.restSwing()
 	w.sky()
 	if w.since++; w.since > 60*60 {
 		w.since = 0

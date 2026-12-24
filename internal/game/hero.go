@@ -26,6 +26,7 @@ type Hero struct {
 	robe    *Outfit // worn for the moment instead of his clothes: pyjamas, bathrobe
 	food    string  // what he holds while he eats
 	board   bool    // stands on the skateboard
+	push    int     // how fast the player makes him go in this tick
 }
 
 // morph is something he has turned into.
@@ -35,7 +36,7 @@ type morph struct {
 }
 
 func (h *Hero) tick(w *World) {
-	h.moved = 0
+	h.moved, h.push = h.push, 0
 	g := w.g
 	h.script.Step()
 	if h.script != nil && h.script.Done() {
@@ -112,7 +113,7 @@ func (h *Hero) tick(w *World) {
 // pose2 draws the doll; a figure that looks to the left with something in its hand is drawn mirrored.
 func (h *Hero) pose2(w *World, p *Pose, o *Outfit) {
 	h.flip = false
-	if p.Side < 0 && handedness[h.clip] && !walkable[h.set] {
+	if p.Side < 0 && h.mirrored(p) {
 		p.Side, h.flip = -p.Side, true
 	}
 	h.pic = h.doll.Draw(p, o, w.T)
@@ -135,7 +136,7 @@ func (h *Hero) Draw(v *View) {
 	low := max(h.pose.Low, h.quilt)
 	if h.wade > 0 && h.morph == nil { // what is under water cannot be seen
 		off := v.C.Clip(0, 0, ViewW, v.SY(y))
-		v.Put(h.pic, x+h.px, y+h.py+h.wade+low, px.Opt{Flip: h.flip, Lit: 160})
+		v.Body(h.pic, x+h.px, y+h.py+h.wade+low, y, px.Opt{Flip: h.flip, Lit: 160})
 		off()
 		r := 9 + v.T/14&3
 		v.Dot(x-r-1, y, 3, 1, px.Water[5])
@@ -143,15 +144,16 @@ func (h *Hero) Draw(v *View) {
 		v.Dot(x-7, y+1, 14, 1, px.Water[2])
 		return
 	}
-	if low == 0 && !h.Place.onLadder(x, y) {
-		v.Blot(x, y-1, max(4, 11-h.Z/8), 2, 70)
+	climbs := h.Place.ladderAt(x, y) != nil
+	if low == 0 && !climbs {
+		v.Blot(x, y-1, max(4, 8-h.Z/8), 1, 50)
 	}
 	if h.morph != nil {
 		h.drawMorph(v, x, y-h.Z)
 		return
 	}
-	v.Put(h.pic, x+h.px, y+h.py-h.Z+low, px.Opt{Flip: h.flip, Alpha: h.Ghostly, Lit: 160}) // he can always be seen
-	if h.Ghostly == 0 {
+	v.Body(h.pic, x+h.px, y+h.py-h.Z+low, y, px.Opt{Flip: h.flip, Alpha: h.Ghostly, Lit: 160}) // he can always be seen
+	if h.Ghostly == 0 && !climbs {
 		v.Shadow(h.pic, x+h.px, y, h.Z-h.py-low, 6, h.flip)
 	}
 	if h.holdT > 0 {
@@ -178,7 +180,7 @@ func (h *Hero) drawMorph(v *View, x, y int) {
 	}
 	q := *p
 	q.AX, q.AY = p.W/2, p.H
-	v.Put(&q, x, y-max(0, bob)-m.High, o)
+	v.Body(&q, x, y-max(0, bob)-m.High, y, o)
 	v.Shadow(&q, x, y, m.High+max(0, bob), 6, o.Flip)
 	if m.Eyes != 0 { // his eyes stay the same
 		ex := []int{-m.Eyes, m.Eyes - 2}
@@ -280,12 +282,16 @@ func (w *World) control(in *Input) {
 			sp = sp * 7 / 4
 		}
 		sp = sp * w.pace() / 100
+		rail := h.Place.ladderAt(h.Px())
+		if rail != nil {
+			sp = sp * 5 / 8
+		}
 		if dx != 0 && dy != 0 {
 			sp = sp * 181 >> 8
 		}
-		h.moved = sp
+		h.push = sp
 		if dx != 0 && dy != 0 {
-			h.moved = sp * 3 / 2
+			h.push = sp * 3 / 2
 		}
 		if dy == 0 || dx != 0 && (h.Dir == Right || h.Dir == Left) {
 			h.Dir = Left
@@ -304,7 +310,11 @@ func (w *World) control(in *Input) {
 				h.Dir = Right
 			}
 		}
-		h.step(dx*sp, dy*sp)
+		if !h.step(dx*sp, dy*sp) {
+			h.push = 0 // he stands before a wall
+		} else if rail != nil && dy != 0 { // his hands are on both sides of the ladder
+			h.X += clamp(rail[0]<<8+128-h.X, -200, 200)
+		}
 		w.crossDoor()
 	}
 	w.near = w.findTarget()
@@ -495,6 +505,9 @@ type target struct {
 	drop   int // number + 1
 	plot   *[2]int
 	water  bool
+	out    bool    // the way out
+	rail   *[3]int // a ladder
+	up     bool    // and where he goes on it
 	x, y   int
 	hint   string
 	x0, y0 int // the place where a mark floats
@@ -612,6 +625,26 @@ func (w *World) findTarget() *target {
 			try(7, target{plot: c, x: x, y: y - 2, hint: s, x0: x, y0: y - 18})
 		}
 	}
+	if x, y, near, ok := w.here.wayOut(); ok && hx < x+near {
+		s := pick("Go out", "出门")
+		if w.here.Spot != nil {
+			s = pick("Go back", "往回走")
+		}
+		try(6, target{out: true, x: x, y: y, hint: s, x0: x, y0: y - 44})
+	}
+	if q := w.here.House; q != nil {
+		for i := range q.Ladders {
+			l := &q.Ladders[i]
+			if abs(hx-l[0]) > 13 {
+				continue
+			}
+			if hy >= l[2]-2 && hy < l[2]+floorDeep+4 {
+				try(5, target{rail: l, up: true, x: l[0], y: l[2] + 8, hint: pick("Climb up", "爬上去"), x0: l[0], y0: l[2] - 40})
+			} else if hy >= l[1]-2 && hy < l[1]+floorDeep {
+				try(5, target{rail: l, x: l[0], y: l[1] + 8, hint: pick("Climb down", "爬下去"), x0: l[0], y0: l[1] - 26})
+			}
+		}
+	}
 	if best == nil && w.here.G != nil {
 		wx, wy := fx, fy
 		if h.Dir == Right || h.Dir == Left {
@@ -677,6 +710,9 @@ func (w *World) targetAt(x, y int) *target {
 		}
 	}
 	if best == nil {
+		if ox, oy, _, ok := w.here.wayOut(); ok && x < ox+4 && y > oy-60 {
+			return &target{out: true, x: ox, y: oy}
+		}
 		if c := w.plotFor(x, y); c != nil && w.plotHint(c[0], c[1]) != "" {
 			px0, py0 := w.bedPx(w.here, c[0], c[1])
 			return &target{plot: c, x: px0, y: py0 - 2}
@@ -706,6 +742,7 @@ func (s *S) WalkTo(t *target) bool {
 		return s.Walk(x, y)
 	}
 	switch {
+	case t.out || t.rail != nil: // they go by themselves
 	case t.folk != nil:
 		x, y := t.folk.Px()
 		d := 19
