@@ -59,6 +59,7 @@ type Game struct {
 	W     *World // the world that is played, nil at the title
 	Quit  bool
 	Blind bool // a robot plays, nobody looks
+	Rest  int  // the window is not in front: the world is painted every so many ticks only
 
 	ui        UI
 	stack     []Screen

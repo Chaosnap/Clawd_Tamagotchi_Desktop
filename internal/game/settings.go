@@ -211,7 +211,7 @@ func (g *Game) heads(fresh bool) *[Slots + 1]*Head {
 	return g.head
 }
 
-const cardW, cardH = 168, 92
+const cardW, cardH = 168, 96
 
 // card of a world: he stands in its light.
 func (g *Game) slotCard(id string, x, y, slot int, now bool) (hot, hit bool) {
@@ -227,7 +227,7 @@ func (g *Game) slotCard(id string, x, y, slot int, now bool) (hot, hit bool) {
 		g.block(x+2, y+2, cardW-4, cardH-4, px.Wood[7], 1)
 		c.Rect(x+cardW/2-8, y+34, 16, 4, px.Wood[5])
 		c.Rect(x+cardW/2-2, y+28, 4, 16, px.Wood[5])
-		px.Text12.Center(c, x, y+58, cardW, pick("empty", "空位"), px.Wood[4])
+		px.Text12.Center(c, x, y+58, cardW, pick("empty", "空位"), cDim)
 		return
 	}
 	q := hourOf(h.Clock.Min(), &Air{})
@@ -250,11 +250,11 @@ func (g *Game) slotCard(id string, x, y, slot int, now bool) (hot, hit bool) {
 	off()
 	px.Text12.Outlined(c, x+cardW-8-px.Text12.Width(clockText(h.Clock.Min())), y+6, clockText(h.Clock.Min()), px.Grey[7], px.Ink[1])
 	px.Text10.Outlined(c, x+cardW-8-px.Text10.Width(num(slot)), y+44, num(slot), px.Grey[7], px.Ink[1])
-	g.text(x+8, y+63, fitted(px.Text12, h.Name, 90))
-	px.Text10.Right(c, x+cardW-8, y+65, pick("Lv ", "等级 ")+num(h.Level), px.Crab[2])
+	g.text(x+8, y+64, fitted(px.Text12, h.Name, 90))
+	px.Text10.Right(c, x+cardW-8, y+66, pick("Lv ", "等级 ")+num(h.Level), px.Crab[2])
 	d := h.Clock.Today()
-	px.Text10.Text(c, x+8, y+78, d.String()+pick(", day ", "，第 ")+num(int(h.Clock.Age/1440)+1)+pick("", " 天"), cDim, -1)
-	px.Text10.Right(c, x+cardW-8, y+78, num(h.Seconds/3600)+":"+num(h.Seconds/60%60/10)+num(h.Seconds/60%60%10), cDim)
+	px.Text10.Text(c, x+8, y+80, d.String()+pick(", day ", "，第 ")+num(int(h.Clock.Age/1440)+1)+pick("", " 天"), cDim, -1)
+	px.Text10.Right(c, x+cardW-8, y+80, num(h.Seconds/3600)+":"+num(h.Seconds/60%60/10)+num(h.Seconds/60%60%10), cDim)
 	return
 }
 
@@ -265,7 +265,7 @@ func (p *computer) saves(g *Game, w *World, x, y, wd, ht int) {
 	}
 	g.dim(x, y, pick("Saved by itself every minute. Choose another place to put a copy there.", "每分钟自动存一次。选别的位置可以存一份副本。"))
 	for i := 1; i <= Slots; i++ {
-		_, hit := g.slotCard("slot"+num(i), x+(i-1)%3*(wd-cardW)/2, y+24+(i-1)/3*(cardH+10), i, i == w.slot)
+		_, hit := g.slotCard("slot"+num(i), x+(i-1)%3*(wd-cardW)/2, y+22+(i-1)/3*(cardH+8), i, i == w.slot)
 		if !hit {
 			continue
 		}
@@ -286,7 +286,7 @@ func (p *computer) saves(g *Game, w *World, x, y, wd, ht int) {
 			put()
 		}
 	}
-	by := y + ht - 32
+	by := y + ht - 28
 	if u.Button("now", x, by, 122, 26, pick("Save now", "现在存一次")) {
 		w.save(g, w.slot)
 		g.heads(true)
@@ -309,6 +309,20 @@ func (g *Game) toTitle() {
 	g.W, g.pc = nil, nil
 	g.toasts = nil
 	g.Swap(newTitle(g))
+}
+
+// Leave is called when the window is closed: everything is saved.
+func (g *Game) Leave() { g.leaveGame() }
+
+// Typing tells whether the keys write a text at the moment.
+func (g *Game) Typing() bool { return g.ui.field != "" }
+
+// Snap keeps a picture of the window.
+func (g *Game) Snap() {
+	g.Photo("clawd_" + g.In.Now.Format("2006-01-02_150405"))
+	g.flash = max(g.flash, 90)
+	g.Sound("shutter")
+	g.Toast("i_photo", pick("Kept in the folder “photos”", "截图放进 photos 文件夹了"))
 }
 
 func (g *Game) leaveGame() {

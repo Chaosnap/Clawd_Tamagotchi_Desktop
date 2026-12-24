@@ -503,7 +503,7 @@ func (p *computer) seeds(g *Game, w *World, x, y, wd, ht int) {
 		g.dim(dx, yy+4+i*16, n.String())
 		g.pips(dx+44, yy+7+i*16, s.Gene[i], cols[i])
 	}
-	g.para(dx+90, yy+4, dw-90, pick("Ripe plants pass on two of their traits.", "成熟的作物会把特点传给种子。"), px.Wood[4])
+	g.para(dx+90, yy+4, dw-90, pick("Ripe plants pass on two of their traits.", "成熟的作物会把特点传给种子。"), cDim)
 	if u.Button("sow", dx, y+ht-38, dw/2-4, 26, pick("Sow these", "就种这个")) {
 		w.SeedAt = l[k]
 		has := false

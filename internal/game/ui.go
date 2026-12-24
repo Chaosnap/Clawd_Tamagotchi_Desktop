@@ -64,6 +64,11 @@ func (u *UI) end() {
 	}
 	if at < 0 { // nothing is chosen yet: the first thing on the page itself
 		at = 0
+		for i, w := range u.now { // a page without anything to choose leaves it on the open tab
+			if w.sel {
+				at = i
+			}
+		}
 		for i := len(u.now) - 1; i >= 0; i-- {
 			if u.now[i].row == 0 {
 				at = i
@@ -403,13 +408,10 @@ func (u *UI) Row(id string, x, y, w, h int, label, right string, dim bool) (hot,
 	u.own()
 	ink := cInk
 	if dim {
-		ink = px.Wood[4]
+		ink = cDim
 	}
-	if hot {
-		u.g.block(x, y, w, h, px.Crab[3], 1)
-		ink = px.Grey[7]
-	}
-	px.Text12.Text(u.c, x+6, y+(h-14)/2, label, ink, -1)
+	u.choose(hot, x, y, w, h)
+	px.Text12.Text(u.c, x+6+b2i(hot)*2, y+(h-14)/2, label, ink, -1)
 	if right != "" {
 		px.Text12.Right(u.c, x+w-6, y+(h-14)/2, right, ink)
 	}
@@ -420,6 +422,14 @@ func (u *UI) Row(id string, x, y, w, h int, label, right string, dim bool) (hot,
 }
 
 // Line is a line of a list that is painted by whoever asks for it; this is its background. on: it is the one that is being looked at.
+// choose is how a chosen line looks everywhere: a darker sheet with an orange mark at its left. The text on it keeps its colour.
+func (u *UI) choose(hot bool, x, y, w, h int) {
+	if hot {
+		u.g.block(x, y, w, h, px.Wood[6], 1)
+		u.c.Rect(x, y+4, 2, h-8, px.Crab[3])
+	}
+}
+
 func (u *UI) Line(id string, x, y, w, h int, on bool) (hot, hit bool) {
 	hot, hit = u.Area(id, x, y, w, h)
 	u.own()
@@ -463,15 +473,18 @@ func (u *UI) Slot(id string, x, y int, thing string, n int, on bool) (hot, hit b
 // Toggle is a switch.
 func (u *UI) Toggle(id string, x, y, w int, label string, v *bool) bool {
 	hot, hit := u.Row(id, x, y, w, 20, label, "", false)
-	bx := x + w - 34
-	fill, knob := px.Wood[4], bx+2
+	bx := x + w - 38
+	fill, knob := px.Wood[7], bx+2
 	if *v {
-		fill, knob = px.Mint[2], bx+16
+		fill, knob = px.Mint[2], bx+18
 	}
-	u.c.Rect(bx, y+3, 30, 14, cEdge)
-	u.c.Rect(bx+2, y+5, 26, 10, fill)
-	u.c.Rect(knob, y+5, 12, 10, px.Grey[7])
-	_ = hot
+	u.g.block(bx, y+3, 32, 14, cEdge, 1)
+	u.c.Rect(bx+2, y+5, 28, 10, fill)
+	u.c.Rect(knob-2, y+5, 14, 10, cEdge)
+	if hot && u.down() {
+		knob += 1 - 2*b2i(*v)
+	}
+	u.c.Rect(knob, y+5, 10, 10, px.Grey[7])
 	if hit {
 		*v = !*v
 	}
@@ -482,12 +495,8 @@ func (u *UI) Toggle(id string, x, y, w int, label string, v *bool) bool {
 func (u *UI) Slider(id string, x, y, w int, label string, v *int, top int) bool {
 	hot, _ := u.Area(id, x, y, w, 20)
 	u.own()
-	ink := cInk
-	if hot {
-		u.g.block(x, y, w, 20, px.Crab[3], 1)
-		ink = px.Grey[7]
-	}
-	px.Text12.Text(u.c, x+6, y+3, label, ink, -1)
+	u.choose(hot, x, y, w, 20)
+	px.Text12.Text(u.c, x+6+b2i(hot)*2, y+3, label, cInk, -1)
 	bx, bw := x+w-118, 100
 	u.c.Rect(bx, y+8, bw, 4, cEdge)
 	u.c.Rect(bx, y+8, bw**v/top, 4, px.Gold[4])
@@ -527,11 +536,11 @@ func (u *UI) Choice(id string, x, y, w int, label string, v *int, names []string
 	hot, hit := u.Row(id, x, y, w, 20, label, "", false)
 	ink := cInk
 	if hot {
-		ink = px.Grey[7]
+		ink = px.Crab[1]
 	}
 	s := names[clamp(*v, 0, len(names)-1)]
 	sw := 104
-	px.Text12.Center(u.c, x+w-sw-14, y+3, sw, s, ink)
+	px.Text12.Center(u.c, x+w-sw-14, y+3, sw, s, cInk)
 	for i := range 3 {
 		u.c.Rect(x+w-sw-22+i*2, y+9-i*2, 2, 2+i*4, ink)
 		u.c.Rect(x+w-10-i*2, y+9-i*2, 2, 2+i*4, ink)
@@ -586,7 +595,7 @@ func (u *UI) Tabs(x, y, wd int, v *int, names ...string) bool {
 		fill, ink, d, low := px.Wood[6], cDim, 2, 20
 		switch {
 		case i == old && hot && !u.mouse:
-			fill, ink, d = px.Crab[3], px.Grey[7], 0
+			fill, ink, d, low = cPaper, px.Crab[2], 0, 22
 		case i == old:
 			fill, ink, d, low = cPaper, cInk, 0, 22
 		case hot:
@@ -596,7 +605,7 @@ func (u *UI) Tabs(x, y, wd int, v *int, names ...string) bool {
 		c.Rect(x, y+d+2, w, low-d-2, cEdge)
 		c.Rect(x+2, y+d+2, w-4, low-d-2, fill)
 		if fill == cPaper {
-			c.Rect(x+2, y+2, w-4, 2, px.Crab[3])
+			c.Rect(x+2, y+2, w-4, 2+2*b2i(hot && !u.mouse), px.Crab[3])
 		}
 		px.Text12.Center(c, x, y+4+d/2, w, n, ink)
 		if hit || hot && !u.mouse {

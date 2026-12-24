@@ -1,0 +1,68 @@
+# Builds the game for macOS, Windows and Linux, opens each once in a real window, and puts the packages into a release:
+# every push renews the preview "nightly"; when the file VERSION holds 1.0.0 or more and that release does not exist yet, it is made, too.
+name: build
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["docs/**", "**.md"]
+  workflow_dispatch:
+
+concurrency:
+  group: build
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  package:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {name: mac, os: macos-15}
+          - {name: windows, os: windows-2025}
+          - {name: linux-x64, os: ubuntu-24.04}
+          - {name: linux-arm64, os: ubuntu-24.04-arm}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version: "1.27.x"
+          cache-dependency-path: go.mod
+      - name: Libraries for a window
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libasound2-dev libgl1-mesa-dev libxcursor-dev libxi-dev libxinerama-dev libxrandr-dev libxxf86vm-dev libgl1-mesa-dri xvfb
+      - name: Build, look, pack
+        shell: bash
+        run: bash tools/package.sh ${{ matrix.name }}
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: package-${{ matrix.name }}
+          path: |
+            dist
+            log
+          if-no-files-found: ignore
+
+  release:
+    needs: package
+    if: always() && !cancelled()
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          path: got
+          merge-multiple: true
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TOKEN: ${{ github.token }}
+        run: bash tools/release.sh

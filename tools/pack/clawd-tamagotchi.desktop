@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Clawd Tamagotchi
+Comment=Live with a small orange block crab
+Comment[zh_CN]=和小克一起过日子
+Exec=clawd-tamagotchi
+Icon=clawd-tamagotchi
+Categories=Game;Simulation;
+StartupWMClass=clawd-tamagotchi
+Terminal=false

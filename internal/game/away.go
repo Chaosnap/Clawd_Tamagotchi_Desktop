@@ -290,7 +290,7 @@ func (a *awayCard) Run(g *Game, on bool) {
 		dx := max(0, 8-at) * 4
 		t := w.Clock.dateOf(d.Day)
 		px.Text10.Text(c, x+20+dx, ry+4, t.String(), cDim, -1)
-		px.Text10.Text(c, x+20+dx, ry+17, weekdays[t.Wd].String(), px.Wood[4], -1)
+		px.Text10.Text(c, x+20+dx, ry+17, weekdays[t.Wd].String(), cDim, -1)
 		weatherIcon(c, x+72+dx, ry+7, d.W, 720, g.T)
 		g.icon(d.Icon, x+98+dx, ry+1, px.Opt{})
 		right := x + wd - 18

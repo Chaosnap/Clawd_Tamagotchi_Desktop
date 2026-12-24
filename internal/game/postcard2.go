@@ -137,7 +137,7 @@ func MenuCards() (l []Postcard) {
 		for _, k := range keys {
 			g.press(k)
 		}
-		g.wait(3)
+		g.wait(14)
 		l = append(l, g.snap(name))
 	}
 	for i, a := range apps {

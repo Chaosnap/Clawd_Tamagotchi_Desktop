@@ -2,6 +2,10 @@
 __pycache__/
 *.pyc
 /.ci/
+/.build/
+/log/
+/got/
+/build-report/
 /report/
 /dist/
 /build/

@@ -361,8 +361,8 @@ func (t *title) language(g *Game, on bool) {
 
 func (t *title) slots(g *Game, on bool) {
 	u := &g.ui
-	x, y := 50, 46
-	g.Window(x, y, 540, 272, pick("Worlds", "存档"), 1)
+	x, y := 50, 42
+	g.Window(x, y, 540, 278, pick("Worlds", "存档"), 1)
 	u.begin("title-slots", on)
 	if u.Key(KMenu, x+530-capWidth(g.keyName(KMenu)), y+3) {
 		t.turn(g, "")
@@ -380,7 +380,7 @@ func (t *title) slots(g *Game, on bool) {
 	if ok && u.on {
 		t.slot = at
 	}
-	by := y + 238
+	by := y + 243
 	if u.Button("shut", x+12, by, 100, 24, pick("Back", "返回")) {
 		t.turn(g, "")
 	}
@@ -467,7 +467,7 @@ func (t *title) register(g *Game, on bool) {
 	if u.Choice("clock", fx, y+210, fw, pick("Time", "时间"), &k, []string{pick("like here", "和现实同步"), pick("his own", "小克的时间")}) {
 		f.own = k == 1
 	}
-	g.para(fx, y+232, fw, [2]Tx{T("Your clock, your seasons, your festivals.", "跟着你的钟表、季节和节日走。"), T("A day is 24 minutes, a season is a week.", "一天 24 分钟，一季七天。")}[k].String(), px.Wood[4])
+	g.para(fx, y+232, fw, [2]Tx{T("Your clock, your seasons, your festivals.", "跟着你的钟表、季节和节日走。"), T("A day is 24 minutes, a season is a week.", "一天 24 分钟，一季七天。")}[k].String(), cDim)
 	if u.Button("stamp", x+wd-134, y+ht-46, 112, 26, pick("Stamp it", "盖章入住")) {
 		free := 0
 		for i := Slots; i >= 1; i-- {

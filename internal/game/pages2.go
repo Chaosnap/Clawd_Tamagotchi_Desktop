@@ -120,7 +120,7 @@ func (p *computer) friends(g *Game, w *World, x, y, wd, ht int) {
 	yy := y + 128
 	g.dim(dx, yy, pick("Likes", "喜欢"))
 	if len(f.Known) == 0 {
-		g.para(dx+44, yy, dw-44, pick("Not known yet. A present would tell.", "还不知道。送点东西试试看。"), px.Wood[4])
+		g.para(dx+44, yy, dw-44, pick("Not known yet. A present would tell.", "还不知道。送点东西试试看。"), cDim)
 	}
 	for i, q := range f.Known {
 		if i < 9 {
@@ -141,7 +141,7 @@ func (p *computer) friends(g *Game, w *World, x, y, wd, ht int) {
 			g.sprite("j_check", dx+82+px.Text12.Width(nameOf(f.Wish)), yy+7, px.Opt{})
 		}
 	} else {
-		g.para(dx+44, yy, dw-44, pick("Nothing at the moment.", "暂时没有。"), px.Wood[4])
+		g.para(dx+44, yy, dw-44, pick("Nothing at the moment.", "暂时没有。"), cDim)
 	}
 	yy += 26
 	if s := aboutFolk[d.ID]; s.En != "" {
@@ -218,7 +218,7 @@ func (p *computer) calendar(g *Game, w *World, x, y, wd, ht int) {
 		c.Rect(cx+2, cy+2, 46, rowH-6, fill)
 		ink := cInk
 		if from+i < day {
-			ink = px.Wood[4]
+			ink = cDim
 		}
 		px.Text10.Text(c, cx+4, cy+2, num(d.D), ink, -1)
 		if f := w.feastOf(d); f != nil {
@@ -283,9 +283,9 @@ func (p *computer) calendar(g *Game, w *World, x, y, wd, ht int) {
 		}
 	}
 	if !some {
-		g.para(dx, yy, dw, pick("Nothing written down. A free day.", "没有安排，空白的一天。"), px.Wood[4])
+		g.para(dx, yy, dw, pick("Nothing written down. A free day.", "没有安排，空白的一天。"), cDim)
 	}
-	px.Text10.Text(c, x, y+ht-10, pick("The weather is known for four days.", "天气预报看得到四天之内。"), px.Wood[4], -1)
+	px.Text10.Text(c, x, y+ht-10, pick("The weather is known for four days.", "天气预报看得到四天之内。"), cDim, -1)
 }
 
 // ---- the diary
@@ -310,7 +310,7 @@ func (p *computer) diary(g *Game, w *World, x, y, wd, ht int) {
 		n := len(w.Diary)
 		page(dx, dw)
 		for i := range 11 {
-			c.Rect(dx+12, y+44+i*16, dw-24, 1, px.Blue[6])
+			c.Rect(dx+12, y+46+i*16, dw-24, 1, px.Blue[6])
 		}
 		id := func(i int) string { return num(n - i) }
 		at, used := p.tiles(g, "note", x, y, 1, 9, 248, 25, n, func(i, sx, sy int) (hot, hit bool) {
@@ -432,7 +432,7 @@ func (p *computer) diary(g *Game, w *World, x, y, wd, ht int) {
 			c.Rect(dx+4, y+8, 240, 158, px.Grey[7])
 			p.photo(g, id(k), dx+12, y+16, 224, 126)
 			px.Text10.Center(c, dx+4, y+148, 240, id(k), cDim)
-			g.para(dx+4, y+180, dw-8, pick("The files lie in the folder “photos” beside the saves.", "照片文件在存档旁边的 photos 文件夹里。"), px.Wood[4])
+			g.para(dx+4, y+180, dw-8, pick("The files lie in the folder “photos” beside the saves.", "照片文件在存档旁边的 photos 文件夹里。"), cDim)
 		}
 	}
 }

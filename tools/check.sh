@@ -1,27 +1,37 @@
 #!/bin/bash
 # Everything the workflow "check" does. Meant for GitHub Actions; every step writes a log to report/, a failure does not stop the others.
+# Steps that do not need each other run side by side; the measurements run alone at the end.
 cd "$(dirname "$0")/.." || exit 1
-rm -rf report && mkdir -p report/sheets report/shots report/music
-: > report/summary.txt
+rm -rf report && mkdir -p report/sheets report/shots report/music /tmp/steps
+n=0
 step() {
-  local name=$1 t0 r; shift; t0=$(date +%s%N)
+  local at name=$1 t0 r; shift; at=$(printf %02d $n); t0=$(date +%s%N)
   if "$@" > "report/$name.log" 2>&1; then r="ok  "; else r=FAIL; fi
-  printf '%s %-8s %6d ms\n' "$r" "$name" $((($(date +%s%N) - t0) / 1000000)) >> report/summary.txt
+  printf '%s %-8s %6d ms\n' "$r" "$name" $((($(date +%s%N) - t0) / 1000000)) > "/tmp/steps/$at"
   [ "$r" != FAIL ]
 }
-step font python3 art/font.py
-step art python3 art/build.py report/sheets
-mkdir -p report/assets && cp -r assets/gfx assets/font report/assets/
-if [ -d cmd/studio ]; then
-  if step build go build -gcflags='github.com/Chaosnap/...=-e' -o /tmp/studio ./cmd/studio; then
-    step vet go vet ./internal/... ./assets ./cmd/studio
-    step test go test ./internal/...
-    step bench go test -run XXX -bench . -benchtime 60x ./internal/game && grep -E '^Benchmark' report/bench.log | awk '{printf "     %-22s %6.2f ms\n", $1, $3/1e6}' >> report/summary.txt
-    go test -run XXX -bench 'Living|Plaza|Lake' -benchtime 100x -cpuprofile /tmp/cpu.prof -o /tmp/game.test ./internal/game > /dev/null 2>&1 && go tool pprof -top -nodecount=40 /tmp/game.test /tmp/cpu.prof > report/profile.txt 2>&1
-    step sheets /tmp/studio sheets report/sheets
-    step shots /tmp/studio shots report/shots
-    step play /tmp/studio play
-    step music /tmp/studio music report/music
-  fi
+also() { n=$((n + 1)); step "$@" & }
+then_() { n=$((n + 1)); step "$@"; }
+mod() { go mod tidy && mkdir -p report/mod && cp go.mod go.sum report/mod/; }
+art() { python3 art/build.py report/sheets && python3 art/icon.py; }
+
+also font python3 art/font.py
+also art art
+also mod mod
+wait
+mkdir -p report/assets && cp -r assets/gfx assets/font assets/icon report/assets/
+if then_ build go build -gcflags='github.com/Chaosnap/...=-e' -o /tmp/studio ./cmd/studio; then
+  also window env GOOS=windows CGO_ENABLED=0 go vet ./cmd/clawd
+  also vet go vet ./internal/... ./assets ./cmd/studio
+  also test go test ./internal/...
+  also sheets /tmp/studio sheets report/sheets
+  also shots /tmp/studio shots report/shots
+  also play /tmp/studio play
+  also music /tmp/studio music report/music
+  wait
+  then_ bench go test -run XXX -bench . -benchtime 60x ./internal/game
+  grep -E '^Benchmark' report/bench.log | awk '{printf "     %-22s %6.2f ms\n", $1, $3/1e6}' > /tmp/steps/98
+  go test -run XXX -bench 'Living|Plaza|Lake' -benchtime 60x -cpuprofile /tmp/cpu.prof -o /tmp/game.test ./internal/game > /dev/null 2>&1 && go tool pprof -top -nodecount=40 /tmp/game.test /tmp/cpu.prof > report/profile.txt 2>&1
 fi
+cat /tmp/steps/* > report/summary.txt
 cat report/summary.txt
