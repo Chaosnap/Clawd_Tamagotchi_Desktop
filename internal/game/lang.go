@@ -10,6 +10,9 @@ func T(en, zh string) Tx { return Tx{en, zh} }
 
 var english bool // language of the moment; Chinese is the first language of the game
 
+// Abroad lets every new game start in English, for pictures of the whole English version.
+var Abroad bool
+
 // SetEnglish chooses the language.
 func SetEnglish(on bool) { english = on }
 

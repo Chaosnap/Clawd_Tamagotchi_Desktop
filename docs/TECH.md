@@ -127,7 +127,7 @@ Fusion Pixel 的 BDF ──(CI)──▶ assets/font/*.bin ───────
 | `build` | 每次推送（只改文档除外）：macOS（通用二进制）、Windows（x64、arm64）、Linux（x64、arm64）打包，各自真的打开窗口截一张图，更新滚动预发布版 `nightly`。约 5 分钟 |
 
 * **不登录也能读结果**：`tools/ci.sh` 等当前提交的检查跑完，把报告取到 `.ci/`；`tools/ci.sh build` 取打包的结果到 `.build/`。
-* **按需才做的大件**，看推送的最后一个提交的标题里有没有这个词（区分大小写）：`film` 拍主页用的动图，放在 `.ci/films/`（`internal/game/films.go`、`cmd/studio/films.go`）；`everything` 拍两本检查册，放在 `.ci/all/`：每样东西用起来的四个瞬间、22 种变身、小克独处时会做的每件事（`postcard24.go`）。
+* **按需才做的大件**，看推送的最后一个提交的标题里有没有这个词（区分大小写）：`film` 拍主页用的动图，放在 `.ci/films/`（`internal/game/films.go`、`cmd/studio/films.go`）；`everything` 拍两本检查册，放在 `.ci/all/`：每样东西用起来的四个瞬间、22 种变身、小克独处时会做的每件事（`postcard24.go`）；`english` 把菜单、商店、剧情三本截图册再拍一遍英文版，放在 `.ci/english/`，看有没有字放不下。
 * **主页的图**：`python3 tools/readme_pictures.py` 从最近一次报告里挑出截图和动图，放大两倍存进 `docs/img/`。哪张用哪幅截图写在脚本开头。
 * **发正式版**：把 `VERSION` 改成更大的号（≥ `1.0.0`）再推送。`build` 成功后，如果还没有 `v<VERSION>` 这个 Release，就自动创建并附上五个安装包和校验值。正式版的说明在 `tools/pack/release.md`，预览版的在 `tools/pack/nightly.md`。已经发出去的正式版不会被改动。
 * **测试**在 `internal/*/*_test.go`：每个动作都不割裂，每扇门都出得去，每个节日和突发事件都有始有终、不留东西，机器人能把每个小游戏玩到底，关几天再开世界接得上，独处的小克饿不着。

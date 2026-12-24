@@ -109,7 +109,7 @@ type wipe struct {
 // New makes the program and shows the title.
 func New(files Store, snd Speaker, now time.Time) *Game {
 	g := &Game{C: px.NewCanvas(W, H), In: &Input{Now: now}, Files: files, Snd: snd, view: newView()}
-	g.Set = Settings{Size: 2, Music: 6, Sfx: 7, Shake: true, Hints: true, AutoMin: 2, Names: true}
+	g.Set = Settings{Size: 2, Music: 6, Sfx: 7, Shake: true, Hints: true, AutoMin: 2, Names: true, English: Abroad}
 	if b := files.Read("settings.json"); b != nil {
 		_ = json.Unmarshal(b, &g.Set)
 		g.Set.AutoMin = max(1, g.Set.AutoMin)

@@ -53,8 +53,8 @@ func ShopCards() (l []Postcard) {
 	g.Set.English = true
 	open("shop", KRight)
 	l = append(l, g.snap("977_shop_english"))
-	SetEnglish(false)
-	g.Set.English = false
+	SetEnglish(Abroad)
+	g.Set.English = Abroad
 	// furnishing
 	for i := range homePlan {
 		w.fillFlag("room:" + homePlan[i].ID)

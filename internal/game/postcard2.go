@@ -208,7 +208,7 @@ func MenuCards() (l []Postcard) {
 	g.Set.English = true
 	page("940_english_bag", "bag", KRight, KRight)
 	page("941_english_settings", "settings")
-	SetEnglish(false)
-	g.Set.English = false
+	SetEnglish(Abroad)
+	g.Set.English = Abroad
 	return
 }

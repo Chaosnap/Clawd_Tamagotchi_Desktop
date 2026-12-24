@@ -119,7 +119,7 @@ func dayFilm() Film {
 	}
 	p := dayWeather{W: Rain, Rest: Sunny}
 	p.fill(func(i, n int) int { return n / 2 })
-	p.From, p.To, p.Power = 830, 1000, 220
+	p.From, p.To, p.Power = 830-dawn, 1000-dawn, 220
 	w.plan, w.next = p, p
 	w.settleAir()
 	run(160)
@@ -141,7 +141,10 @@ func dayFilm() Film {
 				set = q.set
 			}
 		}
-		w.hero.set = set
+		if w.hero.set != set { // nothing of what he did before hangs in the air
+			w.hero.set = set
+			run(90)
+		}
 		run(5)
 		w.bolt = 999
 		w.paint(g.C)

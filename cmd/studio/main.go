@@ -14,7 +14,7 @@ import (
 
 func main() {
 	if len(os.Args) < 2 {
-		fmt.Println("studio sheets|shots|films|play folder [album]")
+		fmt.Println("studio sheets|shots|films|play folder [album [english]]")
 		os.Exit(2)
 	}
 	dir := "."
@@ -25,6 +25,9 @@ func main() {
 	case "sheets":
 		sheets(dir)
 	case "shots":
+		if len(os.Args) > 4 { // "english" after the name of an album
+			game.Abroad, os.Args = true, os.Args[:4]
+		}
 		shots(dir, strings.Join(os.Args[min(3, len(os.Args)):], ""))
 	case "films":
 		films(dir)

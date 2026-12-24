@@ -753,17 +753,18 @@ func (s *Stage) hues() {
 	if !s.Hues {
 		return
 	}
-	d := min(max((200-(a[0]+a[1]+a[2])/3)*256/75, 0), 256) // 0 in the brightest day, 256 at night
+	d := min(max((200-(a[0]+a[1]+a[2])/3)*256/75, 0), 256)         // 0 in the brightest day, 256 at night
+	d = d * (256 - min((u[0]+u[1]+u[2])*256/225, 256)*205>>8) >> 8 // and little as long as the sun makes it gold
 	m := (a[0] + a[1]) / 2
-	s.leaf.amb = [3]int{m * (256 - d*100>>8) >> 8, max(m, a[1]), a[2] * (256 + d*70>>8) >> 8}
+	s.leaf.amb = [3]int{m * (256 - d*115>>8) >> 8, max(m, a[1]), a[2] * (256 + d*79>>8) >> 8}
 	m = (u[0] + u[1]) / 2
-	s.leaf.sun = [3]int{min(m, u[0]), max(m, u[1]), u[2]}
+	s.leaf.sun = [3]int{u[0] + (min(m, u[0])-u[0])*230>>8, u[1] + (max(m, u[1])-u[1])*230>>8, u[2]}
 	for _, q := range []*[3]int{&s.wood.amb, &s.wood.sun} {
 		if q[0] > q[1] {
 			q[1] += (q[0] - q[1]) * 90 >> 8
 		}
 		if q[2] > q[1] {
-			q[2] -= (q[2] - q[1]) * 54 >> 8
+			q[2] -= (q[2] - q[1]) * 110 >> 8
 		}
 	}
 }
@@ -776,9 +777,7 @@ func (s *Stage) own(r, g, b int) (a, u [3]int) {
 	}
 	leaf := 0
 	if g > b {
-		if leaf = min((g-b)*256/70, 256); r > g {
-			leaf = leaf * max(0, 22-r+g) / 22
-		}
+		leaf = min((g-b)*256/70, 256) * min(max((g-r-4)*256/14, 0), 256) >> 8 // the yellow grass of autumn is not green
 	}
 	wood := 0
 	if r > b {
