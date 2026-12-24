@@ -39,13 +39,20 @@ func setGames() {
 				T("After a bump the giant gull is behind him for ten seconds. A second one, and it takes him home.", "撞一次，大海鸥会追他十秒。这时候再撞一次，就被叼回去了。"),
 				T("C, L, A, W, D: whoever finds them all runs on gold.", "集齐 C、L、A、W、D，路上会全是金子。")},
 			New: newRunner},
-		{ID: "bugs", Name: T("Bug Hunt", "捉虫行动"), Unit: func(n int) string { return num(n) + pick(" points", " 分") }, Medals: [3]int{600, 2000, 5000},
-			Rivals: []rival{{"fern", 5200}, {"bolt", 3400}, {"kernel", 2200}, {"hoot", 1300}, {"pagu", 600}, {"lumi", 30}},
+		{ID: "bugs", Name: T("Bug Hunt", "捉虫行动"), Unit: func(n int) string { return num(n) + pick(" points", " 分") }, Medals: [3]int{800, 3000, 9000},
+			Rivals: []rival{{"fern", 8200}, {"bolt", 5100}, {"kernel", 2800}, {"hoot", 1500}, {"pagu", 600}, {"lumi", 30}},
 			Help: []Tx{T("The kernel stands in the middle. Bugs crawl out of the screens and want to eat it. Do not let them.", "内核在正中间。虫子会从显示器里爬出来啃它，别让它们得逞。"),
 				T("{o}E{} or a click slaps, the arrows or the pointer lead him. {o}X{} or the right button swings the net all round; it needs a moment afterwards.", "{o}E{} 或点左键拍，方向键或鼠标带着他走。{o}X{} 或点右键抡一圈网，之后要歇一会儿。"),
 				T("After every wave he takes a card. Every fifth wave brings somebody large.", "每守住一波，挑一张卡。每五波会来一只大的。"),
 				T("Every kind has its own habits. The collection tells what he has found out.", "每种虫都有自己的脾气，弄清楚的都写在标本册里。")},
 			New: newHunt},
+		{ID: "circuit", Name: T("Circuit Clinic", "电路谜题"), Unit: func(n int) string { return num(n) + pick(" repaired", " 件") }, Medals: [3]int{12, 30, 60},
+			Rivals: []rival{{"bolt", 52}, {"hoot", 37}, {"lumi", 24}, {"pip", 13}, {"moss", 3}},
+			Help: []Tx{T("The neighbours bring what is broken. Turn the pieces until every lamp has its current, and it works again.", "街坊们会送坏掉的东西来。转动板子上的零件，让每盏灯都通上电，东西就修好了。"),
+				T("{o}E{} or a click turns to the right, {o}Q{} or the right button to the left. {o}Z{} takes a step back, {o}F{} points at a piece that is wrong.", "{o}E{} 或左键往右转，{o}Q{} 或右键往左转。{o}Z{} 退一步，{o}F{} 指出一块放错的。"),
+				T("The fewer pieces he touches, the more stars. With a hint it is two at most.", "动过的零件越少，星星越多。用了提示，最多两颗星。"),
+				T("New parts introduce themselves.", "没见过的零件，头一次出场会自我介绍。")},
+			New: newWiring},
 	}
 }
 

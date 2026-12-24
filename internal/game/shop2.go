@@ -301,6 +301,11 @@ func (g *Game) stand(id string, x, y, w, h, most int, o px.Opt) {
 	if o.Map == nil {
 		o.Map = m
 	}
+	g.standing(p, x, y, w, h, most, o)
+}
+
+// standing does the same with a picture.
+func (g *Game) standing(p *px.Pic, x, y, w, h, most int, o px.Opt) {
 	bx, by, bw, bh := p.Bounds()
 	if bw < 1 || bh < 1 {
 		return

@@ -929,9 +929,9 @@ func (q *dealing) card(g *Game, k, x, y int, hot bool) {
 	const wd, ht = 128, 184
 	c, d := g.C, &huntCards[k]
 	g.Panel(x, y, wd, ht)
-	bg := [3]uint8{px.Crab[4], px.Sea[4], px.Indigo[2]}[d.Side]
+	bg := [3]uint8{px.Crab[4], px.Sea[4], px.Purple[5]}[d.Side]
 	c.Rect(x+8, y+8, wd-16, 76, bg)
-	c.Rect(x+8, y+8, wd-16, 4, [3]uint8{px.Crab[3], px.Sea[3], px.Indigo[1]}[d.Side])
+	c.Rect(x+8, y+8, wd-16, 4, [3]uint8{px.Crab[3], px.Sea[3], px.Purple[4]}[d.Side])
 	p := *px.Get("v_c_" + d.Pic).F[0]
 	p.AX, p.AY = p.W/2, p.H/2
 	dy := 0

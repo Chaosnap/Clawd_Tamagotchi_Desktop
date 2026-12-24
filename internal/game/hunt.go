@@ -266,7 +266,7 @@ func (m *hunting) Demo() {
 
 func (m *hunting) today() int { return mod(m.w.Clock.Day(), 5) }
 
-func (m *hunting) goal() int { return [5]int{700, 500, 500, 700, 500}[m.today()] }
+func (m *hunting) goal() int { return [5]int{900, 600, 500, 900, 700}[m.today()] }
 
 func (m *hunting) Menu() []menuLine {
 	w := m.w
@@ -324,7 +324,7 @@ func (m *hunting) next() {
 	add := func(t, door, k, n int) { m.queue = append(m.queue, huntSpawn{t, door, k, n}) }
 	n, t := m.wave, 70
 	doors := min(2+n/2, 6)
-	budget := 5 + n*2 + n*n/14
+	budget := 5 + n*2 + n*n/6
 	if n%5 == 0 && m.rule != 0 { // somebody large, and a few small ones
 		k := [3]int{bugQueen, bugGhost, bugLoop}[(n/5-1)%3]
 		add(t, r.N(4), k, 7+n/5*2)
@@ -372,7 +372,7 @@ func (m *hunting) next() {
 			add(t, d, k, 0)
 			budget -= huntKinds[k].Cost
 		}
-		t += max(r.In(60, 124)-n*2, 24)
+		t += max(r.In(60, 124)-n*3, 18)
 	}
 }
 
@@ -382,6 +382,8 @@ func (m *hunting) spawn(k, door, n int) *crawler {
 	x, y := d[0]+m.r.In(-9, 9), d[1]+6
 	b := &crawler{k: k, x: x << 8, y: y << 8, hp: huntKinds[k].HP, seed: m.r.N(256), in: huntOut, door: door, seen: 256, last: true, dir: 64}
 	switch k {
+	case bugBeetle, bugWorm:
+		b.hp += m.wave / 11
 	case bugLeak:
 		b.size = 5
 	case bugNull:
@@ -997,7 +999,7 @@ func (m *hunting) sweep() {
 
 // rush: how fast one is at the moment, 256 is as usual.
 func (m *hunting) rush(b *crawler) int {
-	v := 256 + min(m.wave, 24)*4
+	v := 256 + min(m.wave, 40)*6
 	if m.rule == 3 {
 		v = v * 7 / 5
 	}
