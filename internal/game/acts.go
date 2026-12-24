@@ -1035,20 +1035,14 @@ func putMusic(s *S, t *Thing) {
 	s.FaceTo(t.X, t.Y)
 	s.Do("reach")
 	if !w.steered() {
-		w.song, w.songT = One(w.rnd, songList).ID, 60*100
+		w.spin(One(w.rnd, songList).ID, w.here.ID, 100)
 		s.spend("music", One(w.rnd, []string{"dance", "dance2", "disco", "hula"}), 900, 90, func(i int) { w.feel(0, 0, 5) })
 		return
 	}
-	var l []string
+	var l, ids []string
 	for _, q := range songList {
-		if w.Flags["song:"+q.ID] > 0 || q.Free {
-			l = append(l, q.Name.String())
-		}
-	}
-	var ids []string
-	for _, q := range songList {
-		if w.Flags["song:"+q.ID] > 0 || q.Free {
-			ids = append(ids, q.ID)
+		if w.knowsSong(q) {
+			l, ids = append(l, q.Name.String()), append(ids, q.ID)
 		}
 	}
 	page := 0
@@ -1072,7 +1066,7 @@ func putMusic(s *S, t *Thing) {
 			w.song = ""
 			return
 		}
-		w.song, w.songT = ids[page*5+k], 60*180
+		w.spin(ids[page*5+k], w.here.ID, 240)
 		break
 	}
 	s.spend("music", One(w.rnd, []string{"dance", "dance2", "disco", "robodance", "hula"}), -600, 90, func(i int) {
@@ -1090,19 +1084,12 @@ func playPiano(s *S, t *Thing) {
 	s.A.Dir = Away
 	w.playing = 1
 	defer func() { w.playing = 0 }()
-	scale := []int{0, 2, 4, 7, 9, 12, 14, 16, 19}
-	at := 4
 	s.A.tell("piano")
 	s.A.set = "piano"
 	for i := 0; i < 90 || w.steered(); i++ {
 		if w.freeKeys && w.steered() { // the player plays
 			s.Wait(1)
 			continue
-		}
-		at = clamp(at+w.rnd.In(-2, 2), 0, len(scale)-1)
-		w.g.Snd.Play("piano"+num(scale[at]), 80, 0)
-		if i%4 == 0 {
-			w.g.Snd.Play("piano"+num(scale[(i/4*3)%5]), 50, -20)
 		}
 		if i%6 == 0 {
 			w.fly(s.A, "note")
@@ -1120,7 +1107,6 @@ func playDrums(s *S, t *Thing) {
 	a.X, a.Y = t.X<<8+128, (t.Y-6)<<8+128
 	a.Dir = Front
 	s.spend("drums", "drum", -720, 36, func(i int) {
-		w.g.Snd.Play([]string{"kick", "snare", "hat", "snare"}[i%4], 80, 0)
 		if i%4 == 0 {
 			w.feel(0, -1, 5)
 		}
@@ -1767,7 +1753,6 @@ func (w *World) useHeld() {
 		do(func(s *S) {
 			s.spend("guitar", "guitar", -600, 60, func(i int) {
 				w.feel(0, -1, 4)
-				w.g.Snd.Play("pluck"+num([]int{0, 4, 7, 9, 12}[w.rnd.N(5)]), 80, 0)
 			})
 		})
 	case "bubblewand":
@@ -1902,12 +1887,12 @@ func (w *World) useItem(id string) {
 	case id == "record":
 		do(func(s *S) {
 			for _, q := range songList {
-				if !q.Free && w.Flags["song:"+q.ID] == 0 {
+				if !w.knowsSong(q) {
 					if w.take("record", 1) {
 						w.Flags["song:"+q.ID] = 1
 						w.g.Sound("fanfare")
 						w.g.Toast("record", pick("A new song: ", "新曲子：")+q.Name.String())
-						w.song, w.songT = q.ID, 60*120
+						w.spin(q.ID, "", 120)
 						s.Do("dance")
 					}
 					return

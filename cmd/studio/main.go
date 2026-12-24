@@ -14,7 +14,7 @@ import (
 
 func main() {
 	if len(os.Args) < 2 {
-		fmt.Println("studio sheets|shots|play|music folder [album]")
+		fmt.Println("studio sheets|shots|play folder [album]")
 		os.Exit(2)
 	}
 	dir := "."
@@ -28,8 +28,6 @@ func main() {
 		shots(dir, strings.Join(os.Args[min(3, len(os.Args)):], ""))
 	case "play":
 		play()
-	case "music":
-		music(dir)
 	}
 }
 
@@ -56,5 +54,3 @@ func play() {
 		game.Watch(os.Stdout, q.s, q.min, q.w, 24*60)
 	}
 }
-
-func music(string) {}

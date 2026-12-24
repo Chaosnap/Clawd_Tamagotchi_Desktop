@@ -256,15 +256,13 @@ func (w *World) party(s *S) int {
 	}
 	s.A.Dir = Front
 	// the song
-	w.cue = "birthday"
-	const per = 32
+	const per = 34
+	w.beat("birthday", per)
 	line := 0
 	var at *Actor
 	for t := 0; line <= len(birthdaySong); t++ {
 		w.swayAll(t, per, 5)
-		if t%per == 0 {
-			g.Sound([]string{"kick", "hat", "snare", "hat"}[t/per%4])
-		}
+		g.drum(t, per)
 		if t%(per*4) == 0 {
 			if line < len(birthdaySong) {
 				q := birthdaySong[line]

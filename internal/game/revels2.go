@@ -172,12 +172,12 @@ func lionDance(s *S) int {
 				hx, _ := w.hero.Px()
 				f.X += clamp((hx-15)<<8-f.X, -300, 300)
 				f.Dir = Right
-				f.hop = px.Sin(t%32*4) * 5 >> 14
+				f.hop = px.Sin(t%30*64/15) * 5 >> 14
 				q.Wait(1)
 			}
 		})
 	}
-	n := s.dance(&dance{Name: T("A lion with six legs", "六条腿的狮子"), Beats: 40, Per: 32, Set: "dance2", Moves: [4]string{"jump", "stomp", "shake", "nod"}, Cue: "lion", Hit: func(q, n, all int) {
+	n := s.dance(&dance{Name: T("A lion with six legs", "六条腿的狮子"), Beats: 40, Per: 30, Set: "dance2", Moves: [4]string{"jump", "stomp", "shake", "nod"}, Cue: "lion", Hit: func(q, n, all int) {
 		if q > 1 && n%6 == 0 {
 			for range 6 {
 				w.spit(fPaper, 128+w.rnd.N(2)*104, line+3, 30, w.rnd.In(-90, 90), 0, w.rnd.In(20, 160), 5, 60, One(w.rnd, []uint8{px.Red[4], px.Red[5], px.Gold[4]}), 0)
@@ -357,6 +357,8 @@ func boatRace(s *S) int {
 		s.Wait(1)
 	}
 	const per = 40
+	w.cue = "silence" // the drum is all the music that they need
+	defer func() { w.cue = "" }()
 	size, glow, drumT := 0, 0, 0
 	b := &bout{Name: pick("There and back", "划过去，再划回来"), Help: []string{g.keyName(KA), pick("pull when the ring meets the drum", "光圈碰到鼓边时划一桨")}}
 	const cx, cy, rad = W / 2, H - 62, 20

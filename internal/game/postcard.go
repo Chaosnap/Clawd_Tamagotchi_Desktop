@@ -22,6 +22,7 @@ type noSpeaker struct{}
 
 func (noSpeaker) Play(string, int, int) {}
 func (noSpeaker) Tune(string)           {}
+func (noSpeaker) Beat(string, int)      {}
 func (noSpeaker) Mood(string, int)      {}
 func (noSpeaker) Volume(int, int)       {}
 

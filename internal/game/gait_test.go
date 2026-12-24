@@ -9,7 +9,7 @@ import (
 
 func playing(t *testing.T) (*Game, *World) {
 	t.Helper()
-	g := New(memStore{}, noSpeaker{}, time.Date(2026, 4, 12, 10, 0, 0, 0, time.UTC))
+	g := New(memStore{}, newListener(t), time.Date(2026, 4, 12, 10, 0, 0, 0, time.UTC))
 	g.Blind = true
 	w := stageWorld(g, 1, 3, 600, Sunny)
 	g.Swap(&play{})

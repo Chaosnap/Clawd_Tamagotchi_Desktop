@@ -12,6 +12,7 @@ func (w *World) intro() {
 	box := w.bring("z_parcel", w.land, x, y, 170)
 	ball := w.bring("z_balloon", w.land, x, y, 178)
 	w.hideHud = 60 * 60
+	w.cue = "voyage"
 	w.camTo = &[2]int{x, y - 26}
 	w.run(&h.Actor, false, func(s *S) {
 		pop := func() {
@@ -19,7 +20,7 @@ func (w *World) intro() {
 			w.dismiss(box)
 		}
 		defer pop()
-		defer func() { w.hideHud = 0 }()
+		defer func() { w.hideHud, w.cue = 0, "" }()
 		w.camTo = &[2]int{x, y - 26}
 		s.Wait(50)
 		for i := 0; box.Z > 0; i++ {

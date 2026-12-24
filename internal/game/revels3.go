@@ -779,11 +779,11 @@ func roundFire(s *S) int {
 	line := w.here.Spot.Line
 	s.Walk(150, line+18)
 	s.A.Dir = Front
-	return s.dance(&dance{Name: T("The songs are not counted", "没人数唱了几首"), Beats: 44, Per: 30, Set: "dance", Moves: [4]string{"jump", "hula", "spin", "clap"}, Cue: "summer", Each: func(t int) {
+	return s.dance(&dance{Name: T("The songs are not counted", "没人数唱了几首"), Beats: 44, Per: 34, Set: "dance", Moves: [4]string{"jump", "hula", "spin", "clap"}, Cue: "summer", Each: func(t int) {
 		if t%16 == 0 {
 			w.spit(fEmber, 180+w.rnd.In(-10, 10), line+9, 30, w.rnd.In(-20, 20), 0, w.rnd.In(50, 120), 0, 90, px.Glow[1], 0)
 		}
-		k := t * 256 / 1320 // he goes a part of the way round it
+		k := t * 256 / 1770 // he goes a part of the way round it
 		s.A.X = (180 - px.Cos(k)*34>>14) << 8
 	}, Hit: func(q, n, all int) {
 		if q > 1 {

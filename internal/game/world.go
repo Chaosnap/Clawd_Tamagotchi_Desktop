@@ -67,6 +67,8 @@ type live struct {
 	dark       bool   // the light is off (surprise party)
 	song       string // record that he put on
 	songT      int
+	songAt     string // where it can be heard, "" everywhere
+	zone       int    // the part of the land in which he is, counted from 1, see music.go
 	playing    int    // he sits at an instrument
 	freeKeys   bool   // and the player plays it
 	lead       [2]int // how far the camera is away from him
@@ -374,7 +376,6 @@ func (w *World) tick() {
 		w.since = 0
 		w.save(g, w.slot)
 	}
-	w.music()
 }
 
 func b2i(b bool) int {

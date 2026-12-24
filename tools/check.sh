@@ -20,6 +20,8 @@ tests() {
   awk '/^=== RUN/{b="";next} /^=== /{next} /^--- PASS/{printf "%s\n%s", $0, b > "report/told.log"; b="";next} /^--- /{print; printf "%s", b; b="";next} /^    /{b=b $0 "\n";next} {print} END{printf "%s", b}' /tmp/tests
   return $r
 }
+# every tune once round: a picture of its notes, and what can be measured
+tunes() { go build -o /tmp/jukebox ./cmd/jukebox && /tmp/jukebox /tmp/tunes && cp /tmp/tunes/*.png report/music/ && /tmp/jukebox /tmp/tunes -sounds; }
 art() { python3 art/build.py report/sheets && python3 art/icon.py; }
 
 also font python3 art/font.py
@@ -34,7 +36,7 @@ if then_ build go build -gcflags='github.com/Chaosnap/...=-e' -o /tmp/studio ./c
   also sheets /tmp/studio sheets report/sheets
   for a in land places menus work shops moves lens alone water doors folk story chance feasts games; do also "$a" /tmp/studio shots report/shots "$a"; done
   also play /tmp/studio play
-  also music /tmp/studio music report/music
+  also music tunes
   wait
   then_ bench go test -run XXX -bench . -benchtime 60x ./internal/game
   grep -E '^Benchmark' report/bench.log | awk '{printf "     %-22s %6.2f ms\n", $1, $3/1e6}' > /tmp/steps/98

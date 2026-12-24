@@ -66,33 +66,17 @@ func (g *Game) settingsPage(tab *int, w *World, x, y, wd, ht int) {
 		hint("shake", T("Switch this off if flashes are unpleasant for you. Lightning stays dark then.", "如果闪光让你不舒服，就关掉它，闪电也不会再闪。"))
 	case 1:
 		u.Slider("music", x, row(), cw, pick("Music", "音乐"), &s.Music, 10)
-		hint("music", T("Every place has its tune. In the rain it sounds as if through a window.", "每个地方都有自己的曲子。下雨的时候，听起来像隔着一扇窗。"))
+		hint("music", T("Every place has its tune, and the hour and the weather have a say in it, too.", "每个地方都有自己的曲子，还会跟着时间和天气换。"))
 		if u.Slider("sfx", x, row(), cw, pick("Sounds", "音效"), &s.Sfx, 10) {
 			g.Volume()
 			g.Sound("coin")
 		}
 		u.Toggle("mute", x, row(), cw, pick("Mute", "静音"), &s.Mute)
 		hint("mute", T("N switches at any time.", "随时可以按 N 切换。"))
+		u.Toggle("hush", x, row(), cw, pick("Silent in the background", "切到别的窗口时静音"), &s.Hush)
+		hint("hush", T("As long as another window is in front, he is quiet.", "你在用别的窗口时，他就不出声。"))
 		if w != nil && w.g == g {
-			g.dim(x+6, row()+6, pick("His records", "他的唱片"))
-			top, k := row(), 0
-			for _, q := range songList {
-				if !q.Free && w.Flags["song:"+q.ID] == 0 || k > 11 {
-					continue
-				}
-				right := ""
-				if w.song == q.ID {
-					right = "♪"
-				}
-				if _, hit := u.Row("song"+q.ID, x+k%2*172, top+k/2*20, 170, 20, fitted(px.Text12, q.Name.String(), 120), right, false); hit {
-					if w.song == q.ID {
-						w.song, w.songT = "", 0
-					} else {
-						w.song, w.songT = q.ID, 60*180
-					}
-				}
-				k++
-			}
+			g.songs(w, x, row()+6, cw)
 		}
 	case 2:
 		two("lang", "语言 / Language", &s.English, "中文", "English")
@@ -165,6 +149,45 @@ func (g *Game) settingsPage(tab *int, w *World, x, y, wd, ht int) {
 		if s.South != old.South && w != nil && w.g == g {
 			w.setDay()
 			w.colours()
+		}
+	}
+}
+
+// songs lists his records; one that is chosen here can be heard wherever he goes.
+func (g *Game) songs(w *World, x, y, wd int) {
+	u := &g.ui
+	var l []*song
+	for _, q := range songList {
+		if w.knowsSong(q) {
+			l = append(l, q)
+		}
+	}
+	const per = 10
+	pages := (len(l) + per - 1) / per
+	g.songPage = clamp(g.songPage, 0, pages-1)
+	g.dim(x+6, y, pick("His records", "他的唱片")+"  "+num(len(l))+"/"+num(len(songList)))
+	if pages > 1 {
+		if u.Button("songs<", x+wd-74, y-4, 22, 20, "<") {
+			g.songPage = (g.songPage + pages - 1) % pages
+			g.Sound("page")
+		}
+		px.Text12.Center(g.C, x+wd-52, y, 30, num(g.songPage+1)+"/"+num(pages), px.Wood[2])
+		if u.Button("songs>", x+wd-22, y-4, 22, 20, ">") {
+			g.songPage = (g.songPage + 1) % pages
+			g.Sound("page")
+		}
+	}
+	for k, q := range l[g.songPage*per : min(len(l), g.songPage*per+per)] {
+		plays, right := w.song == q.ID && w.songT > 0, ""
+		if plays {
+			right = "♪"
+		}
+		if _, hit := u.Row("song"+q.ID, x+k%2*172, y+20+k/2*20, 170, 20, fitted(px.Text12, q.Name.String(), 140), right, false); hit {
+			if plays {
+				w.song, w.songT = "", 0
+			} else {
+				w.spin(q.ID, "", 240)
+			}
 		}
 	}
 }

@@ -257,6 +257,7 @@ func TestEaselTools(t *testing.T) {
 func TestEaselKeys(t *testing.T) {
 	g, m := easelAt(t)
 	w := m.w
+	g.Blind = false // the tin listens while it is painted
 	m.x, m.y = 10<<8, 10<<8
 	g.hold(1, KA)
 	g.hold(40, KA, KRight)

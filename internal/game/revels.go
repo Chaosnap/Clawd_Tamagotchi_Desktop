@@ -372,7 +372,7 @@ var bars = [][]int{{0, 4}, {0, 2, 4, 6}, {0, 2, 4}, {0, 4, 6}, {0, 2, 3, 4}, {0,
 func (s *S) dance(d *dance) int {
 	w, r := s.W, s.W.rnd
 	var l []*note
-	at, last := 5*d.Per, r.N(4)
+	at, last := 8*d.Per, r.N(4) // two bars until the first one arrives
 	for b := range d.Beats / 4 {
 		k := r.N(min(len(bars), 3+b))
 		if b < 2 {
@@ -392,8 +392,7 @@ func (s *S) dance(d *dance) int {
 	}
 	g := w.g
 	b := &bout{Name: d.Name.String(), of: 3 * len(l), Help: []string{g.arrows(), pick("when the arrow is in the ring", "箭头进圈时按同一个方向"), g.keyName(KA), pick("fits every arrow", "哪个箭头都行，分数低一点")}}
-	w.cue = d.Cue
-	now, glow, glowKey, row, hits, moveT := 0, 0, 0, 0, 0, 0
+	now, glow, glowKey, row, hits, moveT, begun := 0, 0, 0, 0, 0, 0, false
 	b.Draw = func(g *Game) {
 		c := g.C
 		const x0, y0, wd = 110, H - 74, 420
@@ -431,11 +430,12 @@ func (s *S) dance(d *dance) int {
 		}
 	}
 	done := s.bout(b, func(t int) bool {
-		now = t
-		glow = max(0, glow-1)
-		if t%d.Per == 0 {
-			g.Sound([]string{"kick", "hat", "snare", "hat"}[t/d.Per%4])
+		if now = t; !begun { // from here on tune and arrows go together
+			begun = true
+			w.beat(d.Cue, d.Per)
 		}
+		glow = max(0, glow-1)
+		g.drum(t, d.Per)
 		w.swayAll(t, d.Per, 4)
 		if d.Each != nil {
 			d.Each(t)
@@ -590,7 +590,7 @@ func lightTree(s *S) int {
 	tree.Data = 0
 	s.Walk(158, line+15)
 	s.A.Dir = Front
-	n := s.dance(&dance{Name: T("Light the tree", "点亮圣诞树"), Beats: 36, Per: 32, Set: "sing", Moves: [4]string{"cheer", "clap", "wave", "wave2"}, Cue: "carol", Hit: func(q, n, all int) {
+	n := s.dance(&dance{Name: T("Light the tree", "点亮圣诞树"), Beats: 36, Per: 40, Set: "sing", Moves: [4]string{"cheer", "clap", "wave", "wave2"}, Cue: "carol", Hit: func(q, n, all int) {
 		tree.Data = n * treeLamps / max(1, all)
 		if q > 1 {
 			w.spit(fMagic, tree.X+w.rnd.In(-16, 16), tree.Y+1, w.rnd.In(14, 60), 0, 0, 30, 0, 40, px.Glow[2], 0)
@@ -759,7 +759,7 @@ func directSky(s *S) int {
 	}
 	pause := 40
 	if !s.bout(b, func(t int) bool {
-		w.swayAll(t, 40, 3)
+		w.swayAll(t, 60, 3)
 		if wish < 0 {
 			if pause--; pause <= 0 {
 				if n == rounds {

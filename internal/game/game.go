@@ -18,7 +18,8 @@ type Store interface {
 type Speaker interface {
 	Play(name string, vol, pan int) // vol 0..100, pan -100..100
 	Tune(name string)               // begins softly, "" ends it
-	Mood(name string, amount int)   // "rain", "muffle", "night", "wind", "sea": 0..100
+	Beat(name string, per int)      // begins at once, a beat every so many ticks
+	Mood(name string, amount int)   // what is in the air: "rain", "sea", "crickets"..., 0..100; see music.go
 	Volume(music, sfx int)          // 0..100
 }
 
@@ -31,6 +32,7 @@ type Settings struct {
 	Music   int // 0..10
 	Sfx     int
 	Mute    bool
+	Hush    bool // silent while another window is in front
 	Shake   bool // the picture may shake and flash
 	Scan    bool // lines like an old screen
 	Hints   bool
@@ -72,6 +74,11 @@ type Game struct {
 	shot      func(name string, c *px.Canvas) // takes a photograph of the window
 	Shots     []Postcard                      // photographs that the window should write to disk
 	tune      string
+	want      string // the tune that belongs here, and for how long it has been another one; see music.go
+	wantT     int
+	tuneAt    string
+	heard     hearing
+	songPage  int        // of his records in the settings
 	doll      *Doll      // for pictures of him in the interface
 	pc        *computer  // its little computer remembers the page
 	back      *px.Canvas // the world of the last tick, see Settings.Calm
@@ -139,6 +146,12 @@ func (g *Game) Tune(name string) {
 		g.tune = name
 		g.Snd.Tune(name)
 	}
+}
+
+// Beat begins a tune at this moment, for a play in which one has to keep time.
+func (g *Game) Beat(name string, per int) {
+	g.tune = name
+	g.Snd.Beat(name, per)
 }
 
 // Push puts a screen on top, Pop takes the top one away.
@@ -236,6 +249,7 @@ func (g *Game) Tick(in *Input) {
 	if w := g.wipe; w != nil {
 		g.drawWipe(w)
 	}
+	g.conduct()
 	if g.ui.mouse && !g.Blind && g.wipe == nil && g.still < 240 { // an arrow that rests goes out of the picture
 		g.drawMouse()
 	}

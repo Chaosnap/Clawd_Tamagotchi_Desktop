@@ -29,6 +29,7 @@ const (
 type window struct {
 	g     *game.Game
 	files *folder
+	snd   *speaker
 	keys  keys
 	drag  drag
 
@@ -58,8 +59,8 @@ func main() {
 	_ = f.Parse(os.Args[1:])
 
 	files := openFolder(*dir)
-	snd := newSpeaker()
-	w := &window{files: files, fresh: true, shot: *shot, ticks: *ticks, bytes: make([]byte, picW*picH*4)}
+	snd := newSpeaker(*shot != "")
+	w := &window{files: files, snd: snd, fresh: true, shot: *shot, ticks: *ticks, bytes: make([]byte, picW*picH*4)}
 	w.g = game.New(files, snd, now())
 
 	ebiten.SetWindowTitle(title)
@@ -111,6 +112,7 @@ func (w *window) Update() (err error) {
 	case !ebiten.IsFocused():
 		w.g.Rest = 3
 	}
+	w.snd.Hush(w.g.Set.Hush && !ebiten.IsFocused() && w.shot == "")
 	w.g.Tick(w.input())
 	if ebiten.IsWindowBeingClosed() {
 		w.g.Leave()
