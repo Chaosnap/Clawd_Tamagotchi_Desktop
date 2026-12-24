@@ -49,7 +49,10 @@ func ChanceCards() (l []Postcard) {
 	g.wait(560)
 	shot("ducks")
 	begin("cloud", "land", "pasture", 0, 30, 0, 780, Sunny)
-	g.wait(560)
+	for i := 0; i < 900 && w.hero.bubbleT == 0; i++ {
+		g.idle(1)
+	}
+	g.wait(30)
 	shot("cloud")
 	begin("mole", "land", "garden", 60, 50, 2, 900, Sunny)
 	g.wait(260)
@@ -57,7 +60,7 @@ func ChanceCards() (l []Postcard) {
 	begin("ufo", "land", "pasture", 0, 40, 1, 1330, Sunny)
 	strip("ufo", 34)
 	begin("ufo", "land", "pasture", 0, 40, 1, 1330, Sunny)
-	g.wait(470)
+	g.wait(420)
 	shot("ufo")
 	begin("vending", "land", "home", 60, 60, 2, 1390, Sunny)
 	g.wait(20)

@@ -88,6 +88,11 @@ func (w *World) aim() {
 	if w.here.Side() != nil {
 		v.Zoom = Near
 	}
+	if h := w.here.House; h != nil && w.here.ID == "home" {
+		for _, c := range h.Cells {
+			c.Off = c.Shut || w.dark || w.Flags["off:"+c.ID] != 0
+		}
+	}
 	x, y := w.camX, w.camY
 	if w.camTo != nil {
 		x, y = w.camTo[0], w.camTo[1]

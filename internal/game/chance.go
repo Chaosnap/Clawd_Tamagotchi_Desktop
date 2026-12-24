@@ -87,11 +87,21 @@ func (w *World) clearing(near, far, wide int) (int, int, bool) {
 				continue
 			}
 		}
-		if w.here.Way(hx, hy, x, y) != nil {
+		if !w.here.covered(x, y) && w.here.Way(hx, hy, x, y) != nil {
 			return x, y, true
 		}
 	}
 	return 0, 0, false
+}
+
+// covered tells whether a tree or a house stands before a point of the ground.
+func (p *Place) covered(x, y int) bool {
+	for _, t := range p.Things {
+		if f := t.S.F[0]; f.H > 24 && t.Y > y && t.Y-t.Lift-f.AY < y && abs(t.X-x) < f.W/2+8 {
+			return true
+		}
+	}
+	return false
 }
 
 // lay puts something down that he can use until it is gone.
@@ -103,16 +113,26 @@ func (w *World) lay(name, use string, x, y int) *Thing {
 	return t
 }
 
-// wander lets him go there if nobody steers him, and use it.
-func (w *World) wander(t *Thing) {
-	if w.steered() || w.hero.script != nil && !w.hero.soft || w.hero.Place != w.here {
+// lure lets him go there if nobody steers him, and use it. i counts the ticks since it lies there: he may need a second hint.
+func (w *World) lure(t *Thing, i int) {
+	h := w.hero
+	if i%1200 != 0 || t.Hidden || t.Data > 0 || w.steered() || h.script != nil && !h.soft || h.Place != w.here || !slices.Contains(w.here.Things, t) {
 		return
 	}
-	w.run(&w.hero.Actor, true, func(s *S) {
+	w.run(&h.Actor, true, func(s *S) {
 		s.A.sign, s.A.signT = "bang", 50
 		s.Wait(40)
 		s.use(t)
+		t.Data++
 	})
+}
+
+// lies waits until somebody has taken it, at most n ticks.
+func (s *S) lies(t *Thing, n int) {
+	for i := 0; i < n && !t.Hidden; i++ {
+		s.W.lure(t, i)
+		s.Wait(1)
+	}
 }
 
 // until waits while something is there, at most n ticks.
@@ -174,7 +194,7 @@ func parcelLands(s *S) {
 		return
 	}
 	box, ball := w.bring("z_parcel", w.land, x, y, 120), w.bring("z_balloon", w.land, x, y, 128)
-	defer w.dismiss(box, ball)
+	defer w.dismiss(box)
 	for i := 0; box.Z > 0; i++ {
 		if box.Z--; box.Z == 80 {
 			w.glances("lookup", "query")
@@ -187,14 +207,15 @@ func parcelLands(s *S) {
 	w.soundAt("land", x, y)
 	t := w.lay("z_parcel", "parcel", x, y)
 	defer w.land.Remove(t)
-	w.wander(t)
-	for i := range 300 {
-		ball.Z++
-		ball.X = x + i*i/900 + px.Sin(i*4)*3>>14
-		s.Wait(1)
-	}
-	w.dismiss(ball)
-	s.until(60*240, func() bool { return t.Hidden })
+	w.show(func(s *S) {
+		defer w.dismiss(ball)
+		for i := range 300 {
+			ball.Z++
+			ball.X = x + i*i/900 + px.Sin(i*4)*3>>14
+			s.Wait(1)
+		}
+	})
+	s.lies(t, 60*240)
 }
 
 func openParcel(s *S, t *Thing) {
@@ -253,8 +274,7 @@ func planeLands(s *S) {
 	w.dismiss(q)
 	t := w.lay("z_plane", "plane", x, y)
 	defer w.land.Remove(t)
-	w.wander(t)
-	s.until(60*200, func() bool { return t.Hidden })
+	s.lies(t, 60*200)
 }
 
 func unfoldPlane(s *S, t *Thing) {
@@ -263,6 +283,7 @@ func unfoldPlane(s *S, t *Thing) {
 		return
 	}
 	t.Hidden = true
+	w.stat("plane")
 	w.g.Sound("paper")
 	s.A.Dir = Front
 	s.A.set = "readletter"
@@ -529,7 +550,7 @@ func saucer(s *S) {
 	w := s.W
 	h := w.hero
 	hx, hy := h.Px()
-	q := w.bring("z_ufo", w.land, hx-190, hy, 74)
+	q := w.bring("y_saucer", w.land, hx-190, hy, 74)
 	defer w.dismiss(q)
 	q.Lit = 230
 	beam := 0
@@ -543,8 +564,8 @@ func saucer(s *S) {
 	w.soundAt("ufo", hx, hy)
 	for i := range 260 { // it comes nearer and follows him
 		x, y := h.Px()
-		q.X += clamp((x-q.X)/14, -3, 3)
-		q.Y += clamp((y-q.Y)/14, -2, 2)
+		q.X += clamp((x-q.X)/14+sgn(x-q.X), -3, 3)
+		q.Y += clamp((y-q.Y)/14+sgn(y-q.Y), -2, 2)
 		q.Z = 66 + px.Sin(i*4)*4>>14
 		if i == 90 {
 			w.glances("lookup", "query")
@@ -555,7 +576,7 @@ func saucer(s *S) {
 		s.Wait(1)
 	}
 	x, y := h.Px()
-	if h.Place != w.land || dist(q.X-x, q.Y-y) > 12 || h.script != nil && !h.soft || w.talk != nil { // he got away
+	if h.Place != w.land || dist(q.X-x, q.Y-y) > 14 || h.script != nil && !h.soft || w.talk != nil { // he got away
 		for i := range 160 {
 			q.X += i / 12
 			q.Z += i / 20
@@ -626,14 +647,14 @@ func vendingAppears(s *S) {
 	w.land.footprint(t, 1)
 	defer w.land.Remove(t)
 	w.soundAt("hum", x, y)
-	w.wander(t)
-	for {
+	for i := 0; ; i++ {
 		hx, hy := w.hero.Px()
 		m := w.Clock.Min()
 		if (m > 300 && m < 1290) && dist(hx-x, hy-y) > 210 || m > 420 && m < 1290 {
 			return
 		}
-		s.Wait(120)
+		w.lure(t, i)
+		s.Wait(1)
 	}
 }
 
@@ -755,8 +776,8 @@ func bowEnds(s *S) {
 	t := w.lay("z_mark", "bow", x, y)
 	t.Lift = 0
 	defer w.land.Remove(t)
-	w.wander(t)
 	for i := 0; i < 60*100 && !t.Hidden; i++ {
+		w.lure(t, i)
 		if a = min(110, i); w.nowAir().Bow < 30 {
 			break
 		}

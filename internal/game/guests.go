@@ -38,12 +38,7 @@ func (w *World) dismiss(l ...*prop) {
 	}
 }
 
-func (q *prop) Feet() (int, int) {
-	if q.Far {
-		return q.X, -1000
-	}
-	return q.X, q.Y
-}
+func (q *prop) Feet() (int, int) { return q.X, q.Y }
 
 func (q *prop) Draw(v *View) {
 	if q.Alpha > 250 {

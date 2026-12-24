@@ -534,6 +534,13 @@ func enjoyView(s *S, t *Thing) {
 
 func switchLamp(s *S, t *Thing) {
 	s.Do("reach")
+	if s.W.dark { // it was the fuse
+		s.W.dark = false
+		s.W.g.Sound("tick")
+		s.Do("idea")
+		s.W.thinks(T("Back again. I had begun to get on with the dark.", "又亮了。我刚跟黑暗混熟。"))
+		return
+	}
 	if t.Piece != nil {
 		t.Piece.Off = !t.Piece.Off
 	}

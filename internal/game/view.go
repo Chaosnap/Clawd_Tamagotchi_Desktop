@@ -289,6 +289,9 @@ func (v *View) Draw(s *Scene) {
 	for _, a := range s.Actors {
 		x, y := a.Feet()
 		if x > x0-60 && x < x0+vw+60 && y > y0-20 && y < y0+vh+90 {
+			if q, ok := a.(*prop); ok && q.Far {
+				y = -1000
+			}
 			v.At(y, func() { a.Draw(v) })
 		}
 	}

@@ -501,6 +501,14 @@ def _(c):
     c.rect(-9, -8, 16, 5, ink[1]).rect(-9, -8, 16, 1, blue[1])
 
 
+@new("saucer", 56, 32, frames=2, tpf=12)
+def _(c, i):
+    c.disc(0, -15, 11, blue[4], ry=11).disc(0, -14, 10, blue[6], ry=10).disc(0, -13, 5, green[4], ry=5).rect(-3, -15, 2, 3, ink[1]).rect(2, -15, 2, 3, ink[1]).rect(-8, -8, 17, 2, blue[3])
+    c.disc(0, -7, 25, grey[3], ry=5).disc(0, -9, 24, grey[5], ry=4).disc(0, -11, 15, grey[4], ry=2).disc(0, -3, 12, grey[2], ry=3)
+    for k in range(7):
+        c.rect(-20 + k * 6, -8 + abs(k - 3) // 2 * -1, 3, 2, (G_YELLOW, G_CYAN, G_PINK)[(k + i) % 3] if (k + i) % 2 else grey[2])
+
+
 new("pole", 7, 52)(lambda c: c.rect(-1, -46, 2, 46, wood[3]).rect(0, -46, 1, 46, wood[2]).rect(-2, -48, 4, 2, gold[4]).rect(-2, -2, 4, 2, wood[1]))
 new("crackers", 11, 36)(lambda c: c.rect(0, -32, 1, 30, wood[3]) and [c.rect(-3 + (k & 1) * 4, -31 + k * 3, 3, 3, red[3] if k % 3 else red[4]).set(-3 + (k & 1) * 4, -31 + k * 3, gold[4]) for k in range(9)])
 new("table", 60, 24, foot=(50, 9), top=[-25, -15, 50, 8])(lambda c: c.rect(-25, -15, 50, 9, red[3]).rect(-25, -15, 50, 2, red[4]).rect(-25, -7, 50, 3, red[2]).rect(-25, -8, 50, 1, gold[4]).rect(-22, -4, 3, 4, wood[2]).rect(19, -4, 3, 4, wood[2]))

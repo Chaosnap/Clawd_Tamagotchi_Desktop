@@ -272,8 +272,10 @@ func (w *World) drawDust(v *View) {
 			if left < s.life/4 && hash(s.t/2, int(s.seed), 405)&1 == 0 {
 				continue
 			}
-			for k := range 6 {
-				st.Spark(x-s.vx*k*z/500, y+s.vz*k*z/500, max(1, z/2), max(1, z/2), c, max(0, fade-k*42), max(0, 170-k*34), 9999)
+			st.Spark(x-z/2, y-z/2, z, z, c, fade, 190, 9999)
+			for k := 1; k < 6; k++ { // the tail
+				n := max(1, z-k*z/5)
+				st.Spark(x-s.vx*k*z/420, y+s.vz*k*z/420, n, n, c, max(0, fade-k*44), max(0, 150-k*30), 9999)
 			}
 		case fSmoke, fSteam, fMist:
 			r := z*3 + s.t*z*6/s.life
