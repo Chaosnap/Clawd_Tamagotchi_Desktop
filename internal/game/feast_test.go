@@ -52,10 +52,14 @@ func TestRevels(t *testing.T) {
 			g.Swap(&play{})
 			g.idle(10)
 			w.auto = mode == 0
-			w.run(&w.hero.Actor, true, w.joinFeast)
+			ended := false
+			w.run(&w.hero.Actor, true, func(s *S) {
+				w.joinFeast(s)
+				ended = true
+				s.Wait(30)
+			})
 			coins := w.Coins
 			r := NewRand(uint64(7 + mode))
-			ended := false
 			for i := range 60 * 60 * 6 {
 				g.idle(1)
 				w.idle, w.auto = 0, mode == 0
@@ -69,8 +73,7 @@ func TestRevels(t *testing.T) {
 				} else if mode == 2 && w.board != nil && i%400 == 399 {
 					g.press(KB)
 				}
-				if i > 20 && !w.hero.busy() && g.tilt == nil {
-					ended = true
+				if ended && g.tilt == nil {
 					break
 				}
 			}
@@ -79,7 +82,11 @@ func TestRevels(t *testing.T) {
 				w.stopAll()
 				continue
 			}
-			g.idle(5)
+			w.auto = false
+			for i := 0; i < 3000 && len(w.props) > 0; i++ { // lanterns fly for a while
+				g.idle(1)
+				w.idle = 0
+			}
 			if w.board != nil || w.camTo != nil || w.light != nil || w.afar || w.cue != "" || w.hero.robe != nil || w.hero.Z != 0 || w.hero.Unseen || w.dark || w.partying != 0 {
 				t.Errorf("%s (%d) leaves something behind: board %v camera %v light %v far %v cue %q robe %v height %d dark %v party %d", f.ID, mode, w.board != nil, w.camTo != nil, w.light != nil, w.afar, w.cue, w.hero.robe != nil, w.hero.Z, w.dark, w.partying)
 			}

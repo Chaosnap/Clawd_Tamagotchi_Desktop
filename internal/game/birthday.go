@@ -142,7 +142,9 @@ func surprise(s *S) {
 		w.spit(fPaper, c.X+6+side*(c.W-12), hy, 20, (1-2*side)*w.rnd.In(60, 420), 0, w.rnd.In(120, 420), 9, w.rnd.In(80, 170), One(w.rnd, []uint8{px.Red[4], px.Gold[4], px.Mint[3], px.Blue[4], px.Pink[4]}), 0)
 	}
 	for i, f := range l {
-		f.speak([]Tx{T("HAPPY BIRTHDAY!", "生日快乐！！"), T("Surprise!", "惊喜！")}[i&1], w.Name)
+		if i < 4 { // more of them cannot be read
+			f.speak([]Tx{T("HAPPY BIRTHDAY!", "生日快乐！！"), T("Surprise!", "惊喜！")}[i&1], w.Name)
+		}
 		f.emote([]string{"heart", "bang", "stars"}[i%3], 100)
 	}
 	s.A.set = "cheer"
@@ -286,6 +288,7 @@ func (w *World) party(s *S) int {
 	}
 	w.swayAll(0, per, 0)
 	s.A.set = ""
+	s.A.Dir = Right
 	w.cue = ""
 	// the candles; one of them is from Null and does not take no for an answer
 	q := &cakeOf{}
@@ -295,7 +298,7 @@ func (w *World) party(s *S) int {
 	joke, again := 1+w.rnd.N(candles-2), 2
 	b := &bout{Name: pick("Blow out the candles", "吹蜡烛"), Help: []string{g.keyName(KA), pick("hold to breathe in, let go to blow", "按住吸气，松开就吹")}}
 	b.Draw = func(g *Game) {
-		const cx, cy = W/2 - 8, H - 76
+		const cx, cy = W/2 + 96, H - 70
 		n := 0
 		for _, on := range q.lit {
 			n += b2i(on)
@@ -387,6 +390,7 @@ func (w *World) party(s *S) int {
 	})
 	w.board = nil
 	w.dark = false
+	s.A.Dir = Front
 	s.A.set = "cheer"
 	w.cheers(300)
 	g.Sound("happy")

@@ -13,13 +13,14 @@ func feastWorld(g *Game, id string) *World {
 	from := int(civil(time.Date(2026, 1, 2, 12, 0, 0, 0, time.UTC)) / 1440)
 	w.Flags["since"] = from - 200
 	day := from
-	for ; day < from+420; day++ {
+	for ; day < from+800; day++ {
 		w.Clock.Civ = int64(day)*1440 + 720
 		if w.feastOf(w.Clock.Today()) == f {
 			break
 		}
 	}
 	g.enter(w, 0)
+	w.Flags["since"] = from - 200
 	for i, q := range w.folk {
 		w.Friends[q.def.ID].Met = true
 		w.Friends[q.def.ID].P = 20 + i
@@ -107,12 +108,8 @@ func FeastCards() (l []Postcard) {
 		g.idle(1)
 		w.auto = true
 	}
-	for i := 0; i < 60*20 && len(w.rockets) < 1; i++ {
-		g.idle(1)
-		w.auto = true
-	}
-	g.wait(330)
-	shot("letters")
+	w.auto = true
+	l = append(l, g.strip(num(n)+"_letters", 45))
 	w.stopAll()
 	return
 }

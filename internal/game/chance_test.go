@@ -20,7 +20,7 @@ func chanceWorld(g *Game, id string) *World {
 	if !ok {
 		c.place, c.min, c.q = "land", 700, Sunny
 	}
-	w := stageWorld(g, 1, 3, c.min, c.q)
+	w := stageWorld(g, 1, 4, c.min, c.q) // not on a feast day
 	w.eager = true
 	at := w.places[c.place].Spots["in"]
 	if c.place == "land" {

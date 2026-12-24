@@ -337,6 +337,7 @@ func boatRace(s *S) int {
 			if i == 1 {
 				s.A.X, s.A.Y, s.A.Z = b.X<<8, (b.Y-1)<<8, 7+rock
 				s.A.Dir = b2i(b.Flip)
+				w.camTo = &[2]int{b.X, b.Y + 16} // room for the drum
 			}
 		}
 	}
@@ -461,6 +462,7 @@ func boatRace(s *S) int {
 	}
 	s.A.set, s.A.Z = "", 0
 	g.Turn(turnTilt, "", false, func() {
+		w.camTo = nil
 		w.loose()
 		w.goTo("fair", hx, hy, Front)
 	})
