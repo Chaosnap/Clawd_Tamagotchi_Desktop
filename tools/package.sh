@@ -18,6 +18,22 @@ look() {
   [ -s "$out" ] && echo "window seen" || echo "no picture of the window"
 }
 
+# listen (Linux): a sound server without a loudspeaker, and what arrives there
+listen() {
+  pulseaudio --start --exit-idle-time=-1 || return
+  for _ in 1 2 3 4 5 6 7 8; do pactl info > /dev/null 2>&1 && break; sleep .5; done
+  pactl info | grep -E "Server Name|Default Sink"
+  timeout 60 parec --raw --format=s16le --rate=48000 --channels=2 --latency-msec=50 -d @DEFAULT_MONITOR@ > build/heard.raw 2> /dev/null &
+}
+
+heard() {
+  python3 -c "
+import array
+b = open('build/heard.raw', 'rb').read(); a = array.array('h', b[:len(b) // 4 * 4])
+p = [max(map(abs, a[i:i + 9600])) for i in range(0, len(a), 9600)]
+print('sound: %.1f s arrived at the system, loudest %.2f' % (sum(v > 30 for v in p) / 10, max(p, default=0) / 32768))"
+}
+
 pack() {
   set -e
   bash tools/licenses.sh build/licenses
@@ -45,7 +61,8 @@ pack() {
     mkdir -p "build/mac/$name"
     mv "$app" "build/mac/$name/" && cp tools/pack/README-mac.txt "build/mac/$name/先看我 READ ME.txt"
     ditto -c -k --keepParent "build/mac/$name" dist/Clawd_Tamagotchi_mac.zip
-    set +e; look window "build/mac/$name/$name.app/Contents/MacOS/clawd"
+    set +e; system_profiler SPAudioDataType | grep -v '^$' | head -20
+    look window "build/mac/$name/$name.app/Contents/MacOS/clawd"
     ;;
   windows)
     (cd cmd/clawd && go run github.com/tc-hib/go-winres@v0.3.3 simply --arch amd64,arm64 --icon ../../assets/icon/icon.ico --manifest gui --file-version "$version.0" --product-version "$version.0" --product-name "$name" --file-description "$name" --original-filename "$name.exe" --copyright "Unofficial fan work. Clawd belongs to Anthropic. Art and sound (c) 2026 Chaosnap")
@@ -55,7 +72,8 @@ pack() {
       cp -r build/licenses NOTICE.md LICENSE-ASSETS.md "$d/" && cp tools/pack/README-windows.txt "$d/先看我 READ ME.txt"
       (cd build/$a && 7z a -bso0 -tzip "../../dist/Clawd_Tamagotchi_windows_$([ $a = amd64 ] && echo x64 || echo arm64).zip" "$name")
     done
-    set +e; look window "build/amd64/$name/$name.exe"
+    set +e; powershell -NoProfile -Command "Get-Service Audiosrv | Format-List Name,Status; Get-CimInstance Win32_SoundDevice | Format-List Name,Status" | grep -v '^\s*$'
+    look window "build/amd64/$name/$name.exe"
     ;;
   linux-*)
     d=build/clawd-tamagotchi; mkdir -p $d
@@ -63,7 +81,7 @@ pack() {
     cp -r build/licenses NOTICE.md LICENSE-ASSETS.md tools/pack/clawd-tamagotchi.desktop tools/pack/install.sh $d/
     cp assets/icon/icon256.png $d/clawd-tamagotchi.png && cp tools/pack/README-linux.txt $d/README.txt
     tar -C build -czf "dist/Clawd_Tamagotchi_${what/-/_}.tar.gz" clawd-tamagotchi
-    set +e; look window xvfb-run -a -s "-screen 0 1600x1000x24" $d/clawd
+    set +e; listen; look window xvfb-run -a -s "-screen 0 1600x1000x24" $d/clawd; heard
     ;;
   esac
   ls -la dist
@@ -73,6 +91,6 @@ t0=$(date +%s)
 (pack) > "log/$what.txt" 2>&1 # not inside an "if": there "set -e" would do nothing
 [ $? = 0 ] && r="ok  " || r=FAIL
 ls dist/* > /dev/null 2>&1 || r=FAIL
-printf '%s %-12s %4d s  %s\n' "$r" "$what" $(($(date +%s) - t0)) "$(grep -E 'window seen|no picture|did not close|ticks and' "log/$what.txt" | tr '\n' ' ')" > "log/$what.sum"
+printf '%s %-12s %4d s  %s\n' "$r" "$what" $(($(date +%s) - t0)) "$(grep -E 'window seen|no picture|did not close|ticks and|sound:' "log/$what.txt" | tr '\n' ' ')" > "log/$what.sum"
 cat "log/$what.txt" "log/$what.sum"
 [ "$r" != FAIL ]

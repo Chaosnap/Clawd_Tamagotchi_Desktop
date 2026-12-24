@@ -125,7 +125,7 @@ func surprise(s *S) {
 	s.A.Dir = Front
 	w.g.Sound("sneeze")
 	if len(l) > 1 {
-		l[1].speak(T("Hatschi.", "阿嚏。"), w.Name)
+		l[1].speak(T("Achoo.", "阿嚏。"), w.Name)
 		s.Wait(60)
 		l[0].speak(T("Shhh!", "嘘——！"), w.Name)
 	}

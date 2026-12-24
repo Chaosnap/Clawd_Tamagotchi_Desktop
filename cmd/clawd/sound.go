@@ -1,7 +1,12 @@
 package main
 
 import (
+	"encoding/binary"
+	"fmt"
+	"io"
 	"log"
+	"math"
+	"sync/atomic"
 	"time"
 
 	"github.com/ebitengine/oto/v3"
@@ -16,12 +21,35 @@ type speaker struct {
 	hush       bool // another window is in front
 	ctx        *oto.Context
 	out        *oto.Player
+	ear        *ear // only while a package is being checked
 }
 
-func newSpeaker(silent bool) *speaker {
+// ear counts what the loudspeaker takes and how loud it is.
+type ear struct {
+	from  io.Reader
+	bytes atomic.Int64
+	peak  atomic.Uint32 // thousandths of full loudness
+}
+
+func (e *ear) Read(b []byte) (int, error) {
+	n, err := e.from.Read(b)
+	top := e.peak.Load()
+	for i := 0; i+4 <= n; i += 4 {
+		top = max(top, uint32(1000*math.Abs(float64(math.Float32frombits(binary.LittleEndian.Uint32(b[i:]))))))
+	}
+	e.peak.Store(top)
+	e.bytes.Add(int64(n))
+	return n, err
+}
+
+func (e *ear) String() string {
+	return fmt.Sprintf("sound: %.1f s taken by the loudspeaker, loudest %.2f", float64(e.bytes.Load())/8/snd.Rate, float64(e.peak.Load())/1000)
+}
+
+func newSpeaker(check bool) *speaker {
 	s := &speaker{Engine: snd.New()}
-	if silent {
-		return s
+	if check {
+		s.ear = &ear{from: s.Engine}
 	}
 	ctx, ready, err := oto.NewContext(&oto.NewContextOptions{SampleRate: snd.Rate, ChannelCount: 2, Format: oto.FormatFloat32LE, BufferSize: 30 * time.Millisecond})
 	if err != nil {
@@ -35,7 +63,11 @@ func newSpeaker(silent bool) *speaker {
 			log.Println("no sound:", err)
 			return
 		}
-		s.out = ctx.NewPlayer(s.Engine)
+		if s.ear != nil {
+			s.out = ctx.NewPlayer(s.ear)
+		} else {
+			s.out = ctx.NewPlayer(s.Engine)
+		}
 		s.out.SetBufferSize(snd.Rate * 8 / 1000 * 45) // 45 ms: short enough for steps and keys, long enough for a busy computer
 		s.out.Play()
 	}()

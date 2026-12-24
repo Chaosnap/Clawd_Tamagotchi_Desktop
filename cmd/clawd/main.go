@@ -208,6 +208,9 @@ func (w *window) picture(screen *ebiten.Image) {
 		fmt.Fprintln(os.Stderr, err)
 	}
 	fmt.Printf("window %dx%d, picture %.2f times as large at %.0f,%.0f, %.1f ticks and %.1f pictures a second\n", b.Dx(), b.Dy(), w.k, w.x, w.y, ebiten.ActualTPS(), ebiten.ActualFPS())
+	if w.snd.ear != nil {
+		fmt.Println(w.snd.ear)
+	}
 }
 
 // Layout is not used, LayoutF is.
