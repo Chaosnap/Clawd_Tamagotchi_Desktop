@@ -183,6 +183,10 @@ func Postcards() (l []Postcard) {
 	air("60_window_moon", "home", "in", 60, -88, 3, 1420, 999, func(a *Air) { *a = Air{Cloud: 10, Wind: 20, Way: 1, White: 180, Temp: -4} })
 	air("61_petals", "land", "wish", 0, 10, 0, 700, 999, func(a *Air) { *a = Air{Cloud: 60, Wind: 120, Way: 1, Temp: 17} })
 
+	air("62_lake_left", "lake", "in", 0, 0, 2, 1000, 999, func(a *Air) { *a = Air{Cloud: 230, Rain: 190, Wind: 60, Way: 1, Wet: 256, Puddle: 180, Temp: 12} })
+	air("63_spring_night", "spring", "in", 90, 0, 3, 1300, 999, func(a *Air) { *a = Air{Cloud: 30, Wind: 20, Way: 1, White: 220, Temp: -4} })
+	air("64_wish_night", "land", "camp", 0, 0, 2, 1300, 999, func(a *Air) { *a = Air{Cloud: 30, Wind: 60, Way: 1, Temp: 11} })
+
 	film("70_film_rain", "land", "home", 0, 0, 1, 1140, 3, func(a *Air) { *a = Air{Cloud: 250, Rain: 200, Wind: 120, Way: 1, Wet: 256, Puddle: 220, Temp: 18} })
 	film("71_film_snow", "land", "home", 0, 0, 3, 1140, 5, func(a *Air) { *a = Air{Cloud: 250, Snow: 160, Wind: 60, Way: 1, White: 200, Temp: -3} })
 	film("72_film_wind", "land", "owl", 0, 10, 2, 900, 8, func(a *Air) { *a = Air{Cloud: 90, Wind: 230, Way: 1, Temp: 14} })

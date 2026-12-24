@@ -177,7 +177,7 @@ func (w *World) drawSky(v *View) {
 	white := px.RGB(255, 255, 255)
 	ground := func(x, y int) bool { return int(v.C.Z[y>>1*ViewW+x>>1]) == y>>1 && !st.Only }
 
-	if thick := a.Fog + a.Snow/6 + a.Rain/9; thick > 8 && v.Fancy || thick > 90 {
+	if thick := a.Fog + a.Snow/6 + a.Rain/8 + a.Snow*a.Wind>>9; thick > 8 && v.Fancy || thick > 90 {
 		top, line := 34*v.Zoom>>4, ViewH*2/3
 		if s := w.here.Spot; s != nil {
 			line = v.SY(s.Line)
@@ -195,11 +195,11 @@ func (w *World) drawSky(v *View) {
 	}
 	if a.Rain > 6 {
 		slant := clamp(gust/3+a.Way*10, -170, 170)
-		for i := range 30 + a.Rain*3/2 {
+		for i := range 40 + a.Rain*2 {
 			k := hash(i, 0, 51)
 			deep := k & 3
-			sp := 15 - deep*3
-			long := (15-deep*3)*(120+a.Rain)>>8 + 2
+			sp := 17 - deep*3
+			long := (20-deep*4)*(110+a.Rain)>>8 + 2
 			u := t*sp + k*5
 			cyc := u / (H + 60)
 			y := u - cyc*(H+60) - 30
@@ -207,8 +207,8 @@ func (w *World) drawSky(v *View) {
 			if x < 0 || x >= W || y < 0 || y >= H {
 				continue
 			}
-			col := px.Mix(st.In(x>>1, y>>1, px.RGB(196, 214, 244)), px.RGB(180, 200, 236), 60)
-			al := 44 + (3-deep)*30
+			col := px.Mix(st.In(x>>1, y>>1, px.RGB(214, 228, 250)), px.RGB(190, 208, 240), 90)
+			al := 60 + (3-deep)*30 + a.Rain/7
 			for j := range long {
 				st.Drop(x-j*slant>>8, y-j, 1, 1, col, al*(long-j)/long, 9999)
 			}
@@ -240,14 +240,21 @@ func (w *World) drawSky(v *View) {
 			u := t*(11-deep*2)/8 + k
 			cyc := u / (H + 20)
 			y := u - cyc*(H+20) - 10
-			x := mod(hash(i, cyc, 58)-ox*(6-deep)/6+px.Sin(t/(1+deep)+k)*(9-deep*2)>>14+a.Blow*(5-deep)>>6, W+20) - 10
+			x := mod(hash(i, cyc, 58)-ox*(6-deep)/6+px.Sin(t/(1+deep)+k)*(9-deep*2)>>14+a.Blow*(5-deep)>>5, W+20) - 10
 			if x < 0 || x >= W || y < 0 || y >= H {
 				continue
 			}
 			col := px.Mix(st.In(x>>1, y>>1, white), white, 70)
+			if a.Wind > 110 && deep < 3 { // a storm draws them into streaks
+				n := 3 + a.Wind/50 - deep
+				for j := range n {
+					st.Drop(x-j*a.Way*2, y-j*(4-deep)/3, 2, 2-deep/2, col, (200-deep*30)*(n-j)/n, 9999)
+				}
+				continue
+			}
 			switch deep {
 			case 0:
-				st.Puff(x, y, 3+k>>4&1, col, 150, 9999, false)
+				st.Puff(x, y, 4+k>>4&1, col, 210, 9999, false)
 			case 1:
 				st.Drop(x, y, 2, 2, col, 240, 9999)
 			case 2:
@@ -292,7 +299,7 @@ func (w *World) glitter(v *View, ox, oy int, ground func(x, y int) bool) {
 	if dark := v.Dark; dark > 120 && a.Rain < 20 && a.Temp > 12 {
 		if season == 1 || season == 0 {
 			col := px.RGB(196, 255, 110)
-			for i := range 20 {
+			for i := range 34 {
 				k := hash(i, 7, 60)
 				x := mod(hash(i, 8, 60)*3-ox+px.Sin(t/3+k)*26>>14+px.Sin(t/5+k*7)*18>>14, W)
 				y := mod(hash(i, 9, 60)*3-oy+px.Cos(t/4+k*3)*15>>14, H)
@@ -301,8 +308,8 @@ func (w *World) glitter(v *View, ox, oy int, ground func(x, y int) bool) {
 				}
 				if b := px.Sin(t+k) + 3000; b > 0 {
 					n := b * dark >> 14
-					st.Spark(x, y, 2, 2, col, min(n*2, 256), n, 9999)
-					st.Halo(x>>1, y>>1, 15, col, n/7)
+					st.Spark(x, y, 2, 2, col, min(n*2, 256), min(n*2, 256), 9999)
+					st.Halo(x>>1, y>>1, 18, col, n/3)
 				}
 			}
 		}

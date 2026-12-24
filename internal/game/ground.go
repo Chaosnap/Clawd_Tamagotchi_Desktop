@@ -32,11 +32,12 @@ type Ground struct {
 	Kind   []uint8
 	Level  []uint8
 	chunks map[int]*px.Pic
+	damps  map[int][]uint8
 	feet   [][2]int // where water falls down
 }
 
 func newGround(w, h int) *Ground {
-	return &Ground{W: w, H: h, Kind: make([]uint8, w*h), Level: make([]uint8, w*h), chunks: map[int]*px.Pic{}}
+	return &Ground{W: w, H: h, Kind: make([]uint8, w*h), Level: make([]uint8, w*h), chunks: map[int]*px.Pic{}, damps: map[int][]uint8{}}
 }
 
 // At gives the kind of a tile.
@@ -99,6 +100,24 @@ func (g *Ground) Chunk(cx, cy int) *px.Pic {
 	g.paint(p, cx*chunkSize, cy*chunkSize)
 	g.chunks[key] = p
 	return p
+}
+
+// Damp tells for every pixel of a chunk how low the ground is there, 0..255: water gathers where it is high, snow lies longest where it
+// is low.
+func (g *Ground) Damp(cx, cy int) []uint8 {
+	key := cy<<12 | cx
+	if l := g.damps[key]; l != nil {
+		return l
+	}
+	l := make([]uint8, chunkSize*chunkSize)
+	for y := range chunkSize {
+		for x := range chunkSize {
+			u, v := cx*chunkSize+x, (cy*chunkSize+y)*2
+			l[y*chunkSize+x] = uint8(noise(u, v, 26, 213)*3/4 + noise(u, v, 9, 214)/4)
+		}
+	}
+	g.damps[key] = l
+	return l
 }
 
 // forget lets the ground be painted again round a tile.

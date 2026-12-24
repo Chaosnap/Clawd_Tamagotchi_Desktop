@@ -213,6 +213,7 @@ func (v *View) farWater(c *px.Canvas, h *hour, s *Scene, off, a, b int) {
 	if !day {
 		shine = px.RGB(214, 222, 250)
 	}
+	shine = px.Mix(shine, h.low, 90)
 	clear := max(0, 200-s.Now.Cloud)
 	if !day {
 		clear = clear * (28 - abs(s.Phase-14)) / 28
@@ -238,7 +239,7 @@ func (v *View) farWater(c *px.Canvas, h *hour, s *Scene, off, a, b int) {
 			if clear > 20 {
 				if k := 3 + d/2 + noise(y*5, t/6, 8, 77)>>5; abs(x-gx) < k && w < 60+clear/4 {
 					e := uint32(unlit)
-					if w < 40+clear/5 && abs(x-gx) < k*2/3 {
+					if w < 20+clear/6 && abs(x-gx) < k/2 {
 						e = 0xFF000000
 					}
 					c.P[y*ViewW+x] = px.Mix(q, shine, min(256, 90+clear))&0xFFFFFF | e
@@ -294,12 +295,52 @@ func (v *View) spot(p *Place, s *Scene) {
 	v.Put(q.pic, 0, 0, px.Opt{})
 	c.Z = z
 	v.bloom = 230
+	v.damp(q, s)
 	switch q.Kind {
 	case "lake", "sea":
 		v.edgeWater(p, s)
 	case "die":
 		v.S.Amb, v.S.Sun = [3]int{150, 170, 160}, [3]int{}
 		v.bloom = 330
+	}
+}
+
+// damp makes the ground of a sight wet, or lays snow on it.
+func (v *View) damp(q *Spot, s *Scene) {
+	soak, lies := s.Now.Wet, 0
+	if s.Season == 3 && s.Now.Rain == 0 {
+		soak, lies = 0, max(0, s.Now.White-80)*3/2
+	}
+	if soak < 16 && lies == 0 || q.Kind == "die" {
+		return
+	}
+	for y := max(0, v.SY(q.Line-2)); y < min(ViewH, v.SY(q.Line+q.Deep+2)); y++ {
+		py := ((y<<8)/v.Zoom + v.Y) >> 4
+		for x := range ViewW {
+			qx := ((x<<8)/v.Zoom + v.X) >> 4
+			i := q.pic.Get(qx, py)
+			g := int(gloss[i])
+			if i == 0 || g == 0 {
+				continue
+			}
+			at := y*ViewW + x
+			n := noise(qx, py*3, 22, 213)*3/4 + noise(qx, py*3, 8, 214)/4
+			if lies > 0 {
+				if e := lies - n; e > 6 {
+					v.C.P[at] = px.Pal[px.Grey[7]]
+				} else if e > 0 {
+					v.C.P[at] = px.Pal[px.Grey[6]]
+				}
+				continue
+			}
+			k := px.Mix(0x301808, v.C.P[at]&0xFFFFFF, 256-soak*58>>8)
+			v.S.Wet[at] = uint8(g * soak >> 8)
+			if n+s.Now.Puddle/5 > 208 {
+				v.S.Wet[at] = 210
+				k = px.Mix(k, px.Pal[px.Water[2]]&0xFFFFFF, 110)
+			}
+			v.C.P[at] = k & 0xFFFFFF
+		}
 	}
 }
 

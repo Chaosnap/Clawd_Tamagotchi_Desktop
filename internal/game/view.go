@@ -289,13 +289,13 @@ func (v *View) Draw(s *Scene) {
 		v.Light(g, false, p.CellAt(g.X, g.Y))
 	}
 	if s.Bolt < 16 && s.Now.Storm > 0 && p.House == nil { // lightning lights the land from the side
-		k := (16 - s.Bolt) * 12
+		k := (16 - s.Bolt) * 11
 		if s.Bolt/3&1 == 1 {
 			k /= 3
 		}
-		for i, c := range [3]int{200, 214, 256} {
-			st.Amb[i] += c * k >> 9
-			st.Sun[i] += c * k >> 7
+		for i, c := range [3]int{190, 206, 256} {
+			st.Amb[i] += c * k >> 10
+			st.Sun[i] += c * k >> 8
 		}
 	}
 	// the strongest lamps throw shadows, but not too many of them
@@ -303,7 +303,7 @@ func (v *View) Draw(s *Scene) {
 	n := 0
 	for _, l := range v.lamps {
 		if l.Cast {
-			if n++; n > 9 || l.R < 24 || l.A < 30 {
+			if n++; n > 6 || l.R < 24 || l.A < 30 {
 				l.Cast = false
 			}
 		}
@@ -314,12 +314,12 @@ func (v *View) Draw(s *Scene) {
 	}
 	st.Light()
 	if p.House == nil && v.Fancy {
-		if p.G != nil {
-			st.Mirror(s.T, px.Mix(h.mid, h.low, 100), h.tone(), 190)
+		if p.G != nil || p.Spot.Kind != "die" {
+			st.Mirror(s.T, px.Mix(h.mid, h.low, 170), px.Mix(h.top, h.mid, 110), h.tone(), 190)
 		}
 		haze := 14 + s.Now.Fog*90>>8 + s.Now.Rain*40>>8 + s.Now.Snow*40>>8 // light hangs in wet air
 		for _, l := range v.lamps {
-			if p.G != nil && l.A > 60 {
+			if l.A > 60 {
 				st.Streak(l, s.T, min(l.A, 256))
 			}
 			if l.A > 40 {
@@ -352,6 +352,9 @@ func (v *View) Draw(s *Scene) {
 // shadows lets everything darken the ground: right at its foot, and where it takes the sun away.
 func (v *View) shadows(p *Place, s *Scene) {
 	st, z := v.S, v.Zoom>>4
+	if p.Spot != nil { // the sun is behind everything there
+		st.Ask = -8 * z
+	}
 	for _, b := range v.blots {
 		st.Contact(v.SX(b[0]), v.SY(b[1]), b[2]*z*2/3, b[3]*z/2, max(3, b[2]*z*2/3), min(b[4]*2, 200))
 	}
@@ -361,9 +364,11 @@ func (v *View) shadows(p *Place, s *Scene) {
 			continue
 		}
 		rx, deep := k.P.W*z/2, k.Deep*z
+		if k.Half > 0 {
+			rx = k.Half * z
+		}
 		if k.Leafy {
-			st.Contact(k.X, k.Y-2, 0, 0, rx*5/4, 96) // little light from the sky comes below a tree
-			rx = 5
+			st.Contact(k.X, k.Y-2, 0, 0, k.P.W*z*5/8, 96) // little light from the sky comes below a tree
 		}
 		st.Contact(k.X, k.Y-deep/2, max(rx-3, 1), deep/2, 5*z, 120)
 	}
@@ -406,13 +411,13 @@ func (v *View) shadows(p *Place, s *Scene) {
 				st.SunShadow(e, skew, flat)
 			}
 		}
-		if v.sunlit > 60 && v.air.Cloud > 24 && v.air.Cloud < 200 { // shadows of clouds that drift by
+		if v.sunlit > 130 && v.air.Cloud > 24 && v.air.Cloud < 200 { // shadows of clouds that drift by
 			ox, oy, drift := v.X>>4, v.Y>>4, v.air.Blow>>7
 			for y := 0; y < ViewH; y += 4 {
 				for x := 0; x < ViewW; x += 4 {
 					n := noise(x+ox-drift, (y+oy)*2, 200, 54)*3/4 + noise(x+ox-drift, (y+oy)*2, 60, 55)/4
 					if n -= 196 - v.air.Cloud/2; n > 0 {
-						st.Dim(x, y, 4, 4, min(n*6, 170))
+						st.Dim(x, y, 4, 4, min(n*6, (v.sunlit-130)*3/2, 165))
 					}
 				}
 			}
@@ -468,7 +473,7 @@ func (v *View) thing(t *Thing, s *Scene) {
 	}
 	k := px.Caster{P: pic, X: v.SX(t.X), Y: v.SY(t.Y), Flip: t.Flip, Deep: 4, Leafy: leafy[sp]}
 	if len(sp.Foot) == 4 {
-		k.Deep = sp.Foot[3]
+		k.Deep, k.Half = sp.Foot[3], sp.Foot[2]/2
 	}
 	if t.Piece == nil && sp.Foot != nil && t.Lift == 0 {
 		v.casters = append(v.casters, k)
@@ -607,8 +612,11 @@ func (v *View) thingLamps(t *Thing, sp *px.Sprite, s *Scene) {
 			a = a * (226 + noise(v.T, t.Phase*9+i, 5, 1)/9) >> 8
 			jx = noise(v.T, t.Phase*7+i, 7, 2)*3>>8 - 1
 		}
-		high := max(5, -l[1])
-		v.Light(Glow{X: t.X + lx + jx, Y: t.Y + deep, R: l[2] * 5 / 2, Col: px.Mix(px.Pal[px.Glow[l[3]]]&0xFFFFFF, px.RGB(255, 170, 84), 70), A: a * d * 6 >> 10, H: high + t.Lift}, l[2] > 15, room)
+		high, r := max(5, -l[1]), l[2]*5/2
+		if s.Place.G != nil { // out in the night they reach further
+			a, r = a*3/2, l[2]*3
+		}
+		v.Light(Glow{X: t.X + lx + jx, Y: t.Y + deep, R: r, Col: px.Mix(px.Pal[px.Glow[l[3]]]&0xFFFFFF, px.RGB(255, 170, 84), 70), A: a * d * 6 >> 10, H: high + t.Lift}, l[2] > 15, room)
 	}
 }
 
@@ -637,9 +645,9 @@ func (v *View) ground(p *Place, s *Scene) {
 	water0, water1 := px.Water[0], px.Water[len(px.Water)-1]
 	grass0, grass1 := px.Grass[0], px.Grass[len(px.Grass)-1]
 	q := &s.Now
-	soak, pools := q.Wet, q.Puddle > 24
+	soak, pools, lies := q.Wet, q.Puddle > 24, 0
 	if s.Season == 3 && q.Rain == 0 {
-		soak, pools = 0, false
+		soak, pools, lies = 0, false, max(0, q.White-110)*3/2 // snow covers the ways, too
 	}
 	dim := 256 - soak*58>>8
 	// waves of wind in the grass, asked for every field of 8 x 8
@@ -656,6 +664,7 @@ func (v *View) ground(p *Place, s *Scene) {
 		}
 		row, wt := c.P[y*ViewW:(y+1)*ViewW], st.Wet[y*ViewW:(y+1)*ViewW]
 		var pic *px.Pic
+		var damp []uint8
 		at := -1
 		x0 := v.X >> 4
 		for x := range row {
@@ -663,6 +672,9 @@ func (v *View) ground(p *Place, s *Scene) {
 			if k := qx >> 7; k != at {
 				at = k
 				pic = p.G.Chunk(k, py>>7)
+				if pools || lies > 0 {
+					damp = p.G.Damp(k, py>>7)
+				}
 			}
 			i := pic.P[(py&127)<<7|qx&127]
 			if i >= water0 && i <= water1 {
@@ -671,8 +683,13 @@ func (v *View) ground(p *Place, s *Scene) {
 				continue
 			}
 			if blow && i >= grass0 && i <= grass1 {
-				if g := wind[(qx-x0&^7)>>3]; g > 90 && hash(qx>>1+py&1, py, 212)&255 < (g-90)*3/2 {
-					i = px.Lighter[i]
+				if g := wind[(qx-x0&^7)>>3]; g > 90 { // blades that bow show their light side: short strokes, one for a field of 10 x 5
+					row := fdiv(py, 5)
+					u := qx + row&1*5
+					n := hash(fdiv(u, 10), row, 212)
+					if n&255 < (g-90)*2 && py-row*5 == n>>8%5 && mod(u, 10) >= n>>12&3 && mod(u, 10) < n>>12&3+3+n>>14&3 {
+						i = px.Lighter[i]
+					}
 				}
 			}
 			k := px.Pal[i]
@@ -681,13 +698,19 @@ func (v *View) ground(p *Place, s *Scene) {
 				if g := int(gloss[i]); g > 0 {
 					wt[x] = uint8(g * soak >> 8)
 					if pools && g > 40 {
-						if n := noise(qx, py*2, 26, 213)*3/4 + noise(qx, py*2, 9, 214)/4 + q.Puddle/5; n > 208 {
+						if n := int(damp[(py&127)<<7|qx&127]) + q.Puddle/5; n > 208 {
 							wt[x] = 210
 							k = px.Mix(k, px.Pal[px.Water[2]]&0xFFFFFF, 110) & 0xFFFFFF
 						} else if n > 203 {
 							k = px.Mix(k, 0x301808, 60) & 0xFFFFFF
 						}
 					}
+				}
+			} else if lies > 0 && gloss[i] > 0 {
+				if n := lies - int(damp[(py&127)<<7|qx&127]); n > 6 {
+					k = px.Pal[px.Grey[7]]
+				} else if n > 0 {
+					k = px.Pal[px.Grey[6]]
 				}
 			}
 			row[x] = k

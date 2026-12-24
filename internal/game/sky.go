@@ -1,6 +1,10 @@
 package game
 
-import "github.com/Chaosnap/Clawd_Tamagotchi_Desktop/internal/px"
+import (
+	"slices"
+
+	"github.com/Chaosnap/Clawd_Tamagotchi_Desktop/internal/px"
+)
 
 // The sky behind places that are seen from the side: colours of the hour, stars, the moon as it is tonight, northern lights, a rainbow,
 // clouds that have a lit and a dark side, lightning.
@@ -16,33 +20,68 @@ var cloudShapes []*cloudShape
 func init() {
 	for i := range 14 {
 		q := func(k, n int) int { return hash(i, k, 401) % n }
-		w := 34 + q(0, 60)
-		h := 12 + w/6 + q(1, 6)
+		w := 38 + q(0, 58)
+		h := 14 + w/5 + q(1, 6)
 		c := &cloudShape{w: w, h: h, n: make([]int8, w*h*2)}
 		type puff struct{ x, y, r int }
 		var l []puff
-		for k := range 7 + w/16 {
-			x := 8 + q(10+k, w-16)
-			mid := 256 - abs(x-w/2)*400/w // heaps are higher in the middle
-			r := min(4+max(0, h*(120+mid)>>10)+q(40+k, 3), x, w-x)
-			l = append(l, puff{x, h - r*3/4 - max(0, (h-2*r)*mid>>9), r})
+		add := func(x, y, r int) {
+			r = min(r, x-1, w-1-x, y-1)
+			if r > 2 {
+				l = append(l, puff{x, y, r})
+			}
+		}
+		for x := 5; x < w-4; x += 5 + q(60+x, 4) { // a flat row at the foot
+			mid := 256 - abs(x-w/2)*2*256/w
+			add(x, h-3-mid/90, 4+mid*h/900+q(80+x, 2))
+		}
+		for k := range 3 + w/22 { // and heaps on it
+			x := w/5 + q(10+k, w*3/5)
+			mid := 256 - abs(x-w/2)*2*256/w
+			r := 5 + h*(60+mid)/1100 + q(40+k, 3)
+			add(x, h*3/4-mid*h/620-q(50+k, 3), r)
+		}
+		// how high the surface is, then which way it looks
+		z := make([]int, (w+2)*(h+2))
+		for y := range h {
+			for x := range w {
+				best := 0
+				for _, p := range l {
+					if d := p.r*p.r - (x-p.x)*(x-p.x) - (y-p.y)*(y-p.y); d > 0 {
+						best = max(best, isqrt(d<<8)+16)
+					}
+				}
+				z[(y+1)*(w+2)+x+1] = best
+			}
 		}
 		for y := range h {
 			for x := range w {
-				best, at := 0, -1
-				for k, p := range l {
-					if d := p.r*p.r - (x-p.x)*(x-p.x) - (y-p.y)*(y-p.y); d > 0 && d*256/(p.r*p.r) > best {
-						best, at = d*256/(p.r*p.r), k
-					}
-				}
-				o := c.n[(y*w+x)*2:]
-				if at < 0 || y >= h-1 && (x+i)%4 == 0 {
+				o, at := c.n[(y*w+x)*2:], (y+1)*(w+2)+x+1
+				if z[at] == 0 || y >= h-1 && (x/3+i)%2 == 0 {
 					o[0] = -128
 					continue
 				}
-				p := l[at]
-				o[0] = int8(clamp((x-p.x)*110/p.r, -120, 120))
-				o[1] = int8(clamp((p.y-y)*90/p.r+(h/2-y)*70/h, -120, 120))
+				dx, dy := z[at-1]-z[at+1], z[at-w-2]-z[at+w+2]
+				o[0] = int8(clamp(dx, -110, 110))
+				o[1] = int8(clamp((dy+(h/2-y)*140/h)*3/4, -110, 110))
+			}
+		}
+		for range 2 { // soften it, so that the puffs grow into each other
+			t := slices.Clone(c.n)
+			for y := 1; y < h-1; y++ {
+				for x := 1; x < w-1; x++ {
+					for k := range 2 {
+						if at := (y*w+x)*2 + k; t[at&^1] != -128 {
+							n, m := int(t[at])*2, 2
+							for _, d := range [4]int{-2, 2, -2 * w, 2 * w} {
+								if t[(at+d)&^1] != -128 {
+									n, m = n+int(t[at+d]), m+1
+								}
+							}
+							c.n[at] = int8(n / m)
+						}
+					}
+				}
 			}
 		}
 		cloudShapes = append(cloudShapes, c)
@@ -133,12 +172,13 @@ func (v *View) sky(c *px.Canvas, h *hour, s *Scene, off, base int) {
 					edge = wd - (s.Phase-14)*wd/7
 					hidden = i > edge
 				}
-				if hidden {
-					add(x, y, px.Mix(h.mid, px.RGB(120, 130, 170), 50), 200)
-				} else if hash(i/2, j/2, 402)%5 == 0 {
-					c.P[y*ViewW+x] = px.RGB(214, 208, 196) | 0xFF000000
-				} else {
-					c.P[y*ViewW+x] = col | 0xFF000000
+				switch {
+				case hidden:
+					add(x, y, px.RGB(150, 160, 210), 26)
+				case hash((i+9)/3, (j+9)/3, 402)%4 == 0: // its seas
+					c.P[y*ViewW+x] = px.RGB(206, 204, 206) | unlit
+				default:
+					c.P[y*ViewW+x] = col | unlit
 				}
 			}
 		}
@@ -220,11 +260,11 @@ func (v *View) aurora(c *px.Canvas, a, t, end int) {
 	for k := range 3 {
 		for x := range ViewW {
 			foot := 58 + k*16 + px.Sin(x*(2+k)/2+t/(4+k)+k*70)*(12-k*2)>>14 + noise(x+t/5, k, 60, 410)*20>>8
-			ray := noise(x*3+t/2, k, 11, 411)*3/4 + noise(x+t/9, k+9, 50, 412)/2 - 90
+			ray := (noise(x*3+t/2, k, 11, 411)/2 + noise(x+t/9, k+9, 50, 412)*3/4 - 60) * 3 / 2
 			if ray <= 0 {
 				continue
 			}
-			high := 34 + noise(x-t/7, k, 34, 413)>>3
+			high := 40 + noise(x-t/7, k, 34, 413)>>2
 			for y := max(0, foot-high); y < min(foot+5, end); y++ {
 				d := foot - y
 				e := 256 - d*256/high
@@ -234,7 +274,7 @@ func (v *View) aurora(c *px.Canvas, a, t, end int) {
 				e = e * ray >> 8 * a >> 8
 				col := px.Mix(px.RGB(70, 240, 160), px.RGB(150, 90, 230), clamp(d*300/high, 0, 256))
 				p := &c.P[y*ViewW+x]
-				*p = px.Mix(*p&0xFFFFFF, col, clamp(e*3/4, 0, 210))&0xFFFFFF | unlit
+				*p = px.Mix(*p&0xFFFFFF, col, clamp(e, 0, 224))&0xFFFFFF | unlit
 			}
 		}
 	}
@@ -279,6 +319,10 @@ func (v *View) clouds(c *px.Canvas, h *hour, s *Scene, off, base, end, sx int, d
 			}
 		}
 	}
+	var tones [6]uint32
+	for i := range tones {
+		tones[i] = px.Mix(shade, light, i*256/(len(tones)-1))
+	}
 	n := 5 + min(q.Cloud, 180)/16
 	side, high := (sx-ViewW/2)*2, 150
 	if !day {
@@ -305,9 +349,8 @@ func (v *View) clouds(c *px.Canvas, h *hour, s *Scene, off, base, end, sx int, d
 				if o[0] == -128 {
 					continue
 				}
-				b := 128 + (int(o[0])*side>>1+int(o[1])*high)>>7
-				b = clamp(b+hash(u, j, 64)&7, 0, 255) &^ 31 // a few quiet tones
-				col := px.Mix(shade, light, b)
+				b := 132 + (int(o[0])*side>>9 + int(o[1])*high>>7) // a few quiet tones
+				col := tones[clamp(b, 0, 255)*len(tones)>>8]
 				a := 250 - depth*26
 				if j > hh*3/4 {
 					a -= (j - hh*3/4) * 90 / max(1, hh/4)

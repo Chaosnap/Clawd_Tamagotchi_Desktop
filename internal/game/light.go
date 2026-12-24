@@ -104,12 +104,16 @@ func (h *hour) moonlight(phase int) {
 	}
 }
 
-// under gives a colour as it looks in the light of the hour; for hills and woods far away, which no lamp reaches.
+// under gives a colour as it looks in the light of the hour; for hills and woods far away, which no lamp reaches. When the sun is low it
+// stands behind them.
 func (h *hour) under(c uint32) uint32 {
-	o := uint32(0)
+	o, k := uint32(0), 256
+	if h.min > 300 && h.min < 1200 {
+		k = clamp(70+min(h.min-340, 1130-h.min)*3/2, 70, 256)
+	}
 	for i := range 3 {
 		v := int(c>>(8*i)) & 255
-		o |= uint32(min(255, v*(h.amb[i]+h.sun[i])>>8)) << (8 * i)
+		o |= uint32(min(255, v*(h.amb[i]+h.sun[i]*k>>8)>>8)) << (8 * i)
 	}
 	return o
 }

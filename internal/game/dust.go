@@ -271,17 +271,19 @@ func (w *World) drawDust(v *View) {
 				st.Spark(x-s.vx*k*z/500, y+s.vz*k*z/500, max(1, z/2), max(1, z/2), c, max(0, fade-k*42), max(0, 170-k*34), 9999)
 			}
 		case fSmoke, fSteam, fMist:
-			r := z*2 + s.t*z*5/s.life
-			a := 118
+			r := z*3 + s.t*z*6/s.life
+			a := 110
 			if s.kind == fSteam {
-				r, a = z*3/2+s.t*z*4/s.life, 84
+				r, a = z*2+s.t*z*5/s.life, 96
 			} else if s.kind == fMist {
-				r, a = z*4+s.t*z*6/s.life, 46
+				r, a = z*4+s.t*z*7/s.life, 60
 			}
-			a = a * min(256, s.t*40) >> 8 * min(256, left*300/s.life) >> 8
+			a = a * min(256, s.t*30) >> 8 * min(256, left*300/s.life) >> 8
 			st.Puff(x, y-z, r, lit(col), a, base, false)
-			if s.kind == fSmoke { // it is thick on one side
-				st.Puff(x+r/3, y-z-r/3, r*2/3, lit(px.Mix(col, px.RGB(255, 255, 255), 60)), a/2, base, false)
+			if s.kind == fSmoke { // a heap of three balls, the upper one is lighter
+				k := int(s.seed)&7 - 3
+				st.Puff(x-r/2, y-z+r/4+k/2, r*2/3, lit(col), a*3/4, base, false)
+				st.Puff(x+r/3, y-z-r/3-k/2, r*3/4, lit(px.Mix(col, px.RGB(255, 255, 255), 80)), a*3/4, base, false)
 			}
 		case fWave:
 			r := z + s.t*z*5/s.life

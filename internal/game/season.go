@@ -9,7 +9,7 @@ import (
 
 // The colours of plants and earth in spring, summer, autumn and winter. The game mixes two of them, so that a season comes slowly.
 var seasonColours = map[string][4]string{
-	"grass": {"2f5440 457049 629052 82a95c a5c26c c4d886 e2eaaa", "2c4a3c 3f6345 587f4e 74985a 93b168 b4c97e d6e0a0", "3f4034 5c5a3c 7d7744 9c904f b5a85e cdc077 e6d99e", "5c7488 8398aa a9bccb c6d4df dfe8ee f0f5f8 ffffff"},
+	"grass": {"2f5440 457049 629052 82a95c a5c26c c4d886 e2eaaa", "2c4a3c 3f6345 587f4e 74985a 93b168 b4c97e d6e0a0", "3c4434 566040 768048 949a52 b0ae60 cac47a e6dca0", "5c7488 8398aa a9bccb c6d4df dfe8ee f0f5f8 ffffff"},
 	"leaf":  {"23443a 36603f 508048 6f9f50 94ba5e b9d276 dde69e", "1d3530 2c4c3c 426747 5c8450 7da05c a2bb70 c9d694", "4a2a2a 6e3a2c 96502e bd6c34 d98f45 eab564 f6d894", "3d4f55 566c6c 7d928e a8b9b6 d0dcdc ebf1f2 ffffff"},
 	"pine":  {"16302e 224541 34604c 4d7a55 6d9562", "14282c 1e3b38 2d5145 42694f 60845c", "18292a 243b34 38513f 526a48 748656", "1b3238 2b4a4c 5b7b80 b4c6cc eaf1f4"},
 	"bloom": {"8a3a5c c2607f e88fa6 f7bcc6 fde6e4", "35543e 4f7448 6f944f 94b260 bccf7e", "6e3a2c a85a34 d08240 e8ac5c f6d894", "4a4450 6b6470 98939c c8c8d0 eef1f4"},
