@@ -505,7 +505,10 @@ func (w *World) stroke() {
 // day counts something that is forgotten at dawn and gives the new number.
 func (w *World) day(key string) int { w.Daily[key]++; return w.Daily[key] }
 
-func (w *World) stat(key string) { w.Count[key]++ }
+func (w *World) stat(key string) int {
+	w.Count[key]++
+	return w.Count[key]
+}
 
 // takeOver: the player steers again.
 func (w *World) takeOver() {

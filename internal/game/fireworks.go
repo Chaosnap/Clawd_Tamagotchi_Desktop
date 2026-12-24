@@ -8,6 +8,7 @@ import "github.com/Chaosnap/Clawd_Tamagotchi_Desktop/internal/px"
 type rocket struct {
 	x, y, z int // 1/256 of a pixel
 	vz      int
+	wide    int // of the picture in the sky, 256: a star may fly 46 pixels
 	shape   string
 	seed    int
 }
@@ -15,7 +16,11 @@ type rocket struct {
 // rocket sends one up. shape: "" a ball, or ring, heart, star, crab, willow, palm, smile, or "text:…" for letters.
 func (w *World) rocket(x, y int, shape string) {
 	r := w.rnd
-	w.rockets = append(w.rockets, rocket{x << 8, y << 8, 8 << 8, r.In(520, 640), shape, r.N(1 << 20)})
+	vz, wide := r.In(380, 420), 180 // seen from above it must not leave the picture
+	if w.here.Side() != nil {
+		vz, wide = r.In(370, 430), 132
+	}
+	w.rockets = append(w.rockets, rocket{x << 8, y << 8, 8 << 8, vz, wide, shape, r.N(1 << 20)})
 	w.g.Sound("rocket")
 }
 
@@ -30,7 +35,7 @@ func (w *World) tickRockets() {
 			w.spit(fEmber, x, y, z-3, w.rnd.In(-20, 20), 0, w.rnd.In(-90, -20), 0, w.rnd.In(18, 34), px.Glow[1], 0)
 		}
 		if q.vz < 60 {
-			w.burst(x, y, z, q.shape, q.seed)
+			w.burst(x, y, z, q.wide, q.shape, q.seed)
 			continue
 		}
 		w.rockets[n] = q
@@ -52,14 +57,15 @@ var skyPics = map[string][]string{
 }
 
 // burst: every star flies until the air stops it, so a picture appears for a moment and falls apart.
-func (w *World) burst(x, y, z int, shape string, seed int) {
+func (w *World) burst(x, y, z, wide int, shape string, seed int) {
 	pairs := [][2]uint8{{px.Glow[2], px.Glow[0]}, {px.Glow[5], px.Glow[6]}, {px.Glow[8], px.Glow[7]}, {px.Glow[4], px.Glow[5]}, {px.Glow[1], px.Glow[8]}, {px.Glow[9], px.Glow[2]}, {px.Glow[7], px.Glow[5]}}
 	col := pairs[seed%len(pairs)]
 	r := w.rnd
 	w.soundAt("burst", x, y)
 	w.fire(x, y, 230, px.Pal[col[0]]&0xFFFFFF, 150, 26)
+	fly := 13 * wide >> 8
 	star := func(dx, dy, life int, c, d uint8) { // so many pixels from the middle in the end
-		w.spit(fFlare, x, y, z, dx*13+r.In(-6, 6), 0, dy*13+r.In(-6, 6), 0, life+r.N(16), c, d)
+		w.spit(fFlare, x, y, z, dx*13*wide>>8+r.In(-3, 3), 0, dy*13*wide>>8+r.In(-3, 3), 0, life+r.N(16), c, d)
 	}
 	pic := skyPics[shape]
 	switch {
@@ -97,7 +103,7 @@ func (w *World) burst(x, y, z int, shape string, seed int) {
 	case shape == "willow":
 		for a := 0; a < 256; a += 6 {
 			k := r.In(18, 46)
-			w.spit(fFlare, x, y, z, px.Cos(a)*k*13>>14, 0, px.Sin(a)*k*13>>14+90, 0, r.In(110, 150), px.Glow[2], px.Glow[1])
+			w.spit(fFlare, x, y, z, px.Cos(a)*k*fly>>14, 0, px.Sin(a)*k*fly>>14+90*wide>>8, 0, r.In(110, 150), px.Glow[2], px.Glow[1])
 		}
 		return
 	case shape == "palm":

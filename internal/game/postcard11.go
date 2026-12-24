@@ -127,7 +127,7 @@ func StoryCards() (l []Postcard) {
 	hx, hy := w.hero.Px()
 	for _, s := range [][2]string{{"", "ball"}, {"heart", "heart"}, {"crab", "crab"}, {"text:小克", "name"}, {"willow", "willow"}, {"palm", "palm"}} {
 		w.dust = nil
-		w.burst(hx, hy-10, 84, s[0], len(s[0])*3)
+		w.burst(hx, hy-10, 48, 180, s[0], len(s[0])*3)
 		g.wait(26)
 		shot("rocket_" + s[1])
 	}

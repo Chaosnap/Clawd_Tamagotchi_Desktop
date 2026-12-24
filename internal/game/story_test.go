@@ -115,7 +115,7 @@ func TestRockets(t *testing.T) {
 	x, y := w.hero.Px()
 	for _, s := range l {
 		w.dust = nil
-		w.burst(x, y, 90, s, 3)
+		w.burst(x, y, 60, 180, s, 3)
 		if n := len(w.dust); n < 12 || n >= mostSpecks {
 			t.Errorf("%q has %d stars", s, n)
 		}

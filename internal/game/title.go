@@ -446,9 +446,9 @@ func (t *title) register(g *Game, on bool) {
 	}
 	// the questions
 	fx, fw := x+180, wd-204
-	g.dim(fx, y+56, pick("What is he called?", "它叫什么名字？"))
+	g.dim(fx, y+56, pick("What is he called?", "他叫什么名字？"))
 	u.Field("name", fx, y+74, fw, &f.name, 12)
-	g.dim(fx, y+104, pick("When is your birthday? He would like to know.", "你的生日是哪天？它想知道。"))
+	g.dim(fx, y+104, pick("When is your birthday? He would like to know.", "你的生日是哪天？他想知道。"))
 	m := []string{pick("not telling", "先不说")}
 	for i := range 12 {
 		m = append(m, pick(months[i], num(i+1)+" 月"))
@@ -472,7 +472,7 @@ func (t *title) register(g *Game, on bool) {
 	px.Text10.Text(c, fx+6, y+214, [2]Tx{T("Your clock, your seasons, your festivals.", "跟着你的钟表、季节和节日走。"), T("A day is 24 minutes, a season is a week.", "一天 24 分钟，一季七天。")}[k].String(), cDim, -1)
 	g.dim(fx, y+236, pick("And when nobody steers?", "没人操作的时候呢？"))
 	alone := !f.stay
-	if u.Toggle("alone", fx, y+254, fw, pick("He lives by himself", "它自己过日子"), &alone) {
+	if u.Toggle("alone", fx, y+254, fw, pick("He lives by himself", "小克自己过日子"), &alone) {
 		f.stay = !alone
 	}
 	px.Text10.Text(c, fx+6, y+276, [2]Tx{T("He is up to something. Any key takes over.", "自己吃饭、出门、串门，你一操作就换你来。"), T("He stays where he is and waits for you.", "待在原地，等你回来。")}[b2i(f.stay)].String(), cDim, -1)
