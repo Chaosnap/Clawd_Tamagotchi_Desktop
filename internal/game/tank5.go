@@ -209,7 +209,7 @@ func (m *tanking) grains() (l []critter) {
 				}
 			case mtAnt, mtFish:
 				v := q.v[i]
-				l = append(l, critter{x: x, y: y, fish: k == mtFish, flip: v&1 != b2i(k == mtAnt && q.sd < 0), fast: v&(antFast|antShock) != 0})
+				l = append(l, critter{x: x, y: y, fish: k == mtFish, flip: (v&1 != 0) != (k == mtAnt && q.sd < 0), fast: v&(antFast|antShock) != 0})
 				if k == mtFish && bathes(q.m[i+gridW]) {
 					col = px.Mix(out[x]&0xFFFFFF, m.tint[mtWater][0], 212)
 				}

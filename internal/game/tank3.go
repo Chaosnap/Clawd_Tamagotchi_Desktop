@@ -1,10 +1,6 @@
 package game
 
-import (
-	"strings"
-
-	"github.com/Chaosnap/Clawd_Tamagotchi_Desktop/internal/px"
-)
+import "strings"
 
 // Thirty experiments, and a few places to begin with. An experiment is written down like a recipe: what stands in the tank, what he may
 // use, what should come of it, and a way to do it that the robot can follow.
