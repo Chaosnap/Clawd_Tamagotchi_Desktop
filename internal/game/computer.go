@@ -133,7 +133,7 @@ func (p *computer) Run(g *Game, on bool) {
 	c.Rect(pcX, pcY, pcW, pcH, cPaper)
 	g.titleBar(pcX, pcY, pcW, now.Name.String(), now.Bar)
 	u.begin("pc:"+now.ID, on)
-	d := w.Clock.Today()
+	d := w.Clock.Wall()
 	px.Text10.Right(c, pcX+pcW-22-capWidth(g.keyName(KMenu)), pcY+4, d.String()+" "+weekdays[d.Wd].String()+"  "+clockText(w.Clock.Min()), px.Grey[7])
 	if u.Key(KMenu, pcX+pcW-12-capWidth(g.keyName(KMenu)), pcY+1) {
 		p.shut(g)

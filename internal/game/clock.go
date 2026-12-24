@@ -65,6 +65,14 @@ func (c *Clock) dateOf(day int) Date {
 // Today is the date; the night belongs to the day before.
 func (c *Clock) Today() Date { return c.dateOf(c.Day()) }
 
+// Wall is the date as a calendar on the wall shows it: after midnight it is already tomorrow.
+func (c *Clock) Wall() Date {
+	if c.Own {
+		return c.Today()
+	}
+	return c.dateOf(int(c.Civ / 1440))
+}
+
 // Season of the day.
 func (d Date) Season() Season {
 	if d.Own {

@@ -1868,7 +1868,7 @@ func (w *World) takePhoto(s *S) {
 	w.hideHud = 80
 	s.Wait(46)
 	w.Photos++
-	w.g.wantPhoto = "clawd_" + w.Clock.Today().file() + "_" + num(w.Photos)
+	w.g.wantPhoto = "clawd_" + w.Clock.Wall().file() + "_" + num(w.Photos)
 	w.Album = append(w.Album, w.g.wantPhoto)
 	w.g.flash = 160
 	w.g.Sound("shutter")

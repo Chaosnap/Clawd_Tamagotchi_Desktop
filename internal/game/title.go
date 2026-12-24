@@ -144,7 +144,7 @@ func (t *title) Run(g *Game, on bool) {
 	}
 	s := "v" + Version + pick("   fan work, not official; Clawd belongs to Anthropic", "   非官方同人作品，Clawd 属于 Anthropic")
 	px.Text10.Outlined(c, 12, H-18, s, px.Wood[7], px.Ink[1])
-	s = w.airTo.Name().String() + " " + num(w.airTo.Temp) + "°   " + w.Clock.Today().String() + "  " + clockText(w.Clock.Min())
+	s = w.airTo.Name().String() + " " + num(w.airTo.Temp) + "°   " + w.Clock.Wall().String() + "  " + clockText(w.Clock.Min())
 	px.Text10.Outlined(c, W-12-px.Text10.Width(s), H-18, s, px.Wood[7], px.Ink[1])
 }
 
@@ -344,7 +344,8 @@ func (t *title) play(g *Game, slot int) {
 func (t *title) language(g *Game, on bool) {
 	u := &g.ui
 	g.Panel(W/2-150, 150, 300, 104)
-	px.Text12.Center(g.C, W/2-150, 166, 300, "你好！  ·  Hello!", cInk)
+	px.Text12.Center(g.C, W/2-126, 168, 120, "你好！", cInk)
+	px.Text12.Center(g.C, W/2+6, 168, 120, "Hello!", cInk)
 	u.begin("lang", on)
 	if u.Button("zh", W/2-126, 196, 120, 34, "中文") {
 		g.Set.English, g.Set.Told = false, true

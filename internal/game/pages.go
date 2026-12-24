@@ -158,7 +158,7 @@ func (p *computer) today(g *Game, w *World, x, y, wd, ht int) {
 
 	// what there is to do
 	mx := x + 188
-	d := w.Clock.Today()
+	d := w.Clock.Wall()
 	g.text(mx, y, d.String()+"  "+weekdays[d.Wd].String())
 	air := w.airTo.Name().String() + " " + num(w.airTo.Temp) + "°"
 	px.Text12.Right(c, mx+206, y, air, cDim)
@@ -454,7 +454,7 @@ func (p *computer) seeds(g *Game, w *World, x, y, wd, ht int) {
 		g.iconAt(s.Crop, sx+15, sy+11, 1, px.Opt{})
 		col := cInk
 		if !strings.ContainsRune(Crops[s.Crop].Seasons, now) {
-			col = px.Wood[4]
+			col = cDim
 		}
 		px.Text12.Text(c, sx+30, sy+4, fitted(px.Text12, nameOf(s.Crop), 98), col, -1)
 		for k, v := range s.Gene {

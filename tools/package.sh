@@ -9,12 +9,12 @@ flags="-s -w -X github.com/Chaosnap/Clawd_Tamagotchi_Desktop/internal/game.Versi
 
 # look: open the window, wait a little, keep a picture
 look() {
-  local out="log/$what-$1.png"; shift
-  "$@" -shot "$out" -ticks 300 -dir build/home > log/look.txt 2>&1 &
+  local out="$PWD/log/$what-$1.png"; shift # whole paths: a program inside an .app starts somewhere else
+  "$@" -shot "$out" -ticks 300 -dir "$PWD/build/home" > log/look.txt 2>&1 &
   local pid=$!
   for _ in $(seq 1 60); do kill -0 $pid 2>/dev/null || break; sleep 1; done
   kill $pid 2>/dev/null && echo "the window did not close by itself"
-  cat log/look.txt; rm -f log/look.txt
+  sort log/look.txt | sed 's/^[-0-9: .]* clawd\[[0-9:]*\] //' | uniq -c | sort -rn | head -20; rm -f log/look.txt
   [ -s "$out" ] && echo "window seen" || echo "no picture of the window"
 }
 

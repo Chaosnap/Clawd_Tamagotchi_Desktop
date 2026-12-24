@@ -285,7 +285,7 @@ func (p *play) instruments(g *Game, w *World, on bool) {
 	// clock and map
 	x := W - 8 - 112 + off*3/2
 	g.box(x, 8, 112, 112, cPaper)
-	d := w.Clock.Today()
+	d := w.Clock.Wall()
 	px.Text12.Text(c, x+8, 12, d.String(), cInk, -1)
 	px.Text10.Right(c, x+104, 14, weekdays[d.Wd].String(), cDim)
 	px.Text12.Text(c, x+8, 27, clockText(w.Clock.Min()), px.Crab[2], -1)
