@@ -34,9 +34,12 @@ if then_ build go build -gcflags='github.com/Chaosnap/...=-e' -o /tmp/studio ./c
   also vet go vet ./internal/... ./assets ./cmd/studio
   also test tests
   also sheets /tmp/studio sheets report/sheets
-  for a in land places menus work shops moves lens alone water doors folk story chance feasts games; do also "$a" /tmp/studio shots report/shots "$a"; done
-  # the moving pictures of the read-me are only made when somebody asks for them in the message of the commit
-  if git log -1 --format=%s | grep -qi film; then mkdir -p report/films; also films /tmp/studio films report/films; fi
+  for a in land places farm menus work shops moves lens alone water doors folk story chance feasts games; do also "$a" /tmp/studio shots report/shots "$a"; done
+  # large things are only made when somebody asks for them in the message of the commit:
+  # "film": the moving pictures of the read-me; "everything": all that can be done, and all that he thinks of when he is alone
+  asked=$(git log -1 --format=%s)
+  if [[ $asked == *film* ]]; then mkdir -p report/films; also films /tmp/studio films report/films; fi
+  if [[ $asked == *everything* ]]; then mkdir -p report/all; for a in uses ideas; do also "$a" /tmp/studio shots report/all "$a"; done; fi
   also play /tmp/studio play
   also music tunes
   wait
