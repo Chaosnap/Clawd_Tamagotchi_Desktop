@@ -39,6 +39,13 @@ func setGames() {
 				T("After a bump the giant gull is behind him for ten seconds. A second one, and it takes him home.", "撞一次，大海鸥会追他十秒。这时候再撞一次，就被叼回去了。"),
 				T("C, L, A, W, D: whoever finds them all runs on gold.", "集齐 C、L、A、W、D，路上会全是金子。")},
 			New: newRunner},
+		{ID: "bugs", Name: T("Bug Hunt", "捉虫行动"), Unit: func(n int) string { return num(n) + pick(" points", " 分") }, Medals: [3]int{600, 2000, 5000},
+			Rivals: []rival{{"fern", 5200}, {"bolt", 3400}, {"kernel", 2200}, {"hoot", 1300}, {"pagu", 600}, {"lumi", 30}},
+			Help: []Tx{T("The kernel stands in the middle. Bugs crawl out of the screens and want to eat it. Do not let them.", "内核在正中间。虫子会从显示器里爬出来啃它，别让它们得逞。"),
+				T("{o}E{} or a click slaps, the arrows or the pointer lead him. {o}X{} or the right button swings the net all round; it needs a moment afterwards.", "{o}E{} 或点左键拍，方向键或鼠标带着他走。{o}X{} 或点右键抡一圈网，之后要歇一会儿。"),
+				T("After every wave he takes a card. Every fifth wave brings somebody large.", "每守住一波，挑一张卡。每五波会来一只大的。"),
+				T("Every kind has its own habits. The collection tells what he has found out.", "每种虫都有自己的脾气，弄清楚的都写在标本册里。")},
+			New: newHunt},
 	}
 }
 

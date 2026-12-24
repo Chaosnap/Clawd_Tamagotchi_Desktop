@@ -164,6 +164,9 @@ minejump*: 12 l=air h=out eyes=up
 minefall*: 7 l=air h=fly eyes=wide | 7 l=air2 h=flap eyes=wide
 dig: 12 h=hold tool=t_shovel by2 | 8 by3 ty2 ~dig | 12 by0 h=reach ty0 ta-40 !dirt | 8 0
 shaketree: 6 h=reach bx2 eyes=squeeze | 6 bx3 ~rustle | 6 bx2 | 6 bx3 ~rustle | 6 bx2 | 6 bx3 | 6 0
+slap: 3 r=high bx-1 eyes=angry | 4 r=far bx3 ~swish | 6 r=point bx2 | 5 0
+slapback: 3 a=high eyes=side fx-1 | 4 a=far bx-3 ~swish | 6 a=point bx-2 eyes=sly | 5 0
+netround*: 6 r=out a=hold eyes=angry mouth=grin
 netswing: 12 r=high tool=t_net ta-50 eyes=side | 6 r=point ta70 bx2 ~swish | 20 by2 | 8 0
 cast: 16 r=high tool=t_rod ta-60 eyes=side | 6 r=point ta20 ~swish | 10
 fish*: 60 r=hold tool=t_rod ta8 a=hip eyes=half | 40 h1

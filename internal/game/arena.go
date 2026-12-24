@@ -229,6 +229,9 @@ func (q *puppet) act(a *arena, name string, moved int) {
 	if was != q.phase>>15 {
 		a.sound("step_stone", q.X>>8)
 	}
+	if q.Dir == Away {
+		p.Back = true
+	}
 	if !p.Back {
 		p.Side = side
 	}
