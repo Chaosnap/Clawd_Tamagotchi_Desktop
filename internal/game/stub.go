@@ -59,11 +59,10 @@ func (e *empty) Run(g *Game, on bool) {
 	}
 }
 
-func newCrate(g *Game) Screen             { return &empty{} }
-func newShop(g *Game, id string) Screen   { return &empty{} }
-func newNotice(g *Game) Screen            { return &empty{} }
-func newCraft(g *Game) Screen             { return &empty{} }
-func newKitchen(g *Game, t *Thing) Screen { return &empty{} }
+func newCrate(g *Game) Screen           { return &empty{} }
+func newShop(g *Game, id string) Screen { return &empty{} }
+func newNotice(g *Game) Screen          { return &empty{} }
+func newCraft(g *Game) Screen           { return &empty{} }
 
 func (p *computer) arrange(g *Game, w *World, x, y, wd, ht int) {}
 

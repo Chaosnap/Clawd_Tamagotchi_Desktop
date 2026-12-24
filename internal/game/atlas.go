@@ -77,7 +77,7 @@ func (w *World) paintMini() *px.Canvas {
 			case plaza:
 				k = px.Stone[5]
 				if (x+y)&1 == 0 {
-					k = px.Stone[6]
+					k = px.Stone[4]
 				}
 			case cliff:
 				k = px.Stone[2]
