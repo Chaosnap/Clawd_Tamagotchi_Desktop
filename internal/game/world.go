@@ -43,7 +43,6 @@ type live struct {
 	feast      *Feast
 	feastDay   int
 	since      int // ticks since the last autosave
-	tags       []tag
 	near       *target
 	photoFrame int
 	T          int

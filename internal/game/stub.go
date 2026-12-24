@@ -34,22 +34,6 @@ func (w *World) playGame(id string) {}
 
 func drawPainting(v *View, t *Thing) {}
 
-type empty struct{}
-
-func (e *empty) Over() {}
-
-// Run waits for a key.
-func (e *empty) Run(g *Game, on bool) {
-	g.Panel(200, 150, 240, 60)
-	if on && (g.In.Press(KB) || g.In.Press(KA) || g.In.Press(KMenu)) {
-		g.Pop()
-	}
-}
-
-func newCrate(g *Game) Screen  { return &empty{} }
-func newNotice(g *Game) Screen { return &empty{} }
-func newCraft(g *Game) Screen  { return &empty{} }
-
 func (p *computer) arrange(g *Game, w *World, x, y, wd, ht int) {}
 
 func (w *World) intro() {}

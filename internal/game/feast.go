@@ -152,7 +152,7 @@ func (w *World) coming(days int) (l []*Feast, in []int) {
 
 // festive tells whether the goods of a season are sold today.
 func (w *World) festive(season string) bool {
-	if season == "snow" && w.season() == Winter {
+	if season == "snow" && w.season() == 3 {
 		return true
 	}
 	l, in := w.coming(18)

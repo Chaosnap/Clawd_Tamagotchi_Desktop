@@ -37,6 +37,18 @@ func ShopCards() (l []Postcard) {
 	}
 	g.wait(14)
 	l = append(l, g.snap("976_shop_buying"))
+	w.Crate = []Stack{{"radish", 12, 2}, {"egg", 4, 1}, {"amethyst", 2, 0}}
+	w.Skill[Crafting] = 90
+	for name, q := range map[string]func(*Game) Screen{"980_crate": newCrate, "981_notice": newNotice, "982_craft": newCraft} {
+		g.Swap(&play{})
+		g.wait(2)
+		g.toasts = nil
+		g.Push(q(g))
+		g.wait(16)
+		g.press(KRight)
+		g.wait(20)
+		l = append(l, g.snap(name))
+	}
 	SetEnglish(true)
 	g.Set.English = true
 	open("shop", KRight)
