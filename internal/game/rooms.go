@@ -246,10 +246,10 @@ var spotPlans = []*spotPlan{
 	{"lake", T("Lake pier", "湖边栈桥"), "lake", 260, 200, 70, 14, "n_willow 26 3; n_reeds 70 8; n_reeds 78 11; n_rock1 52 5; y_bench 132 4; y_lamp 176 3; n_grass1 12 9; n_flowers_blue 40 10", 30, "pier"},
 	{"seaside", T("Sea pier", "海边栈桥"), "sea", 300, 210, 70, 16, "n_palm 24 4; n_palm2 52 3; n_driftwood 84 8; n_shell1 104 12; n_grass2 120 6; y_umbrella 66 10; y_lamp 176 3; y_lamp 244 3", 30, "seapier"},
 	{"peak", T("Lookout", "观星台"), "peak", 240, 170, 130, 18, "n_pine2 18 3; n_rock1 40 6; y_bench 88 6; y_telescope 128 8; n_rock2 206 4; n_pine2 226 5; n_grass1 60 12; n_flower_white 170 11", 24, "lookout"},
-	{"glade", T("Wishing tree", "许愿树"), "glade", 260, 130, 88, 20, "n_fern 20 8; y_wishtree 130 7; n_mushroom2 84 12; n_mushroom3 176 10; n_fern 214 6; n_flowers_white 60 15; n_flowers_violet 196 17; n_rock3 236 9", 24, "glade"},
-	{"spring", T("Hot spring", "温泉"), "spring", 240, 120, 78, 26, "n_rock1 30 4; n_rock3 48 7; n_boulder 206 5; n_rock2 226 9; n_fern 18 16; y_lamp_red 58 3; y_lamp_red 202 3", 20, "spring"},
-	{"campfire", T("Campfire", "营地"), "camp", 240, 124, 84, 20, "y_tent 58 6; n_log 100 9; y_campfire 128 12; n_log 158 9; n_stump 184 7; n_fern 214 5; n_bush 24 5", 24, "camp"},
-	{"die", T("The die", "晶片"), "die", 260, 110, 76, 18, "u_rack 30 4; u_rack 210 4", 24, "glade"},
+	{"glade", T("Wishing tree", "许愿树"), "glade", 260, 136, 88, 20, "n_fern 20 8; y_wishtree 130 7; n_mushroom2 84 12; n_mushroom3 176 10; n_fern 214 6; n_flowers_white 60 15; n_flowers_violet 196 17; n_rock3 236 9", 24, "glade"},
+	{"spring", T("Hot spring", "温泉"), "spring", 240, 132, 78, 26, "n_rock1 30 4; n_rock3 48 7; n_boulder 206 5; n_rock2 226 9; n_fern 18 16; y_lamp_red 58 3; y_lamp_red 202 3", 20, "spring"},
+	{"campfire", T("Campfire", "营地"), "camp", 240, 134, 84, 20, "y_tent 58 6; n_log 100 9; y_campfire 128 12; n_log 158 9; n_stump 184 7; n_fern 214 5; n_bush 24 5", 24, "camp"},
+	{"die", T("The die", "晶片"), "die", 260, 126, 76, 18, "u_rack 30 4; u_rack 210 4", 24, "glade"},
 }
 
 func (w *World) buildSpot(r *spotPlan) *Place {

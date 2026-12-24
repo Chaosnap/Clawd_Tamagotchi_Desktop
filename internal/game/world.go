@@ -64,8 +64,8 @@ type live struct {
 	camAt      *Place
 	talkingTo  *Folk
 	light      *staged // of a scene that does not happen now
-	hideHud    int // ticks without instruments
-	hotT       int // ticks that the name of the thing in his claw is shown
+	hideHud    int     // ticks without instruments
+	hotT       int     // ticks that the name of the thing in his claw is shown
 	moving     bool
 	gustT      int
 	deeds      []deed         // what he did while the player was away

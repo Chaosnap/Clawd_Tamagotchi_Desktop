@@ -269,16 +269,6 @@ func (g *Game) drawWipe(w *wipe) {
 	}
 	k = clamp(k, 0, n)
 	switch w.kind {
-	case curtainSquares: // that grow
-		for y := 0; y < H; y += 20 {
-			for x := 0; x < W; x += 20 {
-				if s := clamp(k*4-(x+y)/40-4, 0, 20) &^ 1; s > 0 {
-					g.C.Rect(x+10-s/2, y+10-s/2, s, s, px.Ink[0])
-				}
-			}
-		}
-	case curtainPaper, curtainScreen, curtainShutter, curtainCloth:
-		g.drawCurtain(w, k)
 	case curtainWave: // goes through the picture from below
 		top, low := H+16-(H+32)*k/n, H+20
 		if t > n+4 {
@@ -302,23 +292,8 @@ func (g *Game) drawWipe(w *wipe) {
 				g.C.Rect(x, b-4, 4, 4, px.Grey[7])
 			}
 		}
-	default: // a circle round him
-		cx, cy := W/2, H/2
-		if q := g.W; q != nil && q.hero != nil && !g.titled() {
-			hx, hy := q.hero.Px()
-			cx, cy = clamp(g.view.SX(hx)*2, 40, W-40)&^1, clamp(g.view.SY(hy-8)*2, 40, H-40)&^1
-		}
-		r := (n - k) * (n - k) * 700 / (n * n)
-		for y := 0; y < H; y += 2 {
-			dy := y - cy
-			q := isqrt(max(0, r*r-dy*dy)) &^ 1
-			if r*r <= dy*dy {
-				g.C.Rect(0, y, W, 2, px.Ink[0])
-				continue
-			}
-			g.C.Rect(0, y, max(0, cx-q), 2, px.Ink[0])
-			g.C.Rect(cx+q, y, max(0, W-cx-q), 2, px.Ink[0])
-		}
+	default:
+		g.drawShape(k)
 	}
 	if t >= 2*n+4 && g.wipe == w {
 		g.wipe = nil

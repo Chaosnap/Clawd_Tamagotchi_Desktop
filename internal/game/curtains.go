@@ -1,156 +1,230 @@
 package game
 
-import "github.com/Chaosnap/Clawd_Tamagotchi_Desktop/internal/px"
+import (
+	"math"
 
-// What happens to the picture at a door. Most houses have the circle that closes round him. Some have something of their own, so that one
-// looks forward to going there: paper doors at the teahouse, a page that turns at the library, stairs in the lighthouse, a television that
-// is switched off, a roller shutter, a curtain of cloth. And some are entered like the sights: the camera comes down from above until the
-// front of the house is seen from the side. The great ones are shown once a day, after that it goes quickly.
-
-const (
-	curtainSquares = iota
-	curtainCircle
-	curtainWave
-	curtainPaper
-	curtainScreen
-	curtainShutter
-	curtainCloth
+	"github.com/Chaosnap/Clawd_Tamagotchi_Desktop/internal/px"
 )
 
+// What happens to the picture at a door. Nothing is laid over it: the world itself turns into what lies behind the door. On most days one
+// simply goes through the door, and the room grows out of the doorway. Some houses have a way of their own, shown once a day: the camera
+// comes down from above, a page is turned, one climbs a tower; the whole world was only a game on a machine in the arcade; it becomes a
+// drawing from which Bolt builds the workshop; it is a garment with a zip at the tailor's, and a reflection in a cup of tea.
+
 const (
-	turnTilt = iota // from above to the side
-	turnPage        // a page of a book
-	turnLift        // up the stairs of a tower
+	turnDoor   = iota // through the door, quickly
+	turnTilt          // from above to the side
+	turnPage          // a page of a book
+	turnLift          // up the stairs of a tower
+	turnScreen        // out of the screen of an arcade machine
+	turnPlan          // a drawing, and what is built from it
+	turnZip           // a zip is opened
+	turnTea           // rings on a cup of tea
 )
 
-// passages: the houses with a curtain of their own.
-var passages = map[string]int{"teahouse": curtainPaper, "arcade": curtainScreen, "workshop": curtainShutter, "tailor": curtainCloth}
+// turns: the houses with a way of their own.
+var turns = map[string]int{"home": turnTilt, "greenhouse": turnTilt, "barn": turnTilt, "moss": turnTilt, "library": turnPage, "lighthouse": turnLift, "arcade": turnScreen, "workshop": turnPlan, "tailor": turnZip, "teahouse": turnTea}
 
-// turns: the houses towards which the camera moves.
-var turns = map[string]int{"home": turnTilt, "greenhouse": turnTilt, "barn": turnTilt, "moss": turnTilt, "library": turnPage, "lighthouse": turnLift}
+// how long each of them takes, and how it sounds.
+var turnTicks = [...]int{30, 46, 46, 46, 56, 64, 60, 54}
+var turnSounds = [...]string{"door", "swish", "page", "step", "coin", "tick", "zip", "drip"}
+
+// tilt leads from one picture to another.
+type tilt struct {
+	kind  int
+	house string
+	back  bool // out of the house
+	t     int
+	old   []uint32
+	now   []uint32
+	him   [2]int // where he stood in the old picture
+	door  [2]int // the threshold in it, if it shows the land
+	glass [4]int // the screen of a machine in it, if it shows the arcade
+}
 
 // through changes the place between the land and a house in the way of that house.
 func (w *World) through(house string, out bool, do func()) {
-	g := w.g
-	if k, ok := turns[house]; ok && w.day("turn:"+house) <= 2 { // in and out, once a day
-		g.Turn(k, out, do)
-		g.Sound(map[int]string{turnTilt: "door", turnPage: "page", turnLift: "step"}[k])
+	k, ok := turns[house]
+	if !ok || w.day("turn:"+house) > 2 { // in and out, once a day
+		k = turnDoor
+	}
+	w.g.Turn(k, house, out, do)
+	w.g.Sound(turnSounds[k])
+}
+
+// Tilt changes the place while the camera turns; back: from the side to above.
+func (g *Game) Tilt(back bool, do func()) {
+	g.Turn(turnTilt, "", back, do)
+	g.Sound("swish")
+}
+
+// Turn changes the place and leads from the old picture to the new one.
+func (g *Game) Turn(kind int, house string, back bool, do func()) {
+	q := &tilt{kind: kind, house: house, back: back, old: make([]uint32, W*H), now: make([]uint32, W*H)}
+	if g.W != nil && !g.Blind {
+		g.W.paint(g.C) // without instruments
+		q.him, q.door, q.glass = g.himself(), g.doorway(house), g.cabinet()
+	}
+	copy(q.old, g.C.P)
+	do()
+	g.tilt = q
+}
+
+func (g *Game) drawTilt() {
+	q := g.tilt
+	q.t++
+	n := turnTicks[q.kind]
+	if q.t >= n {
+		g.tilt = nil
 		return
 	}
-	k, ok := passages[house]
-	if !ok {
-		k = curtainCircle
+	if g.Blind {
+		return
 	}
-	g.Wipe(k, do)
-	g.Sound([]string{"door", "door", "splash", "reel", "tick", "scrape", "cloth"}[k])
-}
-
-const wipeN = 16 // ticks until a curtain is closed
-
-// drawCurtain draws one of the special ones; k: 0 open .. wipeN closed.
-func (g *Game) drawCurtain(w *wipe, k int) {
-	c, t := g.C, w.t
-	e := k * 256 / wipeN
-	e = e * e * (768 - 2*e) >> 16
-	switch w.kind {
-	case curtainPaper: // two doors of paper, and his shadow on them
-		wd := (W / 2 * e >> 8) &^ 1
-		for side := range 2 {
-			x0 := wd - W/2
-			if side == 1 {
-				x0 = W - wd
-			}
-			c.Glaze(clamp(x0+[2]int{W / 2, -8}[side], 0, W-8), 0, 8, H, px.RGB(20, 12, 30), 70)
-			c.Rect(x0, 0, W/2, H, px.Wood[3])
-			for i := range 4 {
-				for j := range 5 {
-					x, y := x0+8+i*78, 8+j*70
-					c.Rect(x, y, 70, 62, px.Wood[8])
-					c.Rect(x, y+54, 70, 8, px.Wood[7])
-					c.Glaze(x, y, 70, 62, px.RGB(255, 196, 120), 40+j*8)
-				}
-			}
-			c.Rect(x0+[2]int{W/2 - 4, 0}[side], 0, 4, H, px.Wood[2])
-			c.Rect(x0+[2]int{W/2 - 18, 12}[side], H/2-16, 6, 32, px.Wood[1]) // the handle
-		}
-		if q := g.W; e > 250 && q != nil && q.hero != nil && q.hero.pic != nil {
-			p := q.hero.pic
-			c.Draw(p, W/2, H-70, px.Opt{W: p.W * 6, H: p.H * 6, Tint: px.RGB(120, 72, 50), TintA: 256, Alpha: 150})
-		}
-	case curtainScreen: // the picture shrinks to a line, and to a dot
-		h, wd := H, W
-		if k <= wipeN*3/4 {
-			h = max(4, H*(wipeN*3/4-k)/(wipeN*3/4)&^1)
-		} else {
-			h, wd = 4, max(4, W*(wipeN-k)*4/wipeN&^1)
-		}
-		y0, x0 := (H-h)/2&^1, (W-wd)/2&^1
-		c.Rect(0, 0, W, y0, px.Ink[0])
-		c.Rect(0, y0+h, W, H-y0-h, px.Ink[0])
-		c.Rect(0, y0, x0, h, px.Ink[0])
-		c.Rect(x0+wd, y0, W-x0-wd, h, px.Ink[0])
-		if e > 40 {
-			c.Glaze(x0, y0, wd, h, px.RGB(210, 255, 236), min(256, e+20))
-			for y := y0; y < y0+h; y += 4 {
-				c.Glaze(x0, y, wd, 2, px.RGB(20, 60, 70), 60)
-			}
-		}
-		if k == wipeN {
-			c.Rect(W/2-3, H/2-3, 6, 6, px.Mint[4])
-		}
-	case curtainShutter: // slats of steel come down
-		h := ((H + 12) * e >> 8) &^ 1
-		for y := h - 20; y > -20; y -= 20 {
-			c.Rect(0, y, W, 20, px.Grey[3])
-			c.Rect(0, y, W, 2, px.Grey[5])
-			c.Rect(0, y+2, W, 4, px.Grey[4])
-			c.Rect(0, y+16, W, 4, px.Grey[2])
-		}
-		c.Rect(0, h-6, W, 8, px.Gold[3])
-		for x := 0; x < W; x += 32 {
-			for i := range 4 {
-				c.Rect(x+i*4, h-6+i*2, 16, 2, px.Ink[1])
-			}
-		}
-		c.Glaze(0, h+2, W, 6, px.RGB(20, 12, 30), 90)
-	default: // cloth that is drawn from both sides
-		wd := W / 2 * e >> 8
-		fold := func(x, u int) uint8 { // u: how far from the edge, before it was gathered
-			switch v := px.Sin(u*5+x/90) >> 11; {
-			case v > 4:
-				return px.Pink[3]
-			case v > -3:
-				return px.Pink[2]
-			case v > -7:
-				return px.Red[2]
-			}
-			return px.Red[1]
-		}
-		for x := 0; x < W; x += 4 {
-			in := x
-			if x >= W/2 {
-				in = W - 4 - x
-			}
-			sway := px.Sin(t*9+x)*6>>14 + 4
-			if in < wd+sway {
-				u := (wd + sway - in) * 256 / max(e, 40)
-				c.Rect(x, 0, 4, H-6-px.Sin(u*5)*4>>14, fold(x, u))
-				if wd+sway-in < 6 {
-					c.Rect(x, 0, 4, H-6, px.Gold[3])
-				}
-			}
-		}
-		c.Rect(0, 0, W, 14*e>>8&^1, px.Red[1])
-		if e > 60 {
-			c.Rect(0, 14*e>>8&^1, W, 2, px.Gold[3])
-		}
+	copy(q.now, g.C.P)
+	out := g.C.P
+	t := q.t * 256 / n
+	e := smooth(t)
+	switch q.kind {
+	case turnDoor:
+		g.dived(q, out, e)
+	case turnTilt:
+		folded(q.old, q.now, out, e, q.back)
+	case turnPage:
+		turnedPage(q.old, q.now, out, e, q.back)
+	case turnLift:
+		lifted(q.old, q.now, out, e, q.back)
+	case turnScreen:
+		g.screened(q, out, e)
+	case turnPlan:
+		g.drafted(q, out, t)
+	case turnZip:
+		g.zipped(q, out, t)
+	case turnTea:
+		g.rippled(q, out, e)
 	}
 }
 
-// ---- between two pictures
+// smooth begins and ends gently; k: 0..256.
+func smooth(k int) int {
+	k = clamp(k, 0, 256)
+	return k * k * (768 - 2*k) >> 16
+}
+
+func lerp(a, b, k int) int { return a + (b-a)*k>>8 }
+
+// spread grows from 1 to n, always by the same share, as things do that one comes nearer to; k: 0..256.
+func spread(k int, n float64) float64 { return math.Pow(n, float64(k)/256) }
+
+// himself is the point on the screen where he stands.
+func (g *Game) himself() [2]int {
+	x, y := g.W.hero.Px()
+	return [2]int{g.view.SX(x) * 2, g.view.SY(y) * 2}
+}
+
+// doorway is the middle of the threshold of a house, while the land is in the picture.
+func (g *Game) doorway(house string) [2]int {
+	for _, t := range g.W.land.Things {
+		if t.Use == "door" && t.Arg == house && len(t.S.Door) == 2 {
+			return [2]int{g.view.SX(t.X+t.S.Door[0]) * 2, g.view.SY(t.Y+t.S.Door[1]) * 2}
+		}
+	}
+	p := g.himself()
+	p[1] -= 12
+	return p
+}
+
+// cabinet is the glass of the arcade machine nearest to the middle of the picture.
+func (g *Game) cabinet() [4]int {
+	best, r := 1<<30, [4]int{W/2 - 40, H/2 - 36, 80, 72}
+	for _, t := range g.W.here.Things {
+		if t.Use == "arcade" && !t.Hidden {
+			x, y := g.view.SX(t.X-10)*2, g.view.SY(t.Y-t.Lift-41)*2
+			if d := abs(x + 40 - W/2); d < best {
+				best, r = d, [4]int{x, y, 80, 72}
+			}
+		}
+	}
+	return r
+}
+
+var night = px.RGB(20, 12, 30)
+
+// ---- through the door
+
+// dived: one comes nearer to the house until the doorway is as large as the picture, and in it the room; out of the house the same
+// backwards.
+func (g *Game) dived(q *tilt, out []uint32, k int) {
+	land, room, door, him := q.old, q.now, q.door, g.himself()
+	if q.back {
+		land, room, door, him, k = q.now, q.old, g.doorway(q.house), q.him, 256-k
+	}
+	s, sr := spread(k, 26), spread(256-k, 0.36)
+	at := func(v float64) int { return int(v * s) }
+	tx, ty := lerp(door[0], W/2, k), lerp(door[1]-19, H/2, k)               // the middle of the doorway
+	x0, x1, y0, y1 := tx-at(14), tx+at(14), ty-at(19), ty+at(19)            // the doorway
+	ax, ay := lerp(tx, him[0], k), lerp(ty+at(17), him[1], k)               // where he stands
+	step, stepR, rim := int(65536/s), int(65536/sr), clamp(at(2), 2, 40)&^1 // of the two pictures; the frame of the door
+	frame, dim := px.Pal[px.Wood[2]]&0xFFFFFF, (256-k)*120>>8
+	for y := range H {
+		row := out[y*W : (y+1)*W]
+		ly := clamp((door[1]-19)<<16+(y-ty)*step, 0, H<<16-1) >> 16 * W
+		ry := (him[1]<<16 + (y-ay)*stepR) >> 16
+		lx, rx := door[0]<<16+(0-tx)*step, him[0]<<16+(0-ax)*stepR
+		for x := range row {
+			switch {
+			case x >= x0 && x < x1 && y >= y0 && y < y1:
+				if u := rx >> 16; u >= 0 && u < W && ry >= 0 && ry < H {
+					row[x] = px.Mix(room[ry*W+u], night, dim)
+				} else {
+					row[x] = night
+				}
+			case x >= x0-rim && x < x1+rim && y >= y0-rim && y < y1:
+				row[x] = frame
+			default:
+				row[x] = land[ly+clamp(lx>>16, 0, W-1)]
+			}
+			lx += step
+			rx += stepR
+		}
+	}
+}
+
+// ---- from above to the side
+
+// folded: the ground is folded up towards the lower edge while the new sky comes down.
+func folded(old, now, out []uint32, k int, back bool) {
+	low, high := old, now // low: the picture that is folded away
+	if back {
+		low, high, k = now, old, 256-k
+	}
+	edge := H * k * 70 / 25600 &^ 1 // the row where the ground begins
+	for y := range H {
+		to := out[y*W : (y+1)*W]
+		if y < edge { // the sky comes from above
+			src := clamp(y+(H*70/100-edge), 0, H-1)
+			copy(to, high[src*W:src*W+W])
+			continue
+		}
+		u := clamp((y-edge)*H/max(1, H-edge), 0, H-1)
+		row, below := low[u*W:u*W+W], high[y*W:(y+1)*W]
+		// the ground gets nearer to the eye below: a little wider, and it dissolves into the new one
+		wide := 256 + k*(y-edge)/max(1, H-edge)/3
+		fade := clamp((k-110)*2, 0, 256) // of the new ground
+		for x := range to {
+			if (px.Bayer[y/2&3<<2|x/2&3]+1)*16 <= fade {
+				to[x] = below[x]
+			} else {
+				to[x] = row[clamp((x-W/2)*256/wide+W/2, 0, W-1)]
+			}
+		}
+	}
+}
+
+// ---- the page of a book
 
 // turnedPage: the old picture is a page that is turned over; back: from the left to the right.
-func (g *Game) turnedPage(old, now []uint32, out []uint32, e int, back bool) {
+func turnedPage(old, now, out []uint32, e int, back bool) {
 	paper, ink := px.Pal[px.Wood[8]]&0xFFFFFF, px.Pal[px.Wood[6]]&0xFFFFFF
 	dark := px.RGB(24, 14, 34)
 	fold := W + 60 - (W+200)*e>>8 // where the page is bent
@@ -189,8 +263,10 @@ func (g *Game) turnedPage(old, now []uint32, out []uint32, e int, back bool) {
 	}
 }
 
+// ---- up a tower
+
 // lifted: the camera goes up through a tower; back: down again.
-func (g *Game) lifted(old, now []uint32, out []uint32, e int, back bool) {
+func lifted(old, now, out []uint32, e int, back bool) {
 	const wall = 220 // rows of stone between the two pictures
 	way := (H + wall) * e >> 8 &^ 1
 	for y := range H {
@@ -235,4 +311,339 @@ func towerWall(x, d int) uint8 {
 		return px.Stone[1]
 	}
 	return px.Stone[2+b2i(hash((x+row%2*11)/22, row, 97)%4 == 0)]
+}
+
+// ---- out of the screen
+
+// screened: the camera goes back, and what was the world is a game on one of the machines in the hall. Out of the hall it goes into the
+// screen again.
+func (g *Game) screened(q *tilt, out []uint32, k int) {
+	hall, game, glass := q.now, q.old, g.cabinet()
+	if q.back {
+		hall, game, glass, k = q.old, q.now, q.glass, 256-k
+	}
+	into(hall, game, out, glass, k)
+}
+
+// into: k = 0: the picture game fills everything, 256: it is a small screen (glass) in the picture hall.
+func into(hall, game, out []uint32, glass [4]int, k int) {
+	w0 := glass[2]
+	h0 := w0 * H / W
+	x0, y0 := glass[0], glass[1]+(glass[3]-h0)/2 // the game on the glass; bars above and below it
+	z := float64(W) / float64(w0)
+	u := int(65536 * (spread(k, z) - 1) / (z - 1)) // how much of the hall is seen
+	left, top := x0*(65536-u), y0*(65536-u)
+	step := (w0*(65536-u) + W*u) / W
+	lines, dissolve := clamp(min(k*2, (200-k)*3), 0, 80), (k-206)*6
+	tint := px.RGB(120, 255, 210)
+	for y := range H {
+		row := out[y*W : (y+1)*W]
+		sy := top + y*step
+		hy := clamp(sy>>16, 0, H-1)
+		inY := hy >= glass[1] && hy < glass[1]+glass[3]
+		gy := (sy - y0<<16) * W / w0 >> 16
+		sx := left
+		for x := range row {
+			hx := clamp(sx>>16, 0, W-1)
+			if !inY || hx < glass[0] || hx >= glass[0]+glass[2] || (px.Bayer[y/2&3<<2|x/2&3]+1)*16 <= dissolve {
+				row[x] = hall[hy*W+hx]
+			} else if gx := (sx - x0<<16) * W / w0 >> 16; gy >= 0 && gy < H && gx >= 0 && gx < W {
+				c := game[gy*W+gx]
+				if lines > 0 {
+					c = px.Mix(c, tint, lines/5)
+					if gy&7 < 3 {
+						c = px.Mix(c, 0x100808, lines)
+					}
+				}
+				if d := hx - glass[0] + hy - glass[1]; k > 40 && d > 34 && d < 44 { // light on the glass
+					c = px.Mix(c, 0xFFFFFF, 26)
+				}
+				row[x] = c
+			} else {
+				row[x] = 0x140E10
+			}
+			sx += step
+		}
+	}
+}
+
+// ---- a drawing
+
+// drafted: a line of light goes through the world and leaves a drawing of it; the drawing changes into that of the workshop, and the third
+// line builds it.
+func (g *Game) drafted(q *tilt, out []uint32, t int) {
+	line := func(a, b int) int { return lerp(-24, W+24, smooth((t-a)*256/(b-a))) }
+	l1, l2, l3 := line(0, 130), line(60, 196), line(126, 256)
+	paper, fine, wide := px.RGB(30, 62, 128), px.RGB(40, 76, 146), px.RGB(62, 104, 178)
+	chalk := px.RGB(214, 234, 255)
+	lum := func(c uint32) int { return int(c&255)*3 + int(c>>8&255)*6 + int(c>>16&255) }
+	plan := func(src []uint32, x, y int) uint32 {
+		c := paper
+		if x%40 < 2 || y%40 < 2 {
+			c = wide
+		} else if x%8 < 2 && y%8 < 2 {
+			c = fine
+		}
+		x, y = x&^1, y&^1
+		i := y*W + x
+		a := lum(src[i])
+		c = px.Mix(c, wide, clamp(a/20, 0, 120))
+		d := 0
+		if x+2 < W {
+			d = abs(a - lum(src[i+2]))
+		}
+		if y+2 < H {
+			d = max(d, abs(a-lum(src[i+2*W])))
+		}
+		return px.Mix(c, chalk, clamp((d-190)*2/3, 0, 236))
+	}
+	for y := range H {
+		row := out[y*W : (y+1)*W]
+		for x := range row {
+			u := x
+			if q.back {
+				u = W - 1 - x
+			}
+			i := y*W + x
+			var c uint32
+			switch {
+			case u >= l1:
+				c = q.old[i]
+			case u >= l2:
+				c = plan(q.old, x, y)
+			case u >= l3:
+				c = plan(q.now, x, y)
+			default:
+				c = q.now[i]
+			}
+			for k, l := range [3]int{l1, l2, l3} { // the lines shine
+				if d := abs(u - l); d < 22 {
+					s := (22 - d) * (22 - d) / 3
+					if d < 2 {
+						s = 256
+					}
+					c = px.Mix(c, [3]uint32{px.RGB(170, 236, 255), px.RGB(210, 240, 255), px.RGB(255, 232, 150)}[k], min(s, 256))
+				}
+			}
+			row[x] = c
+		}
+	}
+	c := g.C
+	side := func(u int) int { // from the direction of the lines to the screen
+		if q.back {
+			return W - u
+		}
+		return u
+	}
+	a, b := side(l3), side(l1)
+	if a > b {
+		a, b = b, a
+	}
+	if a, b = max(a+4, 0), min(b-4, W); b > a+8 { // what a draughtsman writes on it
+		off := c.Clip(a, 0, b-a, H)
+		h := g.himself()
+		if u := h[0]; q.back != (u < side(l2)) {
+			h = q.him
+		}
+		ch := px.Blue[6]
+		for i := 0; i < 256; i += 3 {
+			c.Rect(h[0]+px.Cos(i)*58>>14&^1, h[1]-16+px.Sin(i)*58>>14&^1, 2, 2, ch)
+		}
+		c.Rect(h[0]-74, h[1]-16, 148, 2, ch)
+		c.Rect(h[0], h[1]-90, 2, 148, ch)
+		px.Text10.Text(c, h[0]+46, h[1]-72, "φ 12 × 8", ch, -1)
+		for i, s := range []string{"A", "B", "C", "D", "E", "F", "G", "H"} {
+			px.Text10.Text(c, 60+i*80, 6, s, ch, -1)
+			px.Text10.Text(c, 6, 30+i*40, num(i+1), ch, -1)
+		}
+		c.Rect(40, H-30, W-80, 2, ch) // a measure
+		for i := range 5 {
+			c.Rect(40+i*2, H-30-i*2, 2, 2+i*4, ch)
+			c.Rect(W-42-i*2, H-30-i*2, 2, 2+i*4, ch)
+		}
+		px.Text10.Text(c, W/2-18, H-26, "1 : 1", ch, -1)
+		off()
+	}
+	for i := range 14 { // sparks where it is built
+		r := hash(q.t/2, i, 611)
+		if u := l3 - r%26; u > 0 && u < W {
+			c.Box(side(u)&^1, r>>6%H&^1, 2, 2, [2]uint32{px.RGB(255, 244, 190), px.RGB(255, 190, 90)}[r>>16&1])
+		}
+	}
+}
+
+// ---- a zip
+
+// zipped: the world is a garment. The slider runs down, the cloth opens and is drawn aside, and there is the shop; out of the shop it is
+// closed again.
+func (g *Game) zipped(q *tilt, out []uint32, t int) {
+	cloth, under, him := q.old, q.now, q.him
+	if q.back {
+		cloth, under, him, t = q.now, q.old, g.himself(), 256-t
+	}
+	m := clamp(him[0], W/4, W*3/4) &^ 1
+	sy := lerp(-24, H+60, smooth((t-14)*256/166))
+	aside := smooth((t-118)*256/138) * (W*3/4 + 40) >> 8
+	seam := clamp((t-2)*14, 0, 256) // the zip appears
+	gold, gold2, dark := px.Pal[px.Gold[5]]&0xFFFFFF, px.Pal[px.Gold[2]]&0xFFFFFF, px.Pal[px.Ink[1]]&0xFFFFFF
+	band, band2, thread := px.Pal[px.Purple[3]]&0xFFFFFF, px.Pal[px.Purple[2]]&0xFFFFFF, px.Pal[px.Pink[4]]&0xFFFFFF
+	for y := range H {
+		row, from, below := out[y*W:(y+1)*W], cloth[y*W:(y+1)*W], under[y*W:(y+1)*W]
+		open := aside
+		if d := sy - y; d > 0 {
+			open += (d*d/1500 + d/8) &^ 1
+		}
+		tooth := y / 6 & 1
+		for x := range row {
+			d, side := x-m, 1
+			if d < 0 {
+				d, side = -d-1, 0
+			}
+			u := d - open // from the edge of the cloth
+			if u < 0 {
+				c := below[x]
+				if u > -26 {
+					c = px.Mix(c, night, (26+u)*5)
+				}
+				row[x] = c
+				continue
+			}
+			src := m + u
+			if side == 0 {
+				src = m - 1 - u
+			}
+			c := from[clamp(src, 0, W-1)]
+			if open > 0 && u < 90 { // folds
+				if f := px.Sin(u*7+y/2) * (90 - u) * min(open, 60) / (90 * 60) >> 8; f > 0 {
+					c = px.Mix(c, 0xFFFFFF, f*5>>2)
+				} else {
+					c = px.Mix(c, night, -f*2)
+				}
+			}
+			var z uint32
+			switch {
+			case u < 6 && (tooth == side || open == 0 && u < 2):
+				if z = gold; y%6 > 3 || u < 2 {
+					z = gold2
+				}
+			case u < 6:
+				z = dark
+			case u < 18:
+				if z = band; u >= 16 {
+					z = band2
+				} else if u >= 10 && u < 12 && y/4%3 > 0 {
+					z = thread
+				}
+			default:
+				row[x] = c
+				continue
+			}
+			row[x] = px.Mix(c, z, seam)
+		}
+	}
+	if sy < H+30 { // the slider and its tab, which swings
+		c := g.C
+		c.Rect(m-10, sy-14, 20, 22, px.Gold[2])
+		c.Rect(m-8, sy-14, 16, 18, px.Gold[4])
+		c.Rect(m-8, sy-14, 16, 4, px.Gold[5])
+		c.Rect(m-3, sy-8, 6, 8, px.Gold[1])
+		for i := range 13 {
+			dx := px.Sin(q.t*13) * i * 5 / 12 >> 14 &^ 1
+			wd := 6
+			if i > 7 {
+				wd = 10
+			}
+			c.Rect(m-wd/2+dx, sy+6+i*2, wd, 2, px.Gold[4-b2i(i%12 == 0)])
+		}
+		c.Rect(m-2+px.Sin(q.t*13)*4>>14&^1, sy+24, 4, 4, px.Gold[1])
+	}
+}
+
+// ---- a cup of tea
+
+// rippled: the world is a reflection. A drop falls where he stands, and in the rings that run outwards there is the other picture.
+func (g *Game) rippled(q *tilt, out []uint32, e int) {
+	cx, cy := lerp(q.him[0], W/2, e), lerp(q.him[1]-14, H/2, e)
+	r := e * 800 >> 8
+	tea, gleam := px.RGB(196, 118, 44), px.RGB(255, 236, 190)
+	for y := 0; y < H; y += 2 {
+		for x := 0; x < W; x += 2 {
+			dx, dy := x-cx, (y-cy)*5/4
+			d := isqrt(dx*dx + dy*dy)
+			z := d - r
+			src, sx, sy := q.now, x, y
+			if z > 0 {
+				src = q.old
+			}
+			i := y*W + x
+			if z < -150 || z > 70 {
+				out[i], out[i+1], out[i+W], out[i+W+1] = src[i], src[i+1], src[i+W], src[i+W+1]
+				continue
+			}
+			env := 256 - z*256/70
+			if z < 0 {
+				env = 256 + z*256/150
+			}
+			wave := px.Sin(z*7) * env >> 14 // -256..256
+			if d > 0 {
+				sx, sy = clamp(x+dx*wave*15/d>>8, 0, W-2)&^1, clamp(y+dy*wave*15/d>>8, 0, H-2)&^1
+			}
+			k := sy*W + sx
+			t := env * 90 >> 8
+			for _, o := range [4]int{0, 1, W, W + 1} {
+				c := px.Mix(src[k+o], tea, t)
+				if wave > 150 {
+					c = px.Mix(c, gleam, (wave-150)*3/2)
+				} else if wave < -140 {
+					c = px.Mix(c, night, (-wave-140)/2)
+				}
+				out[i+o] = c
+			}
+		}
+	}
+}
+
+// ---- curtains
+
+const (
+	curtainClawd = iota // black, with a hole of his shape
+	curtainWave         // of water
+)
+
+const wipeN = 18 // ticks until a curtain is closed
+
+var shape = [8]string{"..########..", "..########..", "############", "############", "..########..", "..########..", "..#.#..#.#..", "..#.#..#.#.."}
+
+// drawShape paints everything black but a hole in the shape of him; k: 0 open .. wipeN closed.
+func (g *Game) drawShape(k int) {
+	cx, cy := W/2, H/2
+	if q := g.W; q != nil && q.hero != nil && !g.titled() {
+		h := g.himself()
+		cx, cy = clamp(h[0], 80, W-80)&^1, clamp(h[1]-16, 60, H-60)&^1
+	}
+	if k == 0 {
+		return
+	}
+	s := (int(2*spread(256-k*256/wipeN, 110)) - 2) &^ 1 // one of his squares
+	c := g.C
+	x0, y0 := cx-6*s, cy-3*s
+	c.Rect(0, 0, W, max(0, y0), px.Ink[0])
+	if y0+8*s < H {
+		c.Rect(0, max(0, y0+8*s), W, H, px.Ink[0])
+	}
+	if s <= 0 {
+		return
+	}
+	for j, r := range shape {
+		y := y0 + j*s
+		c.Rect(0, y, max(0, x0), s, px.Ink[0])
+		if x0+12*s < W {
+			c.Rect(x0+12*s, y, W, s, px.Ink[0])
+		}
+		for i, q := range r {
+			if q == '.' || (i == 3 || i == 8) && j == 1 && s < 46 { // and his eyes
+				c.Rect(x0+i*s, y, s, s, px.Ink[0])
+			}
+		}
+	}
 }

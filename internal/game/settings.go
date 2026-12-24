@@ -308,7 +308,7 @@ func (p *computer) saves(g *Game, w *World, x, y, wd, ht int) {
 		g.Toast("", pick("Saved", "存好了"))
 	}
 	if u.Button("title", x+wd-252, by, 122, 26, pick("To the title", "回到标题")) {
-		g.Wipe(0, g.toTitle)
+		g.Wipe(curtainClawd, g.toTitle)
 	}
 	if u.Button("quit", x+wd-122, by, 122, 26, pick("Leave the game", "离开游戏")) {
 		g.Ask(pick("Close the game? Everything is saved.", "要关掉游戏吗？进度会存好。"), pick("Good night", "晚安"), false, g.leaveGame)

@@ -154,6 +154,8 @@ func (w *World) camera() {
 	if f := w.talkingTo; f != nil && f.Place == w.here {
 		fx, fy := f.Px()
 		tx, ty = (fx-hx)/2, (fy-hy)/2+16
+	} else if w.talk != nil && w.here.Side() != nil { // he stands above what is written
+		ty = 18
 	}
 	for i, t := range [2]int{tx, ty} {
 		d := t - w.lead[i]
@@ -349,83 +351,4 @@ func (g *Game) toolIcon(id string, x, y int) {
 	off := g.C.Clip(x, y, 28, 28)
 	g.C.Draw(&q, x+14-bw*n/2, y+14-bh*n/2, px.Opt{W: bw * n, H: bh * n})
 	off()
-}
-
-// ---- turning the camera
-
-// tilt turns the picture from the view from above to the view from the side: the ground is folded up towards the lower edge while the
-// new sky comes down.
-type tilt struct {
-	old  *px.Canvas
-	t    int
-	back bool
-	kind int
-}
-
-const tiltTicks = 46
-
-// Tilt changes the place while the camera turns; back: from the side to above.
-func (g *Game) Tilt(back bool, do func()) {
-	g.Turn(turnTilt, back, do)
-	g.Sound("swish")
-}
-
-// Turn changes the place and leads from the old picture to the new one.
-func (g *Game) Turn(kind int, back bool, do func()) {
-	old := px.NewCanvas(W, H)
-	if g.W != nil && !g.Blind {
-		g.W.paint(g.C) // without instruments
-	}
-	copy(old.P, g.C.P)
-	do()
-	g.tilt = &tilt{old: old, back: back, kind: kind}
-}
-
-func (g *Game) drawTilt() {
-	q := g.tilt
-	q.t++
-	if q.t >= tiltTicks {
-		g.tilt = nil
-		return
-	}
-	c := g.C
-	e := q.t * 256 / tiltTicks
-	e = e * e * (768 - 2*e) >> 16
-	low, high := q.old, px.NewCanvas(W, H) // low: the picture that is folded away
-	copy(high.P, c.P)
-	switch q.kind {
-	case turnPage:
-		g.turnedPage(q.old.P, high.P, c.P, e, q.back)
-		return
-	case turnLift:
-		g.lifted(q.old.P, high.P, c.P, e, q.back)
-		return
-	}
-	k := e
-	if q.back {
-		low, high, k = high, low, 256-e
-	}
-	edge := H * k * 70 / 25600 &^ 1 // the row where the ground begins
-	for y := range H {
-		out := c.P[y*W : (y+1)*W]
-		if y < edge { // the sky comes from above
-			src := y + (H*70/100 - edge)
-			copy(out, high.P[clamp(src, 0, H-1)*W:clamp(src, 0, H-1)*W+W])
-			continue
-		}
-		u := (y - edge) * H / max(1, H-edge)
-		row := low.P[clamp(u, 0, H-1)*W : clamp(u, 0, H-1)*W+W]
-		below := high.P[y*W : (y+1)*W]
-		// the ground gets nearer to the eye below: a little wider, and it dissolves into the new one
-		wide := 256 + k*(y-edge)/max(1, H-edge)/3
-		fade := clamp((k-110)*2, 0, 256) // of the new ground
-		for x := range out {
-			sx := (x-W/2)*256/wide + W/2
-			if (px.Bayer[y/2&3<<2|x/2&3]+1)*16 <= fade {
-				out[x] = below[x]
-			} else {
-				out[x] = row[clamp(sx, 0, W-1)]
-			}
-		}
-	}
 }

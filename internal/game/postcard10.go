@@ -67,6 +67,7 @@ func FolkCards() (l []Postcard) {
 		w, f = begin(q, "land", "plaza", 0, 700, 85)
 		w.Friends[q].Step = 2
 		t := w.taleOf(f)
+		w.talkingTo = f
 		w.run(&w.hero.Actor, true, func(s *S) { w.tell(s, f, t) })
 		seen := 0
 		for k := 0; k < 6000 && seen < 2; k++ {

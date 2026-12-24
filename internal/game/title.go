@@ -326,7 +326,7 @@ func (t *title) menu(g *Game, on bool) {
 // play goes into a world.
 func (t *title) play(g *Game, slot int) {
 	g.Sound("door")
-	g.Wipe(1, func() {
+	g.Wipe(curtainClawd, func() {
 		w := readWorld(g, slot)
 		if w == nil {
 			g.Toast("", pick("This world cannot be read.", "这个世界读不出来了。"))
@@ -518,7 +518,7 @@ func (t *title) register(g *Game, on bool) {
 		px.Text12.Big(c, sx-px.Text12.Width(pick("OK", "入住")), sy-12, pick("OK", "入住"), px.Red[3])
 	}
 	if f.stamp == 60 {
-		g.Wipe(0, func() { t.begin(g) })
+		g.Wipe(curtainClawd, func() { t.begin(g) })
 	}
 }
 
