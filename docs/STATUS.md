@@ -8,7 +8,7 @@
 
 * `check`（编译、测试、16 本截图册、机器人过几天、录全部曲子）全绿。
 * `build` 五个安装包，每次推送更新预发布版 `nightly`；`VERSION` 换成新的号，就自动多一个正式的 Release。
-* 主页中英两份，图由 `tools/readme_pictures.py` 从检查报告里取。
+* 主页默认英文，另有中文一份，图由 `tools/readme_pictures.py` 从检查报告里取。
 
 ## 接手时先做什么
 

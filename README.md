@@ -1,102 +1,104 @@
-<p align="center"><img src="docs/img/title.png" width="640" alt="标题画面：傍晚，小克戴着草帽坐在湖边的码头上"></p>
+<p align="center"><img src="docs/img/title.png" width="640" alt="The title: in the evening Clawd sits on the pier of the lake with a straw hat"></p>
 
 <h1 align="center">Clawd Tamagotchi</h1>
 
-<p align="center">一只橘色的方块螃蟹，和它的一整座小镇。<br>macOS · Windows · Linux</p>
+<p align="center">An orange, square crab, and a whole small town for it to live in.<br>macOS · Windows · Linux</p>
 
-<p align="center"><b>中文</b> · <a href="README.en.md">English</a> · <a href="https://github.com/Chaosnap/Clawd_Tamagotchi_Desktop/releases/latest"><b>下载</b></a></p>
+<p align="center"><b>English</b> · <a href="README.zh-CN.md">中文</a> · <a href="https://github.com/Chaosnap/Clawd_Tamagotchi_Desktop/releases/latest"><b>Download</b></a></p>
 
-小克会自己起床、做饭、钓鱼、找邻居聊天。你随时可以接手，带它种田、下矿、布置房间；松开手，它就接着过自己的日子。
+Clawd gets up, cooks, goes fishing and visits the neighbours without being told. Take over whenever you like: work the farm, go down into the mine, arrange the rooms. Let go, and Clawd carries on with its own day.
 
-小镇的时间默认和你的电脑同步：窗外天黑，镇上也天黑；今天过节，镇上也过节。几天没打开也没关系，它会把那几天自己过完，再讲给你听。
+By default the town keeps the time of your computer. When it is dark outside, it is dark there; when there is a feast today, there is one in town. If you stay away for some days, Clawd lives them alone and tells you about them afterwards.
 
-<p align="center"><img src="docs/img/dress.gif" width="644" alt="十四只小克不停地换衣服，做着和衣服相配的动作"></p>
+<p align="center"><img src="docs/img/dress.gif" width="644" alt="Fourteen Clawds keep changing their clothes and do what goes with them"></p>
 
-## 下载
+## Download
 
-| 系统 | 文件 |
+| System | File |
 |---|---|
-| macOS 13 或更新（Apple 芯片和 Intel 通用） | [Clawd_Tamagotchi_mac.zip](https://github.com/Chaosnap/Clawd_Tamagotchi_Desktop/releases/latest/download/Clawd_Tamagotchi_mac.zip) |
-| Windows 10 / 11 | [x64](https://github.com/Chaosnap/Clawd_Tamagotchi_Desktop/releases/latest/download/Clawd_Tamagotchi_windows_x64.zip)（一般选这个） · [ARM64](https://github.com/Chaosnap/Clawd_Tamagotchi_Desktop/releases/latest/download/Clawd_Tamagotchi_windows_arm64.zip) |
+| macOS 13 or later, Apple silicon and Intel | [Clawd_Tamagotchi_mac.zip](https://github.com/Chaosnap/Clawd_Tamagotchi_Desktop/releases/latest/download/Clawd_Tamagotchi_mac.zip) |
+| Windows 10 / 11 | [x64](https://github.com/Chaosnap/Clawd_Tamagotchi_Desktop/releases/latest/download/Clawd_Tamagotchi_windows_x64.zip) (most computers) · [ARM64](https://github.com/Chaosnap/Clawd_Tamagotchi_Desktop/releases/latest/download/Clawd_Tamagotchi_windows_arm64.zip) |
 | Linux | [x64](https://github.com/Chaosnap/Clawd_Tamagotchi_Desktop/releases/latest/download/Clawd_Tamagotchi_linux_x64.tar.gz) · [ARM64](https://github.com/Chaosnap/Clawd_Tamagotchi_Desktop/releases/latest/download/Clawd_Tamagotchi_linux_arm64.tar.gz) |
 
-程序没有买代码签名，第一次打开时系统会拦一下，这样放行：
+The program is not signed, so your system stops it the first time:
 
-* **macOS**：把程序拖进“应用程序”，双击一次；再到“系统设置 → 隐私与安全性”最下面点“仍要打开”。
-* **Windows**：先把整个文件夹解压出来，双击 `Clawd Tamagotchi.exe`；出现蓝色窗口时点“更多信息 → 仍要运行”。
-* **Linux**：运行 `./clawd`，或者用 `./install.sh` 装进应用菜单。需要 OpenGL、ALSA 和 glibc 2.34（Ubuntu 22.04、Debian 12 起）；Wayland 要有 XWayland。
+* **macOS**: drag it into Applications and double-click it once. Then open System Settings → Privacy & Security, scroll to the end and press “Open Anyway”.
+* **Windows**: unpack the whole folder and double-click `Clawd Tamagotchi.exe`. If a blue window appears, press “More info”, then “Run anyway”.
+* **Linux**: run `./clawd`, or put it into your menu with `./install.sh`. It needs OpenGL, ALSA and glibc 2.34 (Ubuntu 22.04, Debian 12 or newer), and XWayland on Wayland.
 
-每次更新后的最新预览版在 [nightly](https://github.com/Chaosnap/Clawd_Tamagotchi_Desktop/releases/tag/nightly)。
+The preview renewed by every change is called [nightly](https://github.com/Chaosnap/Clawd_Tamagotchi_Desktop/releases/tag/nightly).
 
-## 小镇
+The language can be chosen on the first screen and in the settings. The pictures below show the Chinese version.
 
-<p align="center"><img src="docs/img/door.gif" width="640" alt="小克从院子里推门回家，画面从俯视翻成侧面，转一圈再出来"></p>
+## The town
 
-进门的时候，世界会当着你的面翻过来：俯视的院子折成侧面的客厅；裁缝铺是拉开一条拉链，图书馆是翻过一页书。
+<p align="center"><img src="docs/img/door.gif" width="640" alt="Clawd goes in from the garden: the view from above folds into a room seen from the side, and back"></p>
 
-| | |
-|---|---|
-| <img src="docs/img/day.gif" width="410" alt="广场的一天：日出、正午、一场阵雨、傍晚、夜里的灯"> | <img src="docs/img/rain.png" width="410" alt="雨夜的广场，小克打着伞，灯光映在湿石板上"> |
-| **广场的一天。** 影子跟着太阳走，灯天黑才亮，雨后的石板会反光。 | **雨夜。** 晴、雨、雪、雾、风、雷、极光，每种天气都听得出来。 |
-| <img src="docs/img/farm.png" width="410" alt="春天的牧场，田里种满了庄稼"> | <img src="docs/img/fish.gif" width="410" alt="小克甩竿，镜头沉到水下，一条狗鱼咬钩"> |
-| **牧场。** 30 种庄稼，留种、杂交、施肥、洒水器、温室，还有牛羊鸡鸭。 | **钓鱼。** 水面从中间切开，看着鱼来咬钩。9 片水域，51 种鱼。 |
-| <img src="docs/img/home.png" width="410" alt="夜里的客厅，壁炉烧着"> | <img src="docs/img/kitchen.png" width="410" alt="小克戴着厨师帽看着蒸笼的火候"> |
-| **家。** 176 件家具，拎起来就能换地方。墙上可以挂你拍的照片和画的画。 | **厨房。** 82 道菜，切、炒、蒸、烤，火候要自己看。 |
-| <img src="docs/img/feast.png" width="410" alt="春节的广场，邻居们都来了"> | <img src="docs/img/wardrobe.png" width="410" alt="衣柜"> |
-| **节日。** 一年 28 个，春节、中秋、圣诞都在，还有你的生日。 | **衣柜。** 196 套衣服、25 种颜色；帽子、眼镜、背包可以拆开搭。 |
-
-镇上有 11 位邻居，各有各的作息、口味和故事。相机随时能拿出来，换姿势、滤镜和相框，拍完存进相册。
-
-## 街机厅和别的消遣
+At a door the world itself turns over: the garden seen from above folds into a room seen from the side. The tailor's opens with a zip, the library with the turn of a page.
 
 | | |
 |---|---|
-| <img src="docs/img/mine.png" width="410" alt="硅矿深处"> | <img src="docs/img/stall.png" width="410" alt="夜宵摊"> |
-| **硅矿深处**：从山脚的矿洞下去，40 层，越往下越亮，也越危险。留点灯油走回来。 | **夜宵摊**：客人只说想吃热的还是甜的。挑道菜，看准火候，趁热端上去。 |
-| <img src="docs/img/tank.png" width="410" alt="粒子沙盒里的火山"> | <img src="docs/img/wire.png" width="410" alt="电路谜题"> |
-| **粒子沙盒**：45 种材料，大约一百种反应，自己去试。 | **电路谜题**：把灯接亮。60 张修理单，每天一张新的。 |
-| <img src="docs/img/run.png" width="410" alt="螃蟹快跑，头顶是极光"> | <img src="docs/img/hunt.png" width="410" alt="捉虫行动"> |
-| **螃蟹快跑**：横着跑，这是它的强项。 | **捉虫行动**：机房里的虫子，一波比一波多。 |
-| <img src="docs/img/darts.png" width="410" alt="飞镖盘，三支都在二十分的三倍区"> | <img src="docs/img/easel.png" width="410" alt="画板上画着一列火车"> |
-| **飞镖**：301，跟邻居轮流扔。还有**抓娃娃机**，24 种娃娃。 | **画架**：64 × 44 格，45 种颜色，画完能挂在家里，也能送人。 |
+| <img src="docs/img/day.gif" width="410" alt="A day on the plaza: sunrise, noon, a shower, evening, lamps at night"> | <img src="docs/img/rain.png" width="410" alt="The plaza on a rainy night, lamps mirrored in the wet stones"> |
+| **A day on the plaza.** Shadows follow the sun, lamps go on at dusk, wet stones reflect them. | **A rainy night.** Sun, rain, snow, fog, wind, thunder, northern lights: each of them can be heard, too. |
+| <img src="docs/img/farm.png" width="410" alt="The farm in spring, every bed planted"> | <img src="docs/img/fish.gif" width="410" alt="Clawd casts, the camera dives, a pike bites"> |
+| **The farm.** 30 crops, seeds to keep and to cross, compost, sprinklers, a greenhouse, and animals. | **Fishing.** The water is cut open, so you see who comes to the bait. 9 waters, 51 kinds. |
+| <img src="docs/img/home.png" width="410" alt="The living room at night, a fire in the fireplace"> | <img src="docs/img/kitchen.png" width="410" alt="Clawd in a chef's hat watches a steamer"> |
+| **Home.** 176 pieces of furniture that you pick up and put down. Hang your own photographs and paintings. | **The kitchen.** 82 dishes to cut, fry, steam and bake. Mind the heat. |
+| <img src="docs/img/feast.png" width="410" alt="Spring Festival on the plaza with all neighbours"> | <img src="docs/img/wardrobe.png" width="410" alt="The wardrobe"> |
+| **Feasts.** 28 in a year, from Spring Festival to Christmas, and your birthday. | **The wardrobe.** 196 outfits and 25 colours; hats, glasses and bags can be mixed. |
 
-## 操作
+Eleven neighbours have their own hours, tastes and stories. The camera is always at hand, with poses, filters and frames; the album keeps what you take.
 
-键盘、鼠标、手柄都可以，键位能在设置里看。什么都不按，小克就自己过日子（设置里可以关掉）。
+## The arcade, and other ways to spend an evening
 
-| 按键 | |
+| | |
 |---|---|
-| `WASD` / 方向键 | 走路，按住 `Shift` 跑 |
-| `E` / 空格 / 回车 | 用眼前的东西，和人说话 |
-| `Esc` | 小电脑：背包、种子、图鉴、衣柜、日历、日记、设置、存档 |
-| `Tab` · `M` | 背包 · 地图 |
-| `1`–`8` / `Q` `R` / 滚轮 | 选手里拿什么 |
-| `F` | 用手里的东西 |
-| `H` | 看一眼状态、日历和小地图 |
-| `F11` · `F12` · `N` | 全屏 · 截图 · 静音 |
+| <img src="docs/img/mine.png" width="410" alt="Deep in the silicon mine"> | <img src="docs/img/stall.png" width="410" alt="The night stall"> |
+| **The silicon mine**: 40 levels. It gets brighter on the way down, and less friendly. Keep some oil for the way back. | **The night stall**: guests only say that they want something hot, or sweet. Pick a dish, watch the fire, serve it warm. |
+| <img src="docs/img/tank.png" width="410" alt="A volcano in the particle tank"> | <img src="docs/img/wire.png" width="410" alt="A circuit puzzle"> |
+| **The particle tank**: 45 materials, about a hundred reactions. Find out. | **Circuits**: bring the light to the lamp. 60 repair orders, and a new one every day. |
+| <img src="docs/img/run.png" width="410" alt="The runner under northern lights"> | <img src="docs/img/hunt.png" width="410" alt="The bug hunt"> |
+| **Crab run**: running sideways is what crabs are good at. | **Bug hunt**: there are bugs in the machine room, more with every wave. |
+| <img src="docs/img/darts.png" width="410" alt="A dartboard with three darts in the triple twenty"> | <img src="docs/img/easel.png" width="410" alt="A train on the easel"> |
+| **Darts**: 301 against the neighbours. There is a **claw machine**, too, with 24 soft toys. | **The easel**: 64 × 44 pixels, 45 colours. Hang the picture at home or give it away. |
 
-窗口有六档大小，也能缩成一扇置顶的小窗，放在角落陪你做别的事。
+## How to play
 
-## 存档
+Keyboard, mouse and gamepad all work; the settings show every key. If you touch nothing, Clawd lives by itself (this can be switched off).
 
-六个存档位，每分钟自动存一次，换新版本不会丢。
+| Key | |
+|---|---|
+| `WASD` / arrows | walk, with `Shift` run |
+| `E` / Space / Enter | use what is in front of you, talk |
+| `Esc` | the little computer: bag, seeds, collections, wardrobe, calendar, diary, settings, worlds |
+| `Tab` · `M` | bag · map |
+| `1`–`8` / `Q` `R` / wheel | choose what to hold |
+| `F` | use what you hold |
+| `H` | a look at Clawd's needs, the date and the small map |
+| `F11` · `F12` · `N` | full screen · screenshot · mute |
 
-* macOS：`~/Library/Application Support/ClawdTamagotchi`
-* Windows：`%AppData%\ClawdTamagotchi`
-* Linux：`~/.config/ClawdTamagotchi`
+The window has six sizes. It can also shrink to a small one that stays on top and keeps you company in a corner.
 
-照片在里面的 `photos` 文件夹。游戏不联网，不收集任何东西。
+## Worlds
 
-## 想看看它是怎么做的
+There are six of them. They are saved every minute and survive every update.
 
-用 Go 写成，画面的每个像素和声音的每个采样都由程序算出来。59 首曲子和音效已经录好，放在 [`assets/music`](assets/music) 和 [`assets/sounds`](assets/sounds)，可以直接听。
+* macOS: `~/Library/Application Support/ClawdTamagotchi`
+* Windows: `%AppData%\ClawdTamagotchi`
+* Linux: `~/.config/ClawdTamagotchi`
 
-* [`AGENTS.md`](AGENTS.md)：接手前先看这个，人和 AI 都适用
-* [`docs/STATUS.md`](docs/STATUS.md)：做到哪了
-* [`docs/DESIGN.md`](docs/DESIGN.md) · [`docs/TECH.md`](docs/TECH.md) · [`docs/ART.md`](docs/ART.md)：玩法、技术、美术
+Photographs are in the folder `photos` inside. The game does not use the network and collects nothing.
 
-## 版权
+## How it is made
 
-这是非官方、非商业的同人作品，与 Anthropic 没有关系。**Clawd（小克）是 Anthropic 的角色。** 它的姿势、表情和服装灵感来源于鹿鹿的 [Clawd on Desk](https://github.com/rullerzhou-afk/clawd-on-desk)。
+It is written in Go; the program computes every pixel and every sample itself. The 59 tunes and all sounds are also there as recordings, in [`assets/music`](assets/music) and [`assets/sounds`](assets/sounds).
 
-**美术和声音保留所有权利**，见 [`LICENSE-ASSETS.md`](LICENSE-ASSETS.md)。代码的许可证还没有选定。第三方内容和署名见 [`NOTICE.md`](NOTICE.md)。
+* [`AGENTS.md`](AGENTS.md): read this first if you want to work on it, whether you are a person or an AI (Chinese)
+* [`docs/STATUS.md`](docs/STATUS.md): how far it is
+* [`docs/DESIGN.md`](docs/DESIGN.md) · [`docs/TECH.md`](docs/TECH.md) · [`docs/ART.md`](docs/ART.md): the game, the technique, the art
+
+## Rights
+
+This is an unofficial, non-commercial fan work, not affiliated with Anthropic. **Clawd is a character of Anthropic.** Its poses, expressions and costumes are inspired by [Clawd on Desk](https://github.com/rullerzhou-afk/clawd-on-desk) by 鹿鹿.
+
+**Art and sound: all rights reserved**, see [`LICENSE-ASSETS.md`](LICENSE-ASSETS.md). A licence for the code has not been chosen yet. Credits and third-party notices are in [`NOTICE.md`](NOTICE.md).
