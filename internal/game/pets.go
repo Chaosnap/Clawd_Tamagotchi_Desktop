@@ -137,6 +137,9 @@ func (p *Pet) live(s *S) {
 		}
 		min := w.Clock.Min()
 		switch {
+		case w.airTo.Storm > 60 && p.An.Kind != "duck" && r.P(60): // thunder is a very large dog
+			p.sign, p.signT = "sweat", 80
+			s.Wait(60 + r.N(100))
 		case min > 1260 || min < 330:
 			p.sign, p.signT = "zzz", 90
 			s.Wait(200 + r.N(100))

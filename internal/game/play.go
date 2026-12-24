@@ -36,7 +36,7 @@ func (p *play) Run(g *Game, on bool) {
 			busy = true
 		}
 	}
-	w.paint(g.C)
+	g.paintWorld(w)
 	if g.tilt != nil {
 		g.drawTilt()
 	}
@@ -74,6 +74,25 @@ func (p *play) Run(g *Game, on bool) {
 		g.Push(newAtlas(g))
 		g.Sound("page")
 	}
+}
+
+// paintWorld draws what the camera sees; to save power every second picture can be the one before.
+func (g *Game) paintWorld(w *World) {
+	g.view.Fancy = !g.Set.Simple
+	if !g.Set.Calm || g.tilt != nil {
+		w.paint(g.C)
+		return
+	}
+	if g.back == nil {
+		g.back = px.NewCanvas(W, H)
+	}
+	if g.T-g.backAt == 1 {
+		copy(g.C.P, g.back.P)
+		return
+	}
+	w.paint(g.C)
+	copy(g.back.P, g.C.P)
+	g.backAt = g.T
 }
 
 // over tells whether the mouse is on an instrument, and uses it.
@@ -267,7 +286,7 @@ func (p *play) instruments(g *Game, w *World, on bool) {
 	px.Text10.Right(c, x+104, 14, weekdays[d.Wd].String(), cDim)
 	px.Text12.Text(c, x+8, 27, clockText(w.Clock.Min()), px.Crab[2], -1)
 	weatherIcon(c, x+88, 27, w.weather(), w.Clock.Min(), g.T)
-	px.Text10.Right(c, x+84, 29, w.airTo.Name().String(), cDim)
+	px.Text10.Right(c, x+84, 29, w.airTo.Name().String()+" "+num(w.airTo.Temp)+"°", cDim)
 	w.minimap(g, x+4, 46, 104, 70)
 
 	// belt

@@ -198,8 +198,10 @@ func (w *World) idleOf(a *Actor) string {
 		h.idleClp = "hungry"
 	case w.Rest < 180:
 		h.idleClp = "sleepy"
-	case out && w.season() == 3 && w.Wear.Suit == "" && h.still > 300:
+	case out && w.airTo.Temp < 4 && w.Wear.Suit == "" && w.Wear.Neck == "" && h.still > 300 && h.still%3 != 0:
 		h.idleClp = "cold"
+	case out && w.airTo.Heat > 110 && h.still > 300 && h.still%4 == 0:
+		h.idleClp = "hot"
 	case w.Fun < 150:
 		h.idleClp = "gloom"
 	case h.still > 240 && h.still%5 == 0:

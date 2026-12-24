@@ -39,6 +39,8 @@ type Settings struct {
 	Last    int  // slot that was played last
 	South   bool // the southern half of the world: seasons turned round
 	Names   bool // names over the heads
+	Simple  bool // light without shadows of lamps, glow and fog
+	Calm    bool // the world is painted thirty times a second instead of sixty
 }
 
 // Screen is something that fills the window or lies above others. Run draws it and, if it is on top, takes the input.
@@ -68,7 +70,9 @@ type Game struct {
 	Shots     []Postcard                      // photographs that the window should write to disk
 	tune      string
 	cursor    int
-	doll      *Doll  // for pictures of him in the interface
+	doll      *Doll      // for pictures of him in the interface
+	back      *px.Canvas // the world of the last tick, see Settings.Calm
+	backAt    int
 	tilt      *tilt  // the camera turns
 	wantPhoto string // name under which the picture of this tick is kept
 }

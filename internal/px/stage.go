@@ -47,6 +47,7 @@ type Stage struct {
 	soft   []int32
 	edge   []uint16
 	lut    [3][256]uint8
+	out    [3][256]uint32 // the same, each colour at its place
 	spans  map[*Pic][]span
 	beam   []int
 	tx, ty [256]int // light of the sun on a surface that looks to the side, up or down
@@ -743,6 +744,17 @@ func (s *Stage) row(y int) {
 				gx0, gx1, gx2 := (int(m[b2])-int(m[a]))>>3, (int(m[b2+1])-int(m[a+1]))>>3, (int(m[b2+2])-int(m[a+2]))>>3
 				gy0, gy1, gy2 := (int(m[d])-int(m[u]))>>3, (int(m[d+1])-int(m[u+1]))>>3, (int(m[d+2])-int(m[u+2]))>>3
 				var o int
+				if gx0|gx1|gx2|gy0|gy1|gy2 == 0 && v0 == v1 && v0 == v2 && v0 == v3 { // the same light on all four
+					o0[2*x], o = s.under(r, g, b, a0+s0*v0>>8+l0>>3, a1+s1*v0>>8+l1>>3, a2+s2*v0>>8+l2>>3)
+					o0[2*x+1], o1[2*x], o1[2*x+1] = o0[2*x], o0[2*x], o0[2*x]
+					if o > 0 {
+						q := gl[x>>1*3 : x>>1*3+3]
+						q[0] += int32(int(o0[2*x]&255) * o >> 10)
+						q[1] += int32(int(o0[2*x]>>8&255) * o >> 10)
+						q[2] += int32(int(o0[2*x]>>16&255) * o >> 10)
+					}
+					continue
+				}
 				o0[2*x], o = s.under(r, g, b, a0+s0*v0>>8+(l0-gx0-gy0)>>3, a1+s1*v0>>8+(l1-gx1-gy1)>>3, a2+s2*v0>>8+(l2-gx2-gy2)>>3)
 				o0[2*x+1], _ = s.under(r, g, b, a0+s0*v1>>8+(l0+gx0-gy0)>>3, a1+s1*v1>>8+(l1+gx1-gy1)>>3, a2+s2*v1>>8+(l2+gx2-gy2)>>3)
 				o1[2*x], _ = s.under(r, g, b, a0+s0*v2>>8+(l0-gx0+gy0)>>3, a1+s1*v2>>8+(l1-gx1+gy1)>>3, a2+s2*v2>>8+(l2-gx2+gy2)>>3)
@@ -1213,7 +1225,7 @@ func (s *Stage) blooming() {
 // out of focus; near and far tell how many rows below and above it stay sharp, blur: 0..256.
 func (s *Stage) Finish(dst *Canvas, bloom, focus, near, far, blur int) {
 	f := s.F
-	w, W, H, bw, bh := s.C.W, f.W, f.H, s.bw, s.bh
+	w, W, bw, bh := s.C.W, f.W, s.bw, s.bh
 	if s.Plain {
 		bloom, blur = 0, 0
 	}
@@ -1236,49 +1248,88 @@ func (s *Stage) Finish(dst *Canvas, bloom, focus, near, far, blur int) {
 		box(s.soft, s.work, bw, bh, 1, false)
 		box(s.work, s.soft, bw, bh, 1, true)
 	}
+	for v := range 256 {
+		s.out[0][v], s.out[1][v], s.out[2][v] = uint32(s.lut[0][v]), uint32(s.lut[1][v])<<8, uint32(s.lut[2][v])<<16
+	}
 	heat := s.Heat
-	Bands(0, H, 1, func(ya, yb int) {
+	Bands(0, s.C.H, 1, func(ya, yb int) {
+		// Glow and softness change slowly, so they are worked out once for each coarse pixel, that is for four fine ones.
+		var shine, soft [1300]int32
+		var bent [2][1400]uint32
 		for y := ya; y < yb; y++ {
-			src, out, ed := f.P[y*W:(y+1)*W], dst.P[y*W:(y+1)*W], s.edge[y>>1*w:(y>>1+1)*w]
-			j := min(max((y-2)>>2, 0), bh-2)
-			v := int32(min(max((y-2-j*4)*2+1, 0), 8))
-			g0, g1 := s.glow[j*bw*3:(j+1)*bw*3], s.glow[(j+1)*bw*3:(j+2)*bw*3]
-			m0, m1 := s.soft[j*bw*3:(j+1)*bw*3], s.soft[(j+1)*bw*3:(j+2)*bw*3]
+			j := min(max((y-1)>>1, 0), bh-2)
+			v := int32(min(max(y*2-1-j*4, 0), 4)) // quarters
 			a := 0
 			if blur > 0 {
-				d := max((focus-far)*2-y, y-(focus+near)*2)
+				d := max(focus-far-y, y-(focus+near)) * 2
 				a = min(max(d*4, 0), 256) * blur >> 8
 			}
-			off := 0
-			if heat > 0 {
-				off = Sin(y*7+s.tick*5) * heat >> 22
+			if bloom > 0 {
+				p, q := s.glow[j*bw*3:(j+1)*bw*3], s.glow[(j+1)*bw*3:(j+2)*bw*3]
+				for i := range p {
+					shine[i] = p[i]*(4-v) + q[i]*v
+				}
 			}
-			for x, p := range src {
-				if off != 0 {
-					p = src[min(max(x+off, 0), W-1)]
+			if a > 0 {
+				p, q := s.soft[j*bw*3:(j+1)*bw*3], s.soft[(j+1)*bw*3:(j+2)*bw*3]
+				for i := range p {
+					soft[i] = p[i]*(4-v) + q[i]*v
 				}
-				r, g, b := int(p&255), int(p>>8&255), int(p>>16&255)
-				i := min(max((x-2)>>2, 0), bw-2)
-				u := int32(min(max((x-2-i*4)*2+1, 0), 8))
-				i *= 3
-				if a > 0 {
-					t0 := (m0[i]*(8-u)+m0[i+3]*u)*(8-v) + (m1[i]*(8-u)+m1[i+3]*u)*v
-					t1 := (m0[i+1]*(8-u)+m0[i+4]*u)*(8-v) + (m1[i+1]*(8-u)+m1[i+4]*u)*v
-					t2 := (m0[i+2]*(8-u)+m0[i+5]*u)*(8-v) + (m1[i+2]*(8-u)+m1[i+5]*u)*v
-					r, g, b = r+(int(t0>>8)-r)*a>>8, g+(int(t1>>8)-g)*a>>8, b+(int(t2>>8)-b)*a>>8
-				}
-				if bloom > 0 {
-					t0 := (g0[i]*(8-u)+g0[i+3]*u)*(8-v) + (g1[i]*(8-u)+g1[i+3]*u)*v
-					t1 := (g0[i+1]*(8-u)+g0[i+4]*u)*(8-v) + (g1[i+1]*(8-u)+g1[i+4]*u)*v
-					t2 := (g0[i+2]*(8-u)+g0[i+5]*u)*(8-v) + (g1[i+2]*(8-u)+g1[i+5]*u)*v
-					if t0|t1|t2 != 0 { // light laid over light never becomes flat white
-						k0, k1, k2 := int(calm[min(int(t0)*bloom>>14, 1023)]), int(calm[min(int(t1)*bloom>>14, 1023)]), int(calm[min(int(t2)*bloom>>14, 1023)])
-						r, g, b = r+k0*(280-r)>>8, g+k1*(280-g)>>8, b+k2*(280-b)>>8
+			}
+			r0, r1 := f.P[2*y*W:(2*y+1)*W], f.P[(2*y+1)*W:(2*y+2)*W]
+			if heat > 0 { // the air trembles
+				for k, r := range [2][]uint32{r0, r1} {
+					if off := Sin((2*y+k)*7+s.tick*5) * heat >> 22; off != 0 {
+						for x := range W {
+							bent[k][x] = r[min(max(x+off, 0), W-1)]
+						}
+						if k == 0 {
+							r0 = bent[0][:W]
+						} else {
+							r1 = bent[1][:W]
+						}
 					}
 				}
-				e := int(ed[x>>1])
-				out[x] = uint32(int(s.lut[0][min(r, 255)])*e>>8 | int(s.lut[1][min(g, 255)])*e>>8<<8 | int(s.lut[2][min(b, 255)])*e>>8<<16)
+			}
+			o0, o1, ed := dst.P[2*y*W:(2*y+1)*W], dst.P[(2*y+1)*W:(2*y+2)*W], s.edge[y*w:(y+1)*w]
+			for x, e16 := range ed {
+				e := uint32(e16)
+				q := finer{a: a}
+				i := min(max((x-1)>>1, 0), bw-2)
+				u := int32(min(max(x*2-1-i*4, 0), 4))
+				i *= 3
+				if bloom > 0 {
+					t0, t1, t2 := shine[i]*(4-u)+shine[i+3]*u, shine[i+1]*(4-u)+shine[i+4]*u, shine[i+2]*(4-u)+shine[i+5]*u
+					if t0|t1|t2 != 0 { // light laid over light never becomes flat white
+						q.k0, q.k1, q.k2 = int(calm[min(int(t0)*bloom>>12, 1023)]), int(calm[min(int(t1)*bloom>>12, 1023)]), int(calm[min(int(t2)*bloom>>12, 1023)])
+					}
+				}
+				if a > 0 {
+					q.m0, q.m1, q.m2 = int(soft[i]*(4-u)+soft[i+3]*u)>>6, int(soft[i+1]*(4-u)+soft[i+4]*u)>>6, int(soft[i+2]*(4-u)+soft[i+5]*u)>>6
+				}
+				p0, p1, p2, p3 := r0[2*x], r0[2*x+1], r1[2*x], r1[2*x+1]
+				c := s.finest(&q, p0, e)
+				if p0 == p1 && p0 == p2 && p0 == p3 {
+					o0[2*x], o0[2*x+1], o1[2*x], o1[2*x+1] = c, c, c, c
+					continue
+				}
+				o0[2*x], o0[2*x+1], o1[2*x], o1[2*x+1] = c, s.finest(&q, p1, e), s.finest(&q, p2, e), s.finest(&q, p3, e)
 			}
 		}
 	})
+}
+
+// finer is what is added to four fine pixels: a soft colour, a of 256, and three strengths of glow.
+type finer struct{ a, m0, m1, m2, k0, k1, k2 int }
+
+func (s *Stage) finest(q *finer, p, e uint32) uint32 {
+	r, g, b := int(p&255), int(p>>8&255), int(p>>16&255)
+	if q.a > 0 {
+		r, g, b = r+(q.m0-r)*q.a>>8, g+(q.m1-g)*q.a>>8, b+(q.m2-b)*q.a>>8
+	}
+	if q.k0|q.k1|q.k2 != 0 {
+		r, g, b = min(r+q.k0*(280-r)>>8, 255), min(g+q.k1*(280-g)>>8, 255), min(b+q.k2*(280-b)>>8, 255)
+	}
+	c := s.out[0][r&255] | s.out[1][g&255] | s.out[2][b&255]
+	return (c&0xFF00FF*e)>>8&0xFF00FF | (c&0xFF00*e)>>8&0xFF00
 }
