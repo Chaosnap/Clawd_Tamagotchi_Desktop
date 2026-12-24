@@ -165,7 +165,7 @@ func (a *angling) enter(g *Game) {
 		g.Push(a)
 	}
 	if side { // the water rises before the picture
-		g.Wipe(2, do)
+		g.Wipe(curtainWave, do)
 		g.Sound("splash")
 	} else {
 		g.Tilt(false, do)
@@ -181,7 +181,7 @@ func (a *angling) close(g *Game) {
 		w.goTo(a.fromAt, a.from[0], a.from[1], a.from[2])
 	}
 	if p := w.places[a.fromAt]; p != nil && p.Side() != nil {
-		g.Wipe(2, do)
+		g.Wipe(curtainWave, do)
 	} else {
 		g.Tilt(true, do)
 	}
@@ -315,7 +315,7 @@ func (a *angling) machine() (h hands) {
 	switch a.st {
 	case stReady:
 		h.hold = a.t > 40
-		h.hit = a.t == 41
+		h.hit = a.t%50 == 41
 	case stCharge:
 		h.hold = a.t < 24+hash(a.T/200, a.caught, 326)%110
 	case stSink:
@@ -332,7 +332,7 @@ func (a *angling) machine() (h hands) {
 		}
 		h.quit = a.t > 1500 && a.who == nil
 	case stBite:
-		h.hit = a.t == 7+a.T%12
+		h.hit = a.t == 8+4*(a.caught%5)
 	case stFight:
 		h.hold = a.tension < 740 && a.jump == 0
 		if a.run > 0 {
@@ -853,9 +853,7 @@ func (a *angling) leaps(g *Game, h hands, q *swimmer) {
 	q.x += q.vx
 	q.y += q.vy
 	q.vy += 14
-	if q.dir != 1 {
-		q.dir = 1
-	}
+	q.dir, q.turn = -1, 0 // the line pulls at its head
 	a.clean = a.clean && !h.hold
 	if _, hh := q.half(); q.vy > 0 && q.y > (c.Top+hh)<<8 {
 		a.jump, a.run, a.rest = 0, 0, 40

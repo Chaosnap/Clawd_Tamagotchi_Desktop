@@ -507,7 +507,7 @@ func (w *World) stat(key string) { w.Count[key]++ }
 // takeOver: the player steers again.
 func (w *World) takeOver() {
 	h := w.hero
-	w.auto = false
+	w.auto, w.idle = false, 0
 	if h.busy() && h.soft {
 		h.stop()
 	}

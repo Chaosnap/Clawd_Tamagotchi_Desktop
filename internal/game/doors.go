@@ -1,7 +1,7 @@
 package game
 
-// Passages between places. The land is seen from above, houses and sights from the side. A house is entered behind a curtain that
-// closes round him; towards a sight the camera turns until the sky comes down.
+// Passages between places. The land is seen from above, houses and sights from the side. Towards a sight the camera turns until the sky
+// comes down; how a house is entered depends on the house (see curtains.go).
 
 // change moves him to another place with the right passage.
 func (w *World) change(place string, x, y, dir int) {
@@ -15,8 +15,11 @@ func (w *World) change(place string, x, y, dir int) {
 		w.g.Tilt(from, do)
 		return
 	}
-	w.g.Wipe(1, do)
-	w.g.Sound("door")
+	house := p
+	if w.here.House != nil {
+		house = w.here
+	}
+	w.through(house.ID, from, do)
 }
 
 // Enter brings him into a place by its usual way and waits until the picture is there.

@@ -359,20 +359,26 @@ type tilt struct {
 	old  *px.Canvas
 	t    int
 	back bool
+	kind int
 }
 
 const tiltTicks = 46
 
 // Tilt changes the place while the camera turns; back: from the side to above.
 func (g *Game) Tilt(back bool, do func()) {
+	g.Turn(turnTilt, back, do)
+	g.Sound("swish")
+}
+
+// Turn changes the place and leads from the old picture to the new one.
+func (g *Game) Turn(kind int, back bool, do func()) {
 	old := px.NewCanvas(W, H)
 	if g.W != nil && !g.Blind {
 		g.W.paint(g.C) // without instruments
 	}
 	copy(old.P, g.C.P)
 	do()
-	g.tilt = &tilt{old: old, back: back}
-	g.Sound("swish")
+	g.tilt = &tilt{old: old, back: back, kind: kind}
 }
 
 func (g *Game) drawTilt() {
@@ -387,6 +393,14 @@ func (g *Game) drawTilt() {
 	e = e * e * (768 - 2*e) >> 16
 	low, high := q.old, px.NewCanvas(W, H) // low: the picture that is folded away
 	copy(high.P, c.P)
+	switch q.kind {
+	case turnPage:
+		g.turnedPage(q.old.P, high.P, c.P, e, q.back)
+		return
+	case turnLift:
+		g.lifted(q.old.P, high.P, c.P, e, q.back)
+		return
+	}
 	k := e
 	if q.back {
 		low, high, k = high, low, 256-e

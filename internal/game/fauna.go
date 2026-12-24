@@ -27,7 +27,7 @@ perch|Perch|河鲈|fish_perch|10|rl|0123|5-20|1|14-34|c2|Wears stripes, votes fo
 trout|Trout|鳟鱼|fish_trout|16|r|02|5-12|2|20-55|d3|Up before the postman.|起得比邮差还早。
 salmon|Salmon|鲑鱼|fish_salmon|28|r|2|6-20|2|50-110|m5|Going home. Everyone understands.|要回家，大家都懂。
 silverfish|Silver bream|银鳊|fish_silver|9|rl|012|6-19|1|12-30|c2|Mirror finish, no fingerprints.|镜面抛光，不留指纹。
-tench|Tench|丁鱥|fish_green|13|lp|12|18-9|2|18-45|s3|Smells of mud and good advice.|带着泥巴味和好建议。
+tench|Tench|丁桂鱼|fish_green|13|lp|12|18-9|2|18-45|s3|Smells of mud and good advice.|带着泥巴味和好建议。
 pike|Pike|狗鱼|fish_pike|30|rl|03|6-18|3|50-120|d6|Has read the terms and does not accept.|看过条款，不同意。
 loach|Loach|泥鳅|fish_long*grey>wood|11|rph|012|0-24|2|8-18|d4|Slips through every type check.|什么类型检查都能滑过去。
 catfish|Catfish|鲶鱼|fish_long|24|rl|12|20-5|3|40-130|s5|The whiskers are antennae. Bad reception.|胡子是天线，信号不好。
@@ -49,10 +49,10 @@ seabream|Rose bream|樱鲷|fish_pink*pink>red|26|s|01|6-20|2|20-45|c3|Blushes at
 flounder|Flounder|比目鱼|fish_flat|24|s|0123|0-24|2|20-60|s3|Both eyes on the same side of every argument.|两只眼睛永远站同一边。
 clownfish|Clownfish|小丑鱼|fish_clown|28|s|12|6-19|3|7-13|d4|Heard the joke already.|那个笑话它听过了。
 puffer|Puffer|河豚|fish_puffer|32|s|012|0-24|3|12-34|f5|Buffer overflow.|缓冲区溢出。
-boxfish|Boxfish|箱鲀|boxfish|30|s|12|8-18|3|10-24|c4|A fish in portable format.|便携格式的鱼。
+boxfish|Boxfish|箱子鱼|boxfish|30|s|12|8-18|3|10-24|c4|A fish in portable format.|便携格式的鱼。
 tuna|Tuna|金枪鱼|fish_salmon*grey>blue,crab>blue|85|s|123|4-12|4|90-240|d8|Does not brake.|没有刹车。
 barracuda|Barracuda|梭子鱼|fish_pike*green>grey|48|s|12|0-24|3|60-150|d7|Sharp on both ends.|两头都很锋利。
-anglerfish|Anglerfish|鮟鱇|fish_angler|64|s|0123|20-5|4|30-90|s6|Fishing, too. Awkward.|它也在钓，有点尴尬。
+anglerfish|Anglerfish|灯笼鱼|fish_angler|64|s|0123|20-5|4|30-90|s6|Fishing, too. Awkward.|它也在钓，有点尴尬。
 jellyfish|Jellyfish|水母|jellyfish|18|s|12|0-24|2|10-40|f2|No brain, no meetings.|没有大脑，也没有会议。
 jellyfish_glow|Moon jelly|月光水母|jellyfish_glow|44|s|12|20-5|3|10-36|f4|Screensaver of the sea.|大海的屏保。
 squid|Squid|鱿鱼|squid|22|s|0123|18-6|2|16-48|f4|Leaves comments in ink.|用墨水写批注。

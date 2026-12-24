@@ -254,7 +254,7 @@ func (g *Game) drawMouse() {
 }
 
 func (g *Game) drawWipe(w *wipe) {
-	const n = 16
+	const n = wipeN
 	w.t++
 	t := w.t
 	if t == n {
@@ -269,7 +269,7 @@ func (g *Game) drawWipe(w *wipe) {
 	}
 	k = clamp(k, 0, n)
 	switch w.kind {
-	case 0: // squares that grow
+	case curtainSquares: // that grow
 		for y := 0; y < H; y += 20 {
 			for x := 0; x < W; x += 20 {
 				if s := clamp(k*4-(x+y)/40-4, 0, 20) &^ 1; s > 0 {
@@ -277,7 +277,9 @@ func (g *Game) drawWipe(w *wipe) {
 				}
 			}
 		}
-	case 2: // a wave goes through the picture from below
+	case curtainPaper, curtainScreen, curtainShutter, curtainCloth:
+		g.drawCurtain(w, k)
+	case curtainWave: // goes through the picture from below
 		top, low := H+16-(H+32)*k/n, H+20
 		if t > n+4 {
 			top, low = -20, (H+40)*k/n-20

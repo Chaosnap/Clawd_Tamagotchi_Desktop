@@ -64,7 +64,7 @@ func WaterCards() (l []Postcard) {
 		shot(num(401+i*2) + "_" + v.id + "_deep")
 	}
 	// the camera turns
-	if begin("lake", 1, 640, Sunny, 0) != nil {
+	if begin("lake", 1, 640, Sunny, 1) != nil {
 		l = append(l, g.strip("424_tilt", 3))
 	}
 	w := stageWorld(g, 1, 3, 700, Sunny)

@@ -122,7 +122,7 @@ func (a *angling) moods(g *Game) {
 	}
 	_, h := q.half()
 	x, y := v.FX(q.x), v.FY(q.y)-h*4-6
-	g.sprite(s, x&^1, y&^1, px.Opt{})
+	g.sprite(s, x&^1, y&^1, px.Opt{Tint: px.RGB(255, 250, 236), TintA: 256})
 }
 
 // tray: which bait, and who would like it.
@@ -159,14 +159,14 @@ func (a *angling) tray(g *Game) {
 		if f.Rare < 1 || !strings.Contains(f.Where, a.c.Fish) || likes(f, a.armed) < 2 {
 			continue
 		}
-		if w.Found[f.ID] == nil || k > 5 {
+		if w.Found[f.ID] == nil || k > 3 {
 			more++
 			continue
 		}
 		g.fit(f.ID, tx+k*28, y+22, 26, 18, 2, px.Opt{})
 		k++
 	}
-	s := pick("and ", "还有 ") + num(more) + pick(" strangers", " 种没见过的")
+	s := pick("+", "还有 ") + num(more) + pick(" more", " 种")
 	switch {
 	case a.armed == "":
 		s = pick("For fish with an open mind.", "等一条随缘的鱼。")
@@ -254,17 +254,27 @@ func (a *angling) peephole(g *Game) {
 	if v.SY(waterLine) > 6 || h.pic == nil || a.st == stCard {
 		return
 	}
-	const x, y, wd, ht = 12, 12, 64, 56
+	const wd, ht = 64, 56
+	const x, y = W - wd - 12, 12
 	c.Glaze(x+2, y+ht, wd, 2, px.RGB(20, 16, 40), 80)
 	g.box(x, y, wd, ht, px.Wood[7])
 	off := c.Clip(x+2, y+2, wd-4, ht-4)
 	for j := 0; j < ht; j += 4 {
-		c.Box(x, y+j, wd, 4, px.Mix(v.Hour.mid, v.Hour.low, j*256/ht)&0xFFFFFF)
+		q := px.Mix(v.Hour.mid, v.Hour.low, j*256/ht) & 0xFFFFFF
+		if a.c.Kind == "die" {
+			q = px.Pal[px.Ink[1]] & 0xFFFFFF
+		}
+		c.Box(x, y+j, wd, 4, q)
 	}
 	k := px.Wood[4]
 	if a.c.Pier == 0 {
-		if k = px.Grass[4]; a.c.Kind == "ice" {
+		switch k = px.Grass[4]; a.c.Kind {
+		case "ice":
 			k = px.Grey[7]
+		case "die":
+			k = px.Green[1]
+		case "fall", "hot", "town":
+			k = px.Stone[3]
 		}
 	}
 	c.Rect(x, y+ht-10, wd, 10, k)
@@ -273,7 +283,7 @@ func (a *angling) peephole(g *Game) {
 	off()
 	d := max(0, a.hy>>8-a.c.Top)
 	s := num(d/10) + "." + num(d%10) + pick(" m", " 米")
-	px.Text10.Outlined(c, x+wd+6, y+2, s, px.Wood[8], px.Ink[1])
+	px.Text10.Outlined(c, x-px.Text10.Width(s)-6, y+2, s, px.Wood[8], px.Ink[1])
 }
 
 // card: what it is, how long, what it eats.
@@ -329,9 +339,9 @@ func (a *angling) card(g *Game) {
 	case q.f != nil:
 		l := picOfFish(q.f, 1)
 		p := l.f[a.T/11&3]
-		n := clamp(min((in-24)/l.f[0].W, (bh-14)/l.f[0].H), 1, 5)
+		n := clamp(min((in-24)/l.f[0].W, (bh-14)/l.f[0].H), 1, 6)
 		if q.f.Rare < 5 {
-			n = min(n, 2+grownTo(q.f, q.size))
+			n = min(n, 3+grownTo(q.f, q.size))
 		}
 		g.pic(p, mx, my, n, px.Opt{Map: l.m, Flip: true})
 	case q.thing == "chest":
