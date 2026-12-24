@@ -316,7 +316,7 @@ def plush(name, col, belly, extra, face=True, own=False):
     extra(c)
     if face:
         c.rect(-5, -13, 2, 2, ink[1]).rect(4, -13, 2, 2, ink[1])
-    S2.add("u_plush_" + name, [c], at=(10, 20), foot=(12, 6))
+    S2.add("u_plush_" + name, [c], at=(10, 20), on="table", use="hug")
 
 
 S2 = S

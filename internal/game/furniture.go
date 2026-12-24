@@ -167,6 +167,30 @@ robot|Tin robot|铁皮机器人|95|fun
 duck|Rubber duck|小黄鸭|20|fun
 snowglobe|Snow globe|雪花球|60|fun
 trophy|Trophy|奖杯|0|fun
+plush_bear|Toy bear|小熊玩偶|0|fun
+plush_bunny|Toy rabbit|小兔玩偶|0|fun
+plush_cat|Toy cat|小猫玩偶|0|fun
+plush_dog|Toy dog|小狗玩偶|0|fun
+plush_panda|Toy panda|熊猫玩偶|0|fun
+plush_fox|Toy fox|狐狸玩偶|0|fun
+plush_pig|Toy pig|小猪玩偶|0|fun
+plush_frog|Toy frog|青蛙玩偶|0|fun
+plush_penguin|Toy penguin|企鹅玩偶|0|fun
+plush_duck|Toy duck|小鸭玩偶|0|fun
+plush_koala|Toy koala|考拉玩偶|0|fun
+plush_tiger|Toy tiger|小老虎玩偶|0|fun
+plush_sheep|Toy sheep|小羊玩偶|0|fun
+plush_owl|Toy owl|猫头鹰玩偶|0|fun
+plush_octopus|Toy octopus|章鱼玩偶|0|fun
+plush_whale|Toy whale|鲸鱼玩偶|0|fun
+plush_ghost|Toy ghost|幽灵玩偶|0|fun
+plush_snail|Toy snail|蜗牛玩偶|0|fun
+plush_shark|Toy shark|鲨鱼玩偶|0|fun
+plush_hedgehog|Toy hedgehog|刺猬玩偶|0|fun
+plush_robot|Toy robot|机器人玩偶|0|fun
+plush_dragon|Toy dragon|小龙玩偶|0|fun
+plush_unicorn|Toy unicorn|独角兽玩偶|0|fun
+plush_clawd|Golden crab|金色小克玩偶|0|fun
 statue|Statue|雕像|400|fun|y_statue
 speaker|Loudspeaker|音箱|190|fun|y_speaker
 bathtub|Bathtub|浴缸|320|wet

@@ -479,7 +479,7 @@ func (m *darting) ring(pull int) int {
 	if m.demo || m.bot {
 		up = 1
 	}
-	return 340 - up*90 + (3300-up*300)*k*k>>16
+	return 700 - up*110 + (3100-up*300)*k*k>>16
 }
 
 // rock is how far the waves have pushed the room to the right, 1/256 of a pixel.

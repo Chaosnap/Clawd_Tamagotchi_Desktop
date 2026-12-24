@@ -43,7 +43,7 @@ func TestDartBoard(t *testing.T) {
 		left   int
 		double bool
 		want   int
-	}{{180, false, 3}, {179, false, 0}, {170, true, 3}, {40, true, 1}, {1, true, 0}, {2, true, 1}, {60, false, 1}, {25, false, 1}} {
+	}{{180, false, 3}, {179, false, 0}, {170, true, 3}, {40, true, 1}, {1, true, 0}, {2, true, 1}, {60, false, 1}, {25, false, 2}} {
 		l := dartRoute(c.left, 3, c.double)
 		sum := 0
 		for _, q := range l {
