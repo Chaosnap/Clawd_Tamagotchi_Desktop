@@ -89,6 +89,7 @@ type toy struct {
 	k      int // which of the plushies
 	x, y   int
 	ox, oy int // where it was before
+	hx, hy int // where it was when it last went anywhere
 	a      int // how it is turned, 65536 is the whole circle
 	held   bool
 	rest   int  // ticks that it has not moved
@@ -270,8 +271,8 @@ func (m *clawing) fall() {
 			q.ox, q.oy = q.ox+dx/8, q.oy+dy/8
 		}
 		q.near = false
-		if q.rest++; abs(dx)+abs(dy) > 44 {
-			q.rest = 0
+		if q.rest++; abs(q.x-q.hx)+abs(q.y-q.hy) > 400 { // trembling does not count
+			q.hx, q.hy, q.rest = q.x, q.y, 0
 		}
 		if q.x < chuteX && q.y > 118<<8 {
 			q.out = 1
@@ -594,7 +595,10 @@ func (m *clawing) grip() {
 	q.held, q.rest = true, 0
 	m.gx, m.gy = q.x-x, q.y-y
 	m.wear = 0
-	m.hold = 200 - abs(m.gx)*18>>8 - plushies[q.k].Weight + 24*m.up("grip") - m.r.N(70)
+	m.hold = 178 - abs(m.gx)*18>>8 - plushies[q.k].Weight + 28*m.up("grip") - m.r.N(100)
+	for k := range m.toys { // whoever lay on it comes down
+		m.toys[k].rest = 0
+	}
 }
 
 // jolt: it slips a little.

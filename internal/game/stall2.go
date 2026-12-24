@@ -325,7 +325,7 @@ func (p *stallPrep) knows(id string) bool { _, ok := p.m.w.Recipes[id]; return o
 // expect guesses how many guests there will be.
 func (m *stalling) expect() int {
 	seats := min(3+m.w.up("stall", "seats"), 6)
-	return m.evening() / (560 - 34*m.w.fame() - 20*seats)
+	return m.evening() / max(560-34*m.w.fame()-20*seats, 345)
 }
 
 func (p *stallPrep) room() int { return min(4+p.m.w.up("stall", "board"), 6) }
@@ -454,7 +454,10 @@ func (p *stallPrep) begin() bool {
 		d := dishByID[k.ID]
 		s := slip{d: d, taste: savourOf(d)}
 		for range k.N {
-			q, _ := w.plate(d) // not in the bag: Pagu brings it
+			q, ok := w.plate(d)
+			if !ok { // not in the bag: Pagu brings it
+				q.paid = p.freight(d)
+			}
 			s.l = append(s.l, q)
 		}
 		l = append(l, s)
@@ -533,7 +536,7 @@ func (p *stallPrep) Run(g *Game, on bool) {
 		px.Text12.Text(c, bx+38, ly+3, fitted(px.Text12, d.Name.String(), 88), cInk, -1)
 		s := pick("own ", "自家 ") + num(p.own[i])
 		if n := k.N - p.own[i]; n > 0 {
-			s = pick("goods ", "进货 ") + num(n*p.freight(d)) + pick("", " 币")
+			s = pick("goods ", "进货 ") + num(n*p.freight(d))
 			if p.own[i] > 0 {
 				s = pick("own ", "自家 ") + num(p.own[i]) + "  " + s
 			}

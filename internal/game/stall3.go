@@ -539,7 +539,7 @@ func (m *stalling) speech(q *diner) {
 	waits := q.st == dsWait && q.got == nil && q.nap == 0 && q.def.Habit != "sits"
 	var text []string
 	if q.sayT > 0 {
-		text = px.Text12.Wrap(q.say, 98)
+		text = px.Text12.Wrap(q.say, 112)
 	}
 	if !waits && len(text) == 0 {
 		return

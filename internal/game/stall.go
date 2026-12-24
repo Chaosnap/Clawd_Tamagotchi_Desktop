@@ -41,8 +41,8 @@ var flavours []flavour
 
 // savours: dishes that are not what their recipe makes one think.
 var savours = map[string]int{"jam": fvSweet, "candyapple": fvSweet | fvCrisp, "starjelly": fvSweet | fvCool, "pudding": fvSweet | fvMild | fvRich, "eggdish": fvRich | fvHot, "bread": fvCrisp | fvMild, "toast": fvCrisp | fvRich, "popcorn": fvCrisp | fvSweet,
-	"onigiri": fvSea | fvMild, "sandwich": fvVeg | fvBig, "skewer": fvVeg | fvSpicy | fvCrisp, "tangyuan": fvSweet | fvSoup | fvHot, "bakedpotato": fvSweet | fvHot | fvMild, "coldtofu": fvCool | fvMild | fvVeg, "pickles": fvVeg | fvCrisp, "gingerbread": fvSweet | fvCrisp,
-	"mooncake": fvSweet | fvRich, "grilledfish": fvSea | fvHot | fvCrisp, "pancakes": fvSweet | fvRich | fvBig}
+	"onigiri": fvSea | fvMild, "sandwich": fvVeg | fvBig, "skewer": fvVeg | fvSpicy | fvCrisp, "tangyuan": fvSweet | fvSoup | fvHot, "bakedpotato": fvSweet | fvHot | fvMild, "coldtofu": fvCool | fvMild | fvVeg, "gingerbread": fvSweet | fvCrisp,
+	"mooncake": fvSweet | fvRich, "stirfry": fvVeg | fvSpicy | fvHot, "noodlesoup": fvSoup | fvSpicy | fvHot | fvBig, "pickles": fvVeg | fvCrisp | fvSpicy, "grilledfish": fvSea | fvHot | fvCrisp, "pancakes": fvSweet | fvRich | fvBig}
 
 func setStall() {
 	c := px.Wood[8]
@@ -166,6 +166,7 @@ func (b *burner) long() int { return b.c.Done + b.wide*2 + 90 }
 
 // serving is one plate: out of his own bag, or brought by Pagu.
 type serving struct {
+	paid int     // what Pagu has got for it
 	back []Stack // what goes back into the bag if nobody wants it
 	q    int
 	made bool // it was cooked before and only has to become warm
@@ -236,7 +237,7 @@ func (w *World) ownPlates(l []stallPlan) []int {
 }
 
 // plateCost: what Pagu takes for the things for one plate.
-func plateCost(d *Dish) int { return max(2, d.Price*65/100) }
+func plateCost(d *Dish) int { return max(2, d.Price*55/100) }
 
 // ---- how well the stall is known
 
@@ -267,7 +268,7 @@ func (m *stalling) up(id string) int {
 
 const (
 	stBench   = 104 << 8 // where he puts a dish on the counter
-	stFloor   = 180
+	stFloor   = 178
 	stHearth  = 140
 	stCounter = 96
 )
@@ -380,7 +381,7 @@ func (m *stalling) open(l []slip, demo bool) {
 	w := m.w
 	*m = stalling{g: m.g, w: w, a: m.a, info: m.info, demo: demo, bot: demo, hush: true, slips: l, x: 160 << 8, calm: 100, next: 70, seen: map[string]int{}, r: NewRand(uint64(w.Clock.Civ)*131 + uint64(m.g.T))}
 	o := w.Wear
-	if !w.festiveNow() { // for a feast he keeps on what he wears
+	if !w.festiveNow() || o.Hat == "" && o.Suit == "" { // for a feast he keeps on what he wears
 		if k := LookOf("chef"); k != nil {
 			o = k.Outfit
 			o.Skin = w.Wear.Skin
@@ -701,7 +702,7 @@ func (m *stalling) take(i int) bool {
 		return false
 	}
 	s, x := b.state(), m.fireX(i)
-	if s == ckRaw && b.t < b.c.Done*6/10 {
+	if s == ckRaw && (b.wide == 0 || b.t < b.c.Done*6/10) {
 		m.shout(pick("Not yet", "还早"), px.Wood[7])
 		m.a.sound("no", x)
 		return false
@@ -716,7 +717,7 @@ func (m *stalling) take(i int) bool {
 		m.a.sound("clink", x)
 	}
 	b.dish = nil
-	m.doing, m.doT = "potcarry", 14
+	m.doing, m.doT = "hold", 14
 	return true
 }
 
@@ -1069,7 +1070,7 @@ func (m *stalling) mind(q *diner) bool {
 // pay: coins jump over the counter, and what a guest thinks goes round.
 func (m *stalling) pay(q *diner) {
 	d, p := q.def, q.got
-	n := p.d.Price * (100 + p.part.q*12) / 100 * [5]int{0, 50, 85, 115, 150}[q.mood] / 100 * d.Pay / 100
+	n := p.d.Price * (100 + p.part.q*12) / 100 * [5]int{0, 50, 85, 115, 150}[q.mood] / 100 * d.Pay / 100 * (80 + 12*m.level()) / 100 // a famous stall may ask for more
 	if q.mood >= 3 {
 		n += n * min(m.chain*4, 25) / 100
 	}
@@ -1182,23 +1183,26 @@ func (m *stalling) lend() {
 	}
 }
 
-// close puts back what nobody has ordered.
-func (m *stalling) close() {
+// close puts back what nobody has ordered; what Pagu has brought he takes back for four fifths of what it has cost.
+func (m *stalling) close() (refund int) {
 	for i := range m.slips {
 		for _, p := range m.slips[i].l {
 			for _, k := range p.back {
 				m.w.add(k.ID, 1, k.Q)
 			}
+			refund += p.paid
 		}
 		m.slips[i].l = nil
 	}
 	m.w.Lent = nil
+	return refund * 4 / 5
 }
 
 func (m *stalling) finish() {
 	w := m.w
 	m.still = true
-	m.close()
+	refund := m.close()
+	w.earn(refund)
 	w.day("stall")
 	w.stat("stall")
 	w.train(Cooking, m.guests/2+m.loved)
@@ -1210,6 +1214,9 @@ func (m *stalling) finish() {
 		word += " " + pick("New recipe: ", "学会了新菜：") + nameOf(m.learned) + pick(".", "。")
 	case m.most > 4:
 		word += " " + num(m.most) + pick(" in a row.", " 位连着满意。")
+	}
+	if refund > 4 {
+		word += pick(" Pagu took back the rest: ", "剩下的料帕古收回去了，退 ") + num(refund) + pick(" coins.", " 币。")
 	}
 	v := w.reckon(m.info, m.coins, m.coins, m.things, word, func() { m.prepare() })
 	v.menu = func() { m.g.front(m.info, m) }
@@ -1226,7 +1233,7 @@ func (m *stalling) sample() (l []slip) {
 	how := map[string]bool{}
 	for _, i := range r.shuffle(len(Dishes)) {
 		d := Dishes[i]
-		if how[d.How] || len(l) == 6 {
+		if how[d.How] || len(l) == 4 {
 			continue
 		}
 		how[d.How] = true
@@ -1399,7 +1406,7 @@ func (m *stalling) think() (h stallHands) {
 	if at >= 0 && best < 60 {
 		if d := m.fireX(at)<<8 - m.x; abs(d) > 900 {
 			h.dx = sgn(d)
-		} else if b := &m.fire[at]; b.t >= b.c.Done-2 {
+		} else if b := &m.fire[at]; b.t >= b.c.Done-2*b2i(b.wide > 0) {
 			h.act = true
 		}
 	}
