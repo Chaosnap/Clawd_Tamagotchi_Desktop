@@ -64,6 +64,7 @@ bell: @glock note=76 v=.8 ; @glock note=81 at=.09 v=.74 ; sin f=4200 d=.3 v=.05 
 clink: sin f=2900 d=.09 v=.34 ; sin f=4630 d=.05 v=.17 ; sin f=7100 d=.02 v=.1 rnd=1.2 rev=.2 gain=0.474
 cloth: noise bp=1300,2100,1200 q=.6 n=.24 v=0,.34,.16,.26,0 rnd=1.5 gain=0.631
 rustle: noise bp=4200 q=.7 n=.32 v=0,.34,.1,.3,.06,.16,0 rnd=2 gain=0.724
+zip: noise bp=1900,3000,5600 q=1.3 n=.3 v=0,.42,.5,.4,0 am=.85/78 ; pul f=92,168 duty=.12 n=.29 v=0,.1,.13,0 lp=2600 ; noise bp=2900 q=2 at=.3 d=.009 v=.55 ; tri f=1250 at=.3 d=.01 v=.2 rnd=1 rev=.1 gain=0.501
 swish: noise bp=900,2700,1100 q=.9 n=.17 v=0,.56,0 rnd=1.5 gain=0.525
 sweep: noise bp=2400,3600 q=.8 n=.2 v=0,.36,.14,0 x=2/.26 rnd=1 gain=0.708
 brush: noise bp=3000 q=1 n=.09 v=0,.4,0 x=3/.13 rnd=1 gain=0.708

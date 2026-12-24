@@ -184,7 +184,7 @@ gl . | . . . . . . . . [d6 e] [g a] b . . . | . | . . . . . . . . [c6 e] [g b] c
 tm !................ | ................ | ................ | ................ | ................ | ................ | ................ | ........x.x.xxxx
 > I / A A B A:-gtr B I
 
-song sleepmode 54 beats=3 room=3.4/.3 echo=1 rest=20 times=3 loud=-20 gain=2.570
+song sleepmode 54 beats=3 room=3.4/.3 echo=1 rest=20 times=3 loud=-20 gain=2.984
 track box box v=.44 pan=.08
 track pad glass v=.37 at=62
 track harp harp v=.44 at=62 pan=-.25

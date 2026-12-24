@@ -361,7 +361,7 @@ func (w *World) around(h *hearing) {
 		if dusk {
 			q /= 3
 		}
-		h[hBirds] = q * dry / 100
+		h[hBirds] = min(q, 100) * dry / 100
 	}
 	if night {
 		h[hCrickets] = [4]int{45, 100, 72, 0}[s&3] * dry / 100

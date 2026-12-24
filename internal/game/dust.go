@@ -35,6 +35,7 @@ const (
 	fWave  // a ring on water or a wet stone
 	fMagic
 	fMist
+	fLetter // a star of a word: it shines less, or nobody could read it
 	fKinds
 )
 
@@ -48,7 +49,7 @@ type matter struct {
 
 var matters = [fKinds]matter{
 	fDot: {256, 10, 0, 1}, fBig: {256, 10, 0, 1}, fHeart: {250, 20, 6, 3}, fNote: {250, 30, 8, 3}, fZ: {250, 10, 6, 3}, fStar: {246, 10, 0, 0}, fRing: {250, 50, 5, 0}, fDrop: {256, 6, 0, 2}, fSmoke: {244, 190, 8, 3},
-	fLeaf: {248, 230, 14, 1}, fPaper: {246, 90, 12, 1}, fSpark: {248, 20, 0, 0}, fEmber: {246, 120, 14, 0}, fSteam: {244, 130, 8, 3}, fPetal: {246, 220, 12, 1}, fFlare: {243, 20, 0, 3}, fWave: {256, 0, 0, 3}, fMagic: {240, 0, 10, 3}, fMist: {250, 160, 6, 3},
+	fLeaf: {248, 230, 14, 1}, fPaper: {246, 90, 12, 1}, fSpark: {248, 20, 0, 0}, fEmber: {246, 120, 14, 0}, fSteam: {244, 130, 8, 3}, fPetal: {246, 220, 12, 1}, fFlare: {243, 20, 0, 3}, fLetter: {243, 20, 0, 3}, fWave: {256, 0, 0, 3}, fMagic: {240, 0, 10, 3}, fMist: {250, 160, 6, 3},
 }
 
 const mostSpecks = 900
@@ -156,7 +157,7 @@ func (w *World) tickDust() {
 		if s.z > 0 || s.g == 0 {
 			s.vx = wind + (s.vx-wind)*m.drag>>8
 			s.vy = s.vy * m.drag >> 8
-			if s.kind == fFlare {
+			if s.kind == fFlare || s.kind == fLetter {
 				s.vz = s.vz*m.drag>>8 - 1
 			} else if s.g == 0 {
 				s.vz = s.vz * (m.drag + 512) / 768
@@ -264,6 +265,15 @@ func (w *World) drawDust(v *View) {
 				n = max(1, z/3)
 			}
 			st.Spark(x, y, n, n, emberCols[k], a, 150-k*26, base)
+		case fLetter:
+			c := col
+			if s.t > s.life*2/3 {
+				c = px.Mix(col, px.Pal[s.col2]&0xFFFFFF, min(256, (s.t-s.life*2/3)*768/max(1, s.life)))
+			}
+			if left < s.life/4 && hash(s.t/2, int(s.seed), 405)&1 == 0 {
+				continue
+			}
+			st.Spark(x-z/2, y-z/2, z, z, c, fade, 46, 9999)
 		case fFlare:
 			c := col
 			if s.col2 != 0 && s.t > s.life/2 {

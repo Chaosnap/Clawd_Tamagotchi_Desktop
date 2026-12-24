@@ -404,8 +404,16 @@ func (k *kitchen) scene(g *Game) {
 	for y := 5; y < 36; y++ {
 		c.Box((kWin-23)*4, y*4, 46*4, 4, px.Mix(q.top, q.low, (y-4)*256/36))
 	}
-	for i := range 5 { // hills
-		k.box(g, kWin-23+i*46/5, 33-(i*7)%5, 10-i/4, 6, px.Leaf[3])
+	for i := range 2 { // hills, the far ones in the haze
+		base := px.Pal[[2]uint8{px.Pine[3], px.Leaf[3]}[i]]
+		if w.season() == 3 {
+			base = px.Mix(base, px.RGB(226, 234, 242), 170)
+		}
+		col := px.Mix(q.under(base), q.distance(), [2]int{160, 60}[i])
+		for x := range 46 {
+			y := 30 + i*3 - noise(x+i*50, i, 17-i*4, 71)*(7-i)>>8
+			c.Box((kWin-23+x)*4, y*4, 4, (36-y)*4, col)
+		}
 	}
 	a := w.nowAir()
 	for i := range a.Rain / 12 {
@@ -466,7 +474,9 @@ func (k *kitchen) scene(g *Game) {
 		k.box(g, x+1, kTop+10, 34, 24, px.Wood[4])
 		k.box(g, x+15, kTop+13, 6, 1, px.Gold[4])
 	}
-	k.put(g, "stove", 112, kTop+11, px.Opt{})
+	if cold := k.hows == "toss" || k.hows == "blend"; k.step == kChoose || k.step != kCut && !cold {
+		k.put(g, "stove", 112, kTop+11, px.Opt{})
+	}
 	n := 0
 	for i := range k.bits {
 		b := k.bits[i]

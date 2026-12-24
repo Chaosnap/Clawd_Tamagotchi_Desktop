@@ -440,7 +440,7 @@ func (v *verdict) Run(g *Game, on bool) {
 	c, u := g.C, &g.ui
 	c.Glaze(0, 0, W, H, px.RGB(18, 12, 34), min(v.t*14, 140))
 	const wd = 440
-	ht := 252 + max(0, len(v.rows)-6)*18
+	ht := max(252+max(0, len(v.rows)-6)*18, 246+16*len(px.Text12.Wrap(v.word, 196)))
 	x, y := (W-wd)/2, (H-ht)/2&^1-max(0, 12-v.t)*max(0, 12-v.t)/2&^1
 	g.Window(x, y, wd, ht, v.i.Name.String(), 2)
 	// how far

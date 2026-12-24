@@ -142,6 +142,9 @@ func StoryCards() (l []Postcard) {
 	w.airMin = -1
 	g.wait(60)
 	w.intro()
+	g.wait(210)
+	shot("arrives_sea")
+	strip("arrives_over", 24)
 	strip("arrives", 40)
 	return
 }

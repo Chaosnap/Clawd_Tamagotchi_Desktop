@@ -164,9 +164,10 @@ func TestScore(t *testing.T) {
 
 // The speaker hears only what changes, menus sound as if behind a wall, and records are heard where they are played.
 func TestConduct(t *testing.T) {
-	g, w := playing(t)
+	g, _ := playing(t)
 	l := newListener(t)
 	g.Snd = l
+	w := stageWorld(g, 1, 4, 720, Sunny) // not on a feast day
 	at := w.land.Spots["plaza"]
 	w.goTo("land", at[0], at[1]+20, Front)
 	g.wait(240)

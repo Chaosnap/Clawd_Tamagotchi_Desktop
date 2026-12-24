@@ -201,10 +201,11 @@ func (v *View) Shadow(p *px.Pic, x, y, lift, deep int, flip bool) {
 func (v *View) Blot(x, y, rx, ry, a int) { v.blots = append(v.blots, [5]int{x, y, rx, ry, a}) }
 
 var litGlass = map[int]*px.Map{}
-var dayGlass *px.Map                 // lamps that are off
-var relief = map[*px.Sprite]bool{}   // things that are round: light models them
-var leafy = map[*px.Sprite]bool{}    // and those that let some of it through
-var blossoms = map[*px.Sprite]bool{} // flowers of the meadow
+var dayGlass *px.Map                      // lamps that are off
+var relief = map[*px.Sprite]bool{}        // things that are round: light models them
+var leafy = map[*px.Sprite]bool{}         // and those that let some of it through
+var blossoms = map[*px.Sprite]bool{}      // flowers of the meadow
+var lengthwise = map[*px.Sprite]*px.Pic{} // fences that run away from the viewer, and how high they are: their shadow is a band
 
 func init() {
 	dayGlass = px.Swap(px.Glow[:5], []uint8{px.Wood[6], px.Wood[7], px.Gold[5], px.Gold[6], px.Wood[8]})
@@ -225,6 +226,11 @@ func init() {
 		relief[px.Get(n)], leafy[px.Get(n)] = true, true
 	}
 	relief[px.Get("y_snowman")] = true
+	q := px.Get("y_fence_v")
+	p := *q.F[0]
+	n := p.H - q.Foot[3] + 1
+	p.P, p.H, p.AY = p.P[(p.H-n)*p.Stride:], n, n
+	lengthwise[q] = &p
 }
 
 // Draw paints the place with everything in it, with light; Finish brings it to the screen.
@@ -515,7 +521,15 @@ func (v *View) thing(t *Thing, s *Scene) {
 		k.Deep, k.Half = sp.Foot[3], sp.Foot[2]/2
 	}
 	if t.Piece == nil && sp.Foot != nil && t.Lift == 0 {
-		v.casters = append(v.casters, k)
+		if post := lengthwise[sp]; post != nil {
+			for d := 0; d < sp.Foot[3]; d += 2 {
+				q := k
+				q.P, q.Y, q.Deep = post, v.SY(t.Y-d), 2
+				v.casters = append(v.casters, q)
+			}
+		} else {
+			v.casters = append(v.casters, k)
+		}
 	} else if t.Piece != nil && sp.On == "" || sp.Sway > 0 && t.Lift == 0 {
 		k.Deep, k.Lift = min(k.Deep, 10), t.Lift
 		v.casters = append(v.casters, k)

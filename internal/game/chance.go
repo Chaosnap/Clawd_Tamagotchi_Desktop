@@ -155,6 +155,21 @@ func (w *World) glances(clip, sign string) {
 	}
 }
 
+// awaits: something comes down for him. Who lives by himself leaves what he was about, looks up and waits for it.
+func (w *World) awaits(x, y, n int) {
+	h := w.hero
+	if w.steered() || h.Place != w.here || h.script != nil && !h.soft || h.lifted {
+		w.glances("lookup", "query")
+		return
+	}
+	h.sign, h.signT = "query", 60
+	w.run(&h.Actor, true, func(s *S) {
+		s.FaceTo(x, y)
+		s.Loop("lookup", n)
+		s.Wait(20)
+	})
+}
+
 func onLand(w *World) int { return b2i(w.here == w.land && w.hero.Place == w.land) }
 
 func setChances() {
@@ -197,7 +212,7 @@ func parcelLands(s *S) {
 	defer w.dismiss(box)
 	for i := 0; box.Z > 0; i++ {
 		if box.Z--; box.Z == 80 {
-			w.glances("lookup", "query")
+			w.awaits(x, y, 240)
 		}
 		box.X = x + px.Sin(i*3)*min(9, box.Z/4)>>14
 		ball.X, ball.Z = box.X, box.Z+8
@@ -264,6 +279,7 @@ func planeLands(s *S) {
 	defer w.dismiss(q)
 	w.soundAt("swish", x, y)
 	const n = 230
+	w.awaits(x, y, n)
 	for i := range n { // two swings, and down
 		k := n - i
 		q.X = x - 190*k/n

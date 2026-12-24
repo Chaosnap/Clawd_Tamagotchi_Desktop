@@ -324,7 +324,7 @@ func (w *World) earn(n int) {
 	w.Count["earned"] += max(0, n)
 	if n > 0 {
 		w.g.Sound("coin")
-		w.g.Toast("coin", "+"+num(n))
+		w.g.coins(n)
 	}
 }
 

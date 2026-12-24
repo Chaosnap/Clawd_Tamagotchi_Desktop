@@ -1,6 +1,8 @@
 package game
 
 import (
+	"slices"
+
 	"github.com/Chaosnap/Clawd_Tamagotchi_Desktop/internal/px"
 )
 
@@ -83,7 +85,7 @@ func (v *View) landscape(s *Scene, kind string, line int) {
 	case "ice":
 		v.ridge(c, h, s, off/8, base-46, 22, 110, 1, 150, px.Pine[2], false)
 		v.ridge(c, h, s, off/5, base-22, 12, 70, 2, 90, px.Pine[2], true)
-		air := px.Mix(h.low, h.mid, 90)
+		air := h.distance()
 		for y := max(0, base-14); y < min(ViewH, base+4); y++ {
 			q := px.Mix(h.under(px.Pal[px.Grey[7-b2i((y-base)/3&1 == 0)]]), air, clamp(120-(y-base+14)*7, 0, 120))&0xFFFFFF | unlit
 			for x := range ViewW {
@@ -123,11 +125,17 @@ func blur3(p, t []uint32) {
 	}
 }
 
+// distance is the colour of much air: that of the horizon, in the evening more violet than orange.
+func (h *hour) distance() uint32 {
+	warm := clamp(int(h.low&255)-int(h.low>>16&255), 0, 150)
+	return px.Mix(h.low, h.mid, 90+warm*4/5)
+}
+
 const unlit = 254 << 24 // a colour that takes no light and does not glow
 
 // ridge paints a row of hills; trees gives it a jagged edge. haze 0..256: how much air is before it.
 func (v *View) ridge(c *px.Canvas, h *hour, s *Scene, off, y0, high, wide, seed, haze int, col uint8, trees bool) {
-	air := px.Mix(h.low, h.mid, 90)
+	air := h.distance()
 	base := px.Pal[col]
 	if s.Season == 3 {
 		base = px.Mix(base, px.RGB(226, 234, 242), 150)
@@ -159,7 +167,7 @@ func (v *View) ridge(c *px.Canvas, h *hour, s *Scene, off, y0, high, wide, seed,
 
 // roofs: the houses round the plaza, seen from the pond.
 func (v *View) roofs(c *px.Canvas, h *hour, off, base int) {
-	air := px.Mix(h.low, h.mid, 90)
+	air := h.distance()
 	far := func(k uint8) uint32 { return px.Mix(h.under(px.Pal[k]), air, 64)&0xFFFFFF | unlit }
 	walls := [4]uint32{far(px.Wood[7]), far(px.Sand[4]), far(px.Wood[6]), far(px.Stone[5])}
 	tops := [4]uint32{far(px.Red[3]), far(px.Sea[3]), far(px.Orange[2]), far(px.Purple[3])}
@@ -214,7 +222,7 @@ func (v *View) mist(c *px.Canvas, h *hour, y0, n int) {
 
 // trunks: tall trees that stand close together.
 func (v *View) trunks(c *px.Canvas, h *hour, off, base int) {
-	air := px.Mix(h.low, h.mid, 90)
+	air := h.distance()
 	for layer := range 2 {
 		haze := 110 - layer*60
 		o := off * (layer + 2) / 2
@@ -645,10 +653,13 @@ func paintSpot(p *Place) *px.Pic {
 	case "die":
 		for x := range p.W {
 			for y := line; y < p.H; y++ {
-				o.P[y*p.W+x] = floorStyle("circuit")(x, y-line)
+				k := floorStyle("circuit")(x, y-line)
 				if y == line {
-					o.P[y*p.W+x] = px.Gold[4]
+					k = px.Gold[4]
+				} else if slices.Contains(px.Gold, k) { // quieter than on the floor of a room
+					k = px.Darker[px.Darker[k]]
 				}
+				o.P[y*p.W+x] = k
 			}
 		}
 	default:

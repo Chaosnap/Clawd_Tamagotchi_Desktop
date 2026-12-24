@@ -75,12 +75,13 @@ func (w *World) burst(x, y, z, wide int, shape string, seed int) {
 	case len(shape) > 5 && shape[:5] == "text:":
 		s := shape[5:]
 		n := px.Text12.Width(s)
+		k := 3 - b2i(n > 50) - b2i(n > 90)
 		c := px.NewCanvas(n+2, 14)
 		px.Text12.Text(c, 1, 1, s, px.Grey[7], -1)
 		for j := range c.H {
 			for i := range c.W {
 				if c.P[j*c.W+i]&0xFFFFFF != 0 {
-					star((i-c.W/2)*2, (c.H/2-j)*2+4, 96, col[0], col[1])
+					w.spit(fLetter, x, y, z, (i-c.W/2)*k*13*wide>>8, 0, ((c.H/2-j)*k+4)*13*wide>>8, 0, 120+r.N(16), col[0], col[1])
 				}
 			}
 		}

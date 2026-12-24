@@ -142,6 +142,9 @@ func (t *title) Run(g *Game, on bool) {
 	case "new":
 		t.register(g, on)
 	}
+	if t.mode != "" { // the sheet lies over it
+		return
+	}
 	s := "v" + Version + pick("   fan work, not official; Clawd belongs to Anthropic", "   非官方同人作品，Clawd 属于 Anthropic")
 	px.Text10.Outlined(c, 12, H-18, s, px.Wood[7], px.Ink[1])
 	s = w.airTo.Name().String() + " " + num(w.airTo.Temp) + "°   " + w.Clock.Wall().String() + "  " + clockText(w.Clock.Min())

@@ -96,6 +96,7 @@ type Game struct {
 type toast struct {
 	icon, text string
 	t          int
+	coins      int
 }
 
 // wipe hides a change of the picture behind a curtain of dots.
@@ -189,7 +190,19 @@ func (g *Game) Toast(icon, text string) {
 			return
 		}
 	}
-	g.toasts = append(g.toasts, toast{icon, text, 0})
+	g.toasts = append(g.toasts, toast{icon: icon, text: text})
+}
+
+// coins tells what he has earned; what comes soon after is added on the same slip.
+func (g *Game) coins(n int) {
+	for i := range g.toasts {
+		if t := &g.toasts[i]; t.coins > 0 && t.t < 170 {
+			t.coins += n
+			t.t, t.text = min(t.t, 20), "+"+num(t.coins)
+			return
+		}
+	}
+	g.toasts = append(g.toasts, toast{icon: "coin", text: "+" + num(n), coins: n})
 }
 
 // Tick lets one sixtieth of a second go by and paints the picture.

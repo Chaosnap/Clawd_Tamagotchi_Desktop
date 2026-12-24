@@ -109,6 +109,7 @@ func (g *Game) mineCards(shot func(name string)) (l []Postcard) {
 			shot(num(751+k*4+i) + "_guard" + num(lv) + [3]string{"b", "c", "d"}[i])
 		}
 	}
+	g.press(KUp) // or he believes that nobody is there, and rests
 	m.guard, m.over, m.hearts, m.bot = nil, 0, 3, false
 	w.Flags["mine:guard"] = 15
 	m.x, m.y = mLiftX<<8, (mHall-1)*mT<<8
