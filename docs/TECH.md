@@ -124,13 +124,12 @@ Fusion Pixel 的 BDF ──(CI)──▶ assets/font/*.bin ───────
 | 工作流 | 做什么 |
 |---|---|
 | `check` | 每次推送：转字体、画美术、编译、`go vet`、测试、16 本截图册、无界面试玩、录全部曲子、测速，结果写进 `ci-report` 分支（只有一个提交，每次覆盖）。约 4 分钟 |
-| `build` | 每次推送（只改文档除外）：macOS（通用二进制）、Windows（x64、arm64）、Linux（x64、arm64，在旧一点的 Ubuntu 上编译，好让更多系统能用）打包，再在真的窗口里走一趟，五种机器加上 Mac 的 Intel 那一半都走：选语言、建档、全屏、迷你窗口、走几步、拍照、退出，第二次打开接着玩；同时量系统取走了多少秒声音、有多响（Linux 还从声音服务器那头录回来核对）。哪里不对就写一行 `PROBLEM`，这时不会发正式版。最后更新滚动预发布版 `nightly`。约 4 分钟 |
-| `sound` | 只在 `cmd/clawd/sound.go` 或 `go.mod` 变了的时候跑：云端的 Windows 没有声卡，所以把 Windows 版放在 Linux 上的 Wine 里再走一趟，从声音服务器那头听它有没有响。约 4 分钟 |
+| `build` | 每次推送（只改文档除外）：macOS（通用二进制）、Windows（x64、arm64）、Linux（x64、arm64，在旧一点的 Ubuntu 上编译，好让更多系统能用）打包，再在真的窗口里走一趟，五种机器加上 Mac 的 Intel 那一半都走：选语言、建档、全屏、迷你窗口、走几步、拍照、退出，第二次打开接着玩；同时量系统取走了多少秒声音、有多响（Linux 还从声音服务器那头录回来核对；`windows-x64` 那台没有声卡，它的 0 秒是正常的，看 `windows-arm64`）。哪里不对就写一行 `PROBLEM`，这时不会发正式版。最后更新滚动预发布版 `nightly`。约 4 分钟 |
 
-* **不登录也能读结果**：`tools/ci.sh` 等当前提交的检查跑完，把报告取到 `.ci/`；`tools/ci.sh build` 取打包的结果到 `.build/`，`tools/ci.sh sound` 取到 `.sound/`。
+* **不登录也能读结果**：`tools/ci.sh` 等当前提交的检查跑完，把报告取到 `.ci/`；`tools/ci.sh build` 取打包的结果到 `.build/`。
 * **按需才做的大件**，看推送的最后一个提交的标题里有没有这个词（区分大小写）：`film` 拍主页用的动图，放在 `.ci/films/`（`internal/game/films.go`、`cmd/studio/films.go`）；`everything` 拍两本检查册，放在 `.ci/all/`：每样东西用起来的四个瞬间、22 种变身、小克独处时会做的每件事（`postcard24.go`）；`english` 把菜单、商店、剧情三本截图册再拍一遍英文版，放在 `.ci/english/`，看有没有字放不下。
 * **主页的图**：`python3 tools/readme_pictures.py` 从最近一次报告里挑出截图和动图，放大两倍存进 `docs/img/`。哪张用哪幅截图写在脚本开头。
-* **发正式版**：把 `VERSION` 改成更大的号（≥ `1.0.0`）再推送。`build` 成功后，如果还没有 `v<VERSION>` 这个 Release，就自动创建并附上五个安装包和校验值。正式版的说明在 `tools/pack/release.md`，预览版的在 `tools/pack/nightly.md`。已经发出去的正式版不会被改动。
+* **发正式版**：把 `VERSION` 改成更大的号（≥ `1.0.0`）再推送。`build` 成功、同一个提交的 `check` 也全绿之后，如果还没有 `v<VERSION>` 这个 Release，就自动创建并附上五个安装包和校验值。正式版的说明在 `tools/pack/release.md`，预览版的在 `tools/pack/nightly.md`。已经发出去的正式版不会被改动。
 * **测试**在 `internal/*/*_test.go`：每个动作都不割裂，每扇门都出得去，每个节日和突发事件都有始有终、不留东西，机器人能把每个小游戏玩到底，关几天再开世界接得上，独处的小克饿不着。
 * **旧存档的保险**：`internal/game/testdata/` 里留着每个正式版写出的两份存档，`TestOldSaves` 每次都读一遍：能不能打开，有没有丢东西，每一页开不开得了。发新的正式版时，从报告的 `.ci/saves/` 里取 `every.json` 和 `lived.json`，改名成 `版本号-every.json`、`版本号-lived.json` 放进去（`sample.go`）。
 * `cmd/studio play` 让小克自己过几天，`.ci/play.log` 里有他去了哪里、做了什么、哪件事隔得最久。

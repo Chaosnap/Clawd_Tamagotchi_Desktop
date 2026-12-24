@@ -1,4 +1,4 @@
-Clawd Tamagotchi — Linux (X11 或带 XWayland 的 Wayland，OpenGL，ALSA；glibc 2.35 以上，也就是 Ubuntu 22.04、Debian 12 和更新的系统)
+Clawd Tamagotchi — Linux (X11 或带 XWayland 的 Wayland，OpenGL，ALSA；glibc 2.34 以上，也就是 Ubuntu 22.04、Debian 12 和更新的系统)
 
 怎么打开
   ./clawd            直接运行
@@ -8,7 +8,7 @@ Clawd Tamagotchi — Linux (X11 或带 XWayland 的 Wayland，OpenGL，ALSA；gl
 F11 全屏，F12 截图，Esc 打开小电脑。
 
 
-Clawd Tamagotchi — Linux (X11, or Wayland with XWayland; OpenGL, ALSA; glibc 2.35, that is Ubuntu 22.04, Debian 12 or anything newer)
+Clawd Tamagotchi — Linux (X11, or Wayland with XWayland; OpenGL, ALSA; glibc 2.34, that is Ubuntu 22.04, Debian 12 or anything newer)
 
 How to open it
   ./clawd            run it

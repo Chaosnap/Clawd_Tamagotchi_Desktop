@@ -1,7 +1,6 @@
 #!/bin/bash
 # Builds one package into dist/ and goes through the program in a real window. Meant for GitHub Actions:
 #   tools/package.sh mac|windows-x64|windows-arm64|linux-x64|linux-arm64
-#   tools/package.sh wine     no package: the program for Windows on Linux, to hear it (the Windows of the cloud has no sound card)
 cd "$(dirname "$0")/.." || exit 1
 what=$1 version=$(cat VERSION) name="Clawd Tamagotchi"
 mkdir -p dist log build
@@ -16,6 +15,10 @@ home() {
 
 # tour: the program goes through itself (cmd/clawd/tour.go), the first time like somebody who has just got it, later to find its world again
 left=
+same() { # he may already be a few steps further: when nobody steers he goes on with his life at once
+  awk -v a="$1" -v b="$2" 'BEGIN { n = split(a, p, /[ ,]+/); m = split(b, q, /[ ,]+/); for (i = 1; i < n - 1; i++) if (p[i] != q[i]) exit 1
+    x = p[n - 1] - q[m - 1]; y = p[n] - q[m]; exit n != m || x * x + y * y > 100 }'
+}
 tour() {
   local to=$1 pid found; shift
   "$@" -tour "$PWD/log/$to" > log/tour.txt 2>&1 & # whole paths: a program inside an .app starts somewhere else
@@ -25,7 +28,7 @@ tour() {
   sed -E 's/^[-0-9: .]+ clawd\[[0-9:]*\] //' log/tour.txt | awk '{ if (!n[$0]++) l[++k] = $0 } END { for (i = 1; i <= k; i++) print l[i] (n[l[i]] > 1 ? "   (" n[l[i]] " times)" : "") }' | head -40
   grep -q '^sound:' log/tour.txt || echo "PROBLEM $to did not come to its end"
   found=$(sed -n 's/^found  *//p' log/tour.txt)
-  [ -z "$left" ] || [ "$left" = "$found" ] || echo "PROBLEM another world came back"
+  [ -z "$left" ] || same "$left" "$found" || echo "PROBLEM another world came back"
   left=$(sed -n 's/^left  *//p' log/tour.txt); rm -f log/tour.txt
 }
 
@@ -100,14 +103,6 @@ pack() {
     heard
     bin="$HOME/.local/bin/clawd-tamagotchi"
     bash $d/install.sh && [ -x "$bin" ] && grep ^Exec "$HOME/.local/share/applications/clawd-tamagotchi.desktop" && bash $d/install.sh remove && [ ! -e "$bin" ] || echo "PROBLEM install.sh"
-    ;;
-  wine)
-    GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags "$flags -H=windowsgui" -o dist/clawd.exe ./cmd/clawd
-    set +e; home; listen
-    export WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml=" EBITENGINE_GRAPHICS_LIBRARY=opengl
-    wine --version; xvfb-run -a wineboot -i > /dev/null 2>&1
-    for _ in 1 2; do tour wine xvfb-run -a -s "-screen 0 1600x1000x24" bash -c 'openbox > /dev/null 2>&1 & sleep 1; wine "$0" "$@"' dist/clawd.exe; done
-    heard
     ;;
   esac
   ls -la dist

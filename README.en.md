@@ -24,7 +24,7 @@ The program is not signed, so your system stops it the first time:
 
 * **macOS**: drag it into Applications and double-click it once. Then open System Settings → Privacy & Security, scroll to the end and press “Open Anyway”.
 * **Windows**: unpack the whole folder and double-click `Clawd Tamagotchi.exe`. If a blue window appears, press “More info”, then “Run anyway”.
-* **Linux**: run `./clawd`, or put it into your menu with `./install.sh`. It needs OpenGL, ALSA and glibc 2.35 (Ubuntu 22.04, Debian 12 or newer), and XWayland on Wayland.
+* **Linux**: run `./clawd`, or put it into your menu with `./install.sh`. It needs OpenGL, ALSA and glibc 2.34 (Ubuntu 22.04, Debian 12 or newer), and XWayland on Wayland.
 
 The preview renewed by every change is called [nightly](https://github.com/Chaosnap/Clawd_Tamagotchi_Desktop/releases/tag/nightly).
 

@@ -162,8 +162,8 @@ func (w *World) startKit() {
 	for _, s := range []Stack{{"berry", 3, 0}, {"coffee", 2, 1}, {"bread", 1, 1}} {
 		w.add(s.ID, s.N, s.Q)
 	}
-	for c, n := range map[string]int{"radish": 6, "carrot": 6, "potato": 4} {
-		w.addSeeds(c, [3]int{1, 1, 1}, n)
+	for _, l := range []Lot{{Crop: "radish", N: 6}, {Crop: "carrot", N: 6}, {Crop: "potato", N: 4}} { // the first one lies on top of the bag
+		w.addSeeds(l.Crop, [3]int{1, 1, 1}, l.N)
 	}
 	for _, r := range []string{"pancakes", "salad", "soup_mushroom", "grilledfish", "coffee"} {
 		w.Recipes[r] = 0

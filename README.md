@@ -24,7 +24,7 @@
 
 * **macOS**：把程序拖进“应用程序”，双击一次；再到“系统设置 → 隐私与安全性”最下面点“仍要打开”。
 * **Windows**：先把整个文件夹解压出来，双击 `Clawd Tamagotchi.exe`；出现蓝色窗口时点“更多信息 → 仍要运行”。
-* **Linux**：运行 `./clawd`，或者用 `./install.sh` 装进应用菜单。需要 OpenGL、ALSA 和 glibc 2.35（Ubuntu 22.04、Debian 12 起）；Wayland 要有 XWayland。
+* **Linux**：运行 `./clawd`，或者用 `./install.sh` 装进应用菜单。需要 OpenGL、ALSA 和 glibc 2.34（Ubuntu 22.04、Debian 12 起）；Wayland 要有 XWayland。
 
 每次更新后的最新预览版在 [nightly](https://github.com/Chaosnap/Clawd_Tamagotchi_Desktop/releases/tag/nightly)。
 

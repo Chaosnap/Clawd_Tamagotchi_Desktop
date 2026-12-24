@@ -57,7 +57,7 @@ jobs:
       group: release
       cancel-in-progress: false
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20 # a real release waits for the tests of the same commit
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8

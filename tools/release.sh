@@ -21,8 +21,10 @@ if [ "$files" -eq 5 ]; then
     else
       gh release create nightly got/dist/* --prerelease --verify-tag --title "预览版 Preview $version (${GITHUB_SHA:0:7})" --notes-file "$notes"
     fi && complete nightly renewed || echo "FAIL: release nightly"
-    grep -q FAIL build-report/summary.txt || case $version in 0.*) ;; *) # a real release only if nothing is wrong with any package
-      gh release view "v$version" > /dev/null 2>&1 || { gh release create "v$version" got/dist/* --latest --target "$GITHUB_SHA" --title "Clawd Tamagotchi $version" --notes-file "$final" && complete "v$version" made || echo "FAIL: release v$version"; } ;;
+    case $version in 0.*) ;; *) # a real release: once, if nothing is wrong with any package, and after the tests of the same commit
+      if grep -q FAIL build-report/summary.txt || gh release view "v$version" > /dev/null 2>&1; then :
+      elif ! bash tools/ci.sh "$GITHUB_SHA" | head -1 | grep ' ok$'; then echo "FAIL: release v$version is not made, the check of this commit is not green"
+      else gh release create "v$version" got/dist/* --latest --target "$GITHUB_SHA" --title "Clawd Tamagotchi $version" --notes-file "$final" && complete "v$version" made || echo "FAIL: release v$version"; fi ;;
     esac
   } > build-report/release.txt 2>&1
   grep -E '^(release|FAIL)' build-report/release.txt | sed 's/^release/ok   release/' >> build-report/summary.txt

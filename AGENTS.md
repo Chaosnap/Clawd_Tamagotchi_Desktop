@@ -4,7 +4,7 @@
 
 ## 规矩（项目所有者定的）
 
-1. **轻活在本地，重活在 GitHub Actions。** 本地可以做：渲染美术（`python3 art/build.py 目录`，只用标准库；小克穿上每套衣服的样子用 `python3 art/dress.py 目录` 看）、生成和试听音乐音效（`go run ./cmd/jukebox 目录 曲名`）、编辑文件、git。编译、测试、机器人试玩、截图、打包都在 Actions 里做。本地不装依赖，不运行游戏。
+1. **轻活在本地，重活在 GitHub Actions。** 本地可以做：渲染美术（`python3 art/build.py 目录`，只用标准库；小克穿上每套衣服的样子用 `python3 art/dress.py 目录` 看）、生成和试听音乐音效（`go run ./cmd/jukebox 目录 曲名`）、编辑文件、git。编译、测试、机器人试玩、截图、打包都在 Actions 里做。本地不装依赖，不运行游戏，**一个测试也不跑**：`go test`、`go vet` 都算，哪怕只测声音那一小块。
 2. **勤提交，直接推 `main`。** 每完成一小块就推；每个阶段更新 `docs/STATUS.md`。
 3. 用中文回复项目所有者，简短直接。一件一件做，不要开子代理。
 4. 提交身份用 `Chaosnap <78152294+Chaosnap@users.noreply.github.com>`（只在这个仓库里设置）。文件里不要出现邮箱、本机路径、密钥和其他私人信息，推送前扫一遍差异。
@@ -25,7 +25,7 @@ tools/ci.sh build    # 等三个平台的包打好，把日志和窗口截图取
 
 `.ci/summary.txt` 先看；`.ci/build.log` 是编译错误；`.ci/test.log` 是没过的测试；`.ci/shots/` 是游戏截图；`.ci/sheets/` 是素材总表；`.ci/music/` 是乐曲分析；`.ci/play.log` 是小克自己过日子的流水账。
 
-发正式版：改 `VERSION`（≥ 1.0.0），推送，`build` 成功后会自动创建 `v<VERSION>` 的 Release，说明写在 `tools/pack/release.md`。
+发正式版：改 `VERSION`（≥ 1.0.0），推送，`build` 和 `check` 都成功后会自动创建 `v<VERSION>` 的 Release，说明写在 `tools/pack/release.md`。这一版写出的两份样本存档也要收进 `internal/game/testdata/`，以后的版本就不会把它读坏（做法见 `docs/TECH.md` 里“旧存档的保险”）。
 
 主页有中英两份（`README.md`、`README.en.md`），改一份就改另一份。里面的图用 `python3 tools/readme_pictures.py` 从 `.ci/` 里取；动图只在提交标题里有 `film` 时才会拍。
 
