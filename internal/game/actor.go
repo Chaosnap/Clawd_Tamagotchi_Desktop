@@ -23,6 +23,7 @@ type Actor struct {
 	Speed    int
 	moved    int // how fast in this tick
 	ran      bool
+	gear     string // the action with which he walks at the moment: umbrella, skate
 	clip     *Clip
 	clipT    int
 	set      string // action chosen by a script; "" stands or walks
@@ -163,6 +164,8 @@ func (a *Actor) animate(w *World) Pose {
 		switch {
 		case a.moved > 0 && a.Place.onLadder(a.Px()):
 			name = "climb"
+		case a.gear != "" && (a.moved > 0 || name == "" && a.Dir != Away):
+			name = a.gear
 		case a.moved > 0 && a.Dir == Away:
 			name = "backwalk"
 		case a.moved > 0 && run:
@@ -238,6 +241,12 @@ func (w *World) run(a *Actor, soft bool, f func(s *S)) {
 	a.script.Kill()
 	a.set, a.way, a.soft = "", nil, soft
 	a.script = co.New(func(c *co.C) {
+		defer func() { // whatever was going on in his talk is over
+			if w.hero != nil && a == &w.hero.Actor {
+				w.talk, w.camTo, w.talkingTo = nil, nil, nil
+				w.hero.quilt, w.hero.food = 0, ""
+			}
+		}()
 		f(&S{c, w, a})
 		a.set = ""
 	})

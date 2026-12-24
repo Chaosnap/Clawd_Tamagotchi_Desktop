@@ -275,6 +275,19 @@ func (d *Doll) Draw(p *Pose, o *Outfit, t int) *px.Pic {
 	if tool != "" && tool[0] == '-' {
 		tool, left = tool[1:], true
 	}
+	if len(tool) > 5 && tool[:5] == "food:" { // something from the bag, smaller than in the bag
+		if f, m := picOf(tool[5:]); f != nil {
+			a := g.hand(false)
+			q := *f
+			q.AX, q.AY = f.W/2, f.H*2/3
+			x := 8 + a.X
+			if a.X <= -6 {
+				x = 1
+			}
+			d.pic.Put(&q, p.BX+x+p.TX, g.up(-10)+a.Y+p.TY, px.Opt{Map: m, W: max(4, f.W*3/4), H: max(4, f.H*3/4)})
+		}
+		tool = ""
+	}
 	if tool != "" {
 		a := g.hand(left)
 		g.tool(tool, a, left)

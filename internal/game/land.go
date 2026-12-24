@@ -250,8 +250,8 @@ func newLand() *Place {
 	l.spot("garden", 137, 74)
 
 	// ---- the farm
-	l.house("b2_barn", "barn", 220, 60, "barn").Use = "barn"
-	l.house("b2_coop", "coop", 200, 58, "coop").Use = "coop"
+	l.house("b2_barn", "barn", 220, 60, "barn")
+	l.house("b2_coop", "coop", 200, 58, "coop")
 	l.house("b2_greenhouse", "greenhouse", 184, 60, "greenhouse")
 	l.house("b2_shed", "seedhouse", 236, 62, "seedhouse")
 	l.put("b2_silo", 230, 57)
@@ -260,7 +260,7 @@ func newLand() *Place {
 	l.put("y_scarecrow", 192, 78)
 	l.put("y_compost", 228, 66).Use = "compost"
 	l.put("y_seedmaker", 233, 67).Use = "seedmaker"
-	l.put("y_trough", 214, 66)
+	l.put("y_trough", 214, 66).Use = "trough"
 	l.put("y_board", 178, 76).Use = "farmboard"
 	l.put("y_cart", 224, 68)
 	l.put("n_haybale", 227, 61)
@@ -331,7 +331,7 @@ func newLand() *Place {
 	l.spot("graves", 22, 98)
 
 	// ---- the mountains
-	l.house("b2_mine", "mine", 84, 34, "mine").Use = "mine"
+	l.house("b2_mine", "mine", 84, 34, "mine")
 	l.put("y_minecart", 92, 35)
 	l.put("y_telescope", 156, 9).Use = "stars"
 	l.spot("lookout", 153, 11)

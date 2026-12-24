@@ -205,6 +205,11 @@ mirror*: 40 r=ear a=hip eyes=happy tilt1 | 40 tilt-1 eyes=open/blink
 # with a thing in his hands
 skate*: 40 y-4 h=out l=wide tilt-1 tool=t_skateboard tx-12 ty11 | 40 tilt1 by1
 skatepush*: 12 y-4 h=out l=s1 by1 tool=t_skateboard tx-12 ty10 ~step | 26 l=stand by0 ty11
+reach: 10 r=reach fx2 | 14 r=far ~tick | 8 0
+shakebox: 8 h=hold2 y-1 eyes=side | 7 bx-1 h=hold ~rustle | 7 bx1 h=hold2 | 7 bx-1 h=hold ~rustle | 7 bx1 h=hold2 | 16 bx0 eyes=wide h=high !stars ~pop | 20 eyes=happy | 8 0
+coininsert: 12 r=reach fx2 | 12 r=point ~coin | 10 0
+hold*: 60 r=point eyes=content by1 | 40 r=reach | 50 r=point eyes=blink/open
+kite*: 50 r=high a=up fy-1 eyes=up | 40 r=up a=high by1 bx-1 | 50 r=high a=up by0 bx0 eyes=happy | 30 r=up bx1
 inspect*: 70 r=low tool=t_magnifier eyes=blink/big fx1 | 40 bx2 fy1 | 40 bx-1 fy0
 bubbles*: 24 r=front tool=t_bubblewand ty-2 eyes=blink | 50 eyes=happy r=hold !bubble ~blow
 mug*: 60 r=hold tool=t_mug eyes=content | 50 r=chin ty-1 eyes=blink ~sip | 30 r=hold ty0 eyes=content

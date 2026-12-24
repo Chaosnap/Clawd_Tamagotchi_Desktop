@@ -41,8 +41,18 @@ type live struct {
 	photoFrame int
 	T          int
 	awayMin    int
-	dark       bool // the light is off (surprise party)
+	dark       bool   // the light is off (surprise party)
+	song       string // record that he put on
 	songT      int
+	playing    int    // he sits at an instrument
+	freeKeys   bool   // and the player plays it
+	lead       [2]int // how far the camera is away from him
+	camWas     [2]int
+	camAt      *Place
+	talkingTo  *Folk
+	hideHud    int // ticks without instruments
+	hotT       int // ticks that the name of the thing in his claw is shown
+	moving     bool
 	gustT      int
 }
 
@@ -280,6 +290,9 @@ func (w *World) tick() {
 	if w.quake > 0 {
 		w.quake--
 	}
+	if w.hideHud > 0 {
+		w.hideHud--
+	}
 	for _, t := range w.here.Things {
 		if t.Shake > 0 {
 			t.Shake--
@@ -434,7 +447,10 @@ func (w *World) goTo(place string, x, y, dir int) {
 	h.put(p, x, y)
 	h.Dir = dir
 	w.here = p
-	w.camX, w.camY = x, y-10
+	w.camX, w.camY, w.camAt = x, y-10, nil
+	if p.Side() != nil {
+		w.camY = y - 28
+	}
 	w.bits, w.dust, w.fires, w.prints = nil, nil, nil, nil
 	w.near = nil
 	w.seedBits()

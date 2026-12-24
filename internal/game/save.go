@@ -25,10 +25,12 @@ type Lot struct {
 
 // Letter lies in the letter box or in the drawer.
 type Letter struct {
-	From, Text, Gift string
-	N                int
-	Day              int
-	Read             bool
+	From string
+	Text Tx
+	Gift string `json:",omitempty"`
+	N    int    `json:",omitempty"`
+	Day  int
+	Read bool `json:",omitempty"`
 }
 
 // Note is a line in his diary.

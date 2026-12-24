@@ -7,4 +7,5 @@ func init() {
 	setDishes()
 	setCrops()
 	setFurniture()
+	setUses()
 }

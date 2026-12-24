@@ -138,6 +138,7 @@ yogurt|Yoghurt|酸奶||18|110|milk sour|Milk that had time to think.|想通了�
 cheese|Cheese|奶酪||28|140|milk cheese|The holes are part of the design.|洞是设计的一部分。
 butter|Butter|黄油||20|40|milk butter|Makes everything sound softer.|让一切听起来更软。
 wool|Wool|羊毛||24|0|cloth|A cloud with an owner.|有主人的云。
+hay|Hay|干草|wheat*gold>green|3|0||Dinner, if you are a cow. Bed, if you are tired.|对牛来说是晚饭，累的时候也是床。
 honey|Honey|蜂蜜||18|140|sweet honey|Forty bees, one jar, no meetings.|四十只蜜蜂，一个罐子，没开过会。
 `)
 	loadItems("pantry", `

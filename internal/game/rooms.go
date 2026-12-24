@@ -118,6 +118,12 @@ func (p *Place) stand(c *Cell, q *Piece) *Thing {
 	if f := Furnitures[q.ID]; f != nil {
 		on, t.Use = f.On, f.Use
 	}
+	switch q.ID {
+	case "y_trough":
+		t.Use = "trough"
+	case "y_seedmaker":
+		t.Use = "seedmaker"
+	}
 	switch {
 	case on == "rug":
 		t.Z = -q.Y - 12

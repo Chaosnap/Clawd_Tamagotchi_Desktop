@@ -618,7 +618,7 @@ func (w *World) sellCrate() {
 	if n > 0 {
 		w.Coins += sum
 		w.Count["earned"] += sum
-		w.Mail = append(w.Mail, Letter{From: "pagu", Day: w.Clock.Day(), Text: pick(num(n)+" things sold from your crate for "+num(sum)+" coins. I kept the crate. No, here it is.", "你箱子里的 "+num(n)+" 件东西卖了 "+num(sum)+" 枚钱币。箱子我留下了。开玩笑，还你。")})
+		w.post("pagu", T(num(n)+" things sold from your crate for "+num(sum)+" coins. I kept the crate. No, here it is.", "你箱子里的 "+num(n)+" 件东西卖了 "+num(sum)+" 枚钱币。箱子我留下了。开玩笑的，还你。"), "", 0)
 	}
 }
 

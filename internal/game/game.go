@@ -58,16 +58,19 @@ type Game struct {
 	Quit  bool
 	Blind bool // a robot plays, nobody looks
 
-	ui     UI
-	stack  []Screen
-	view   *View
-	toasts []toast
-	wipe   *wipe
-	flash  int
-	shot   func(name string, c *px.Canvas) // takes a photograph of the window
-	Shots  []Postcard                      // photographs that the window should write to disk
-	tune   string
-	cursor int
+	ui        UI
+	stack     []Screen
+	view      *View
+	toasts    []toast
+	wipe      *wipe
+	flash     int
+	shot      func(name string, c *px.Canvas) // takes a photograph of the window
+	Shots     []Postcard                      // photographs that the window should write to disk
+	tune      string
+	cursor    int
+	doll      *Doll  // for pictures of him in the interface
+	tilt      *tilt  // the camera turns
+	wantPhoto string // name under which the picture of this tick is kept
 }
 
 type toast struct {
@@ -197,6 +200,10 @@ func (g *Game) Tick(in *Input) {
 		l[i].Run(g, on)
 	}
 	g.In = &real
+	if g.wantPhoto != "" {
+		g.Photo(g.wantPhoto)
+		g.wantPhoto = ""
+	}
 	g.drawToasts()
 	if g.flash > 0 {
 		if g.Set.Shake {
@@ -253,16 +260,22 @@ func (g *Game) drawWipe(w *wipe) {
 				}
 			}
 		}
-	default: // a circle round the middle
-		r := (n - k) * 400 / n
+	default: // a circle round him
+		cx, cy := W/2, H/2
+		if q := g.W; q != nil && q.hero != nil && !g.titled() {
+			hx, hy := q.hero.Px()
+			cx, cy = clamp(g.view.SX(hx)*2, 40, W-40)&^1, clamp(g.view.SY(hy-8)*2, 40, H-40)&^1
+		}
+		r := (n - k) * (n - k) * 700 / (n * n)
 		for y := 0; y < H; y += 2 {
-			dy := y - H/2
+			dy := y - cy
 			q := isqrt(max(0, r*r-dy*dy)) &^ 1
 			if r*r <= dy*dy {
-				q = 0
+				g.C.Rect(0, y, W, 2, px.Ink[0])
+				continue
 			}
-			g.C.Rect(0, y, W/2-q, 2, px.Ink[0])
-			g.C.Rect(W/2+q, y, W/2-q, 2, px.Ink[0])
+			g.C.Rect(0, y, max(0, cx-q), 2, px.Ink[0])
+			g.C.Rect(cx+q, y, max(0, W-cx-q), 2, px.Ink[0])
 		}
 	}
 	if t >= 2*n+4 && g.wipe == w {

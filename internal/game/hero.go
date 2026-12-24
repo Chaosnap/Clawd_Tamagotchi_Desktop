@@ -20,7 +20,12 @@ type Hero struct {
 	goalT   int
 	lifted  bool // the mouse holds him up
 	liftV   int
-	last    string // what he did of his own will, not to do it twice
+	last    string  // what he did of his own will, not to do it twice
+	top     int     // height of the picture over the ground
+	quilt   int     // rows that lie under a blanket
+	robe    *Outfit // worn for the moment instead of his clothes: pyjamas, bathrobe
+	food    string  // what he holds while he eats
+	board   bool    // stands on the skateboard
 }
 
 // morph is something he has turned into.
@@ -68,12 +73,28 @@ func (h *Hero) tick(w *World) {
 	if h.holdT > 0 {
 		h.holdT--
 	}
+	h.gear = ""
+	switch {
+	case h.board && !w.here.Inside():
+		h.gear = "skate"
+	case w.wetNow() && !w.here.Inside() && w.Wear.Suit != "raincoat" && h.morph == nil:
+		h.gear = "umbrella"
+	}
 	p := h.animate(w)
+	if h.quilt > 0 {
+		p.Low = h.quilt
+	}
 	if h.signT > 0 && p.Sign == "" {
 		p.Sign = h.sign
 	}
 	if !g.Blind || g.shot != nil {
 		o := w.Wear
+		if h.robe != nil {
+			o = *h.robe
+		}
+		if h.food != "" && p.Tool == "" {
+			p.Tool = "food:" + h.food
+		}
 		h.pose2(w, &p, &o)
 	}
 }
@@ -86,6 +107,10 @@ func (h *Hero) pose2(w *World, p *Pose, o *Outfit) {
 	}
 	h.pic = h.doll.Draw(p, o, w.T)
 	h.px, h.py = p.X, p.Y
+	if h.labelT > 0 && w.T%4 == 0 {
+		_, y, _, _ := h.pic.Bounds()
+		h.top = h.pic.AY - y - p.Y
+	}
 	if h.flip {
 		h.px = -h.px
 	}
@@ -97,7 +122,7 @@ func (h *Hero) Draw(v *View) {
 		return
 	}
 	x, y := h.Px()
-	low := h.pose.Low
+	low := max(h.pose.Low, h.quilt)
 	if low == 0 && !h.Place.onLadder(x, y) {
 		v.Blot(x, y-1, max(4, 11-h.Z/8), 2, 70)
 	}
@@ -173,8 +198,6 @@ func (w *World) idleOf(a *Actor) string {
 		h.idleClp = "hungry"
 	case w.Rest < 180:
 		h.idleClp = "sleepy"
-	case out && w.wetNow() && w.Wear.Suit != "raincoat":
-		h.idleClp = "wet"
 	case out && w.season() == 3 && w.Wear.Suit == "" && h.still > 300:
 		h.idleClp = "cold"
 	case w.Fun < 150:
@@ -269,6 +292,7 @@ func (w *World) control(in *Input) {
 	for i := range w.Hot {
 		if in.Press(K1 + Btn(i)) {
 			w.HotAt = i
+			w.hotT = 90
 			w.g.Sound("tick")
 		}
 	}
@@ -279,6 +303,7 @@ func (w *World) control(in *Input) {
 			d = -1
 		}
 		w.HotAt = (w.HotAt - sgn(d) + len(w.Hot)) % len(w.Hot)
+		w.hotT = 90
 		w.g.Sound("tick")
 	}
 	if in.Press(KA) {
@@ -305,6 +330,9 @@ func (w *World) pace() int {
 	}
 	if w.Flags["quick"] > int(w.Clock.Age) {
 		n += 25
+	}
+	if w.hero.gear == "skate" {
+		n += 45
 	}
 	if w.hero.morph != nil {
 		n = n * morphs[w.hero.morph.ID].Speed / 100
@@ -553,12 +581,13 @@ func (w *World) findTarget() *target {
 				d += 8
 			}
 			top := t.S.F[0].AY
-			try(d, target{thing: t, x: x + tw/2, y: y + th, hint: u.Hint.String(), x0: t.X, y0: t.Y - t.Lift - min(top, 40) - 6})
+			try(d, target{thing: t, x: x + tw/2, y: y + th, hint: w.hintOf(t), x0: t.X, y0: t.Y - t.Lift - min(top, 40) - 6})
 		}
 	}
 	if c := w.plotFor(fx, fy); c != nil {
 		if s := w.plotHint(c[0], c[1]); s != "" {
-			try(7, target{plot: c, x: c[0]*16 + 8, y: c[1]*16 + 12, hint: s, x0: c[0]*16 + 8, y0: c[1]*16 - 4})
+			x, y := w.bedPx(w.here, c[0], c[1])
+			try(7, target{plot: c, x: x, y: y - 2, hint: s, x0: x, y0: y - 18})
 		}
 	}
 	if best == nil && w.here.G != nil {
@@ -569,8 +598,11 @@ func (w *World) findTarget() *target {
 			wy += (fy - hy + 2) / 2
 		}
 		if wet(w.here.G.At(wx/T8, wy/T8)) {
-			return &target{water: true, x: hx, y: hy, hint: pick("Fish", "钓鱼"), x0: wx, y0: wy - 4}
+			return &target{water: true, x: wx, y: wy, hint: w.waterHint(), x0: wx, y0: wy - 4}
 		}
+	}
+	if best == nil && w.spotWater(hx) {
+		return &target{water: true, x: hx, y: w.here.Spot.Line + w.here.Spot.Deep + 6, hint: w.waterHint(), x0: hx, y0: hy + 14}
 	}
 	return best
 }
@@ -624,7 +656,11 @@ func (w *World) targetAt(x, y int) *target {
 	}
 	if best == nil {
 		if c := w.plotFor(x, y); c != nil && w.plotHint(c[0], c[1]) != "" {
-			return &target{plot: c, x: c[0]*16 + 8, y: c[1]*16 + 12}
+			px0, py0 := w.bedPx(w.here, c[0], c[1])
+			return &target{plot: c, x: px0, y: py0 - 2}
+		}
+		if q := w.here.Spot; q != nil && w.spotWater(x) && y > q.Line+q.Deep-2 {
+			return &target{water: true, x: x, y: y}
 		}
 		if w.here.G != nil && wet(w.here.G.At(x/T8, y/T8)) {
 			hx, hy := w.hero.Px()
@@ -680,7 +716,11 @@ func (s *S) WalkTo(t *target) bool {
 		}
 		s.FaceTo(t.bit.x>>8, t.bit.y>>8)
 	case t.plot != nil:
-		x, y := t.plot[0]*16+8, t.plot[1]*16+11
+		x, y := w.bedPx(p, t.plot[0], t.plot[1])
+		y -= 3
+		if p.House != nil {
+			y += 5
+		}
 		d := 15
 		if hx < x {
 			d = -15
@@ -692,7 +732,12 @@ func (s *S) WalkTo(t *target) bool {
 		}
 		s.FaceTo(x, y)
 	case t.water:
-		x, y, ok := w.shore(t.x, t.y)
+		x, y, ok := t.x, p.H, true
+		if q := p.Spot; q != nil {
+			y = q.Line + q.Deep - 3
+		} else {
+			x, y, ok = w.shore(t.x, t.y)
+		}
 		if !ok || !s.Walk(x, y) {
 			return false
 		}
@@ -747,4 +792,27 @@ func (w *World) shore(x, y int) (int, int, bool) {
 		}
 	}
 	return 0, 0, false
+}
+
+// spotWater tells whether he stands over water in a sight.
+func (w *World) spotWater(x int) bool {
+	if w.here.Spot == nil {
+		return false
+	}
+	switch w.here.Spot.Kind {
+	case "lake":
+		return x >= 84
+	case "sea":
+		return x >= 144
+	case "spring":
+		return x >= 70 && x <= 190
+	}
+	return false
+}
+
+func (w *World) waterHint() string {
+	if q := w.here.Spot; q != nil && q.Kind == "spring" {
+		return pick("Get into the hot water", "泡温泉")
+	}
+	return pick("Fish", "钓鱼")
 }

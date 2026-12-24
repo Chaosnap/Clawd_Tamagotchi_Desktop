@@ -42,6 +42,8 @@ func (w *World) drawFlat(v *View) {
 		v.Dot(p.x-5+i&1*8, p.y-1-i&1, 2, 1, c)
 	}
 	w.drawPlots(v)
+	w.drawDrops(v)
+	w.drawBits(v)
 }
 
 // drawFront paints what flies.
@@ -52,7 +54,7 @@ func (w *World) drawFront(v *View) {
 // paint draws the world on the canvas of the window.
 func (w *World) paint(c *px.Canvas) {
 	v := w.g.view
-	v.Zoom = Wide
+	v.Zoom, v.day = Wide, w.Clock.Day()
 	if w.here.Side() != nil {
 		v.Zoom = Near
 	}

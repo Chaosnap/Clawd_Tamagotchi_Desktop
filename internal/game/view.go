@@ -39,6 +39,7 @@ type View struct {
 	Hour    hour
 	Dark    int // how much lamps are needed
 	draws   []drawn
+	day     int // number of the day, for the age of animals
 	casters []px.Caster
 	lamps   []px.Lamp
 	far     *px.Canvas // landscape behind places that are seen from the side
