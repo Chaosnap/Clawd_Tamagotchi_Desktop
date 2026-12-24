@@ -35,6 +35,8 @@ if then_ build go build -gcflags='github.com/Chaosnap/...=-e' -o /tmp/studio ./c
   also test tests
   also sheets /tmp/studio sheets report/sheets
   for a in land places menus work shops moves lens alone water doors folk story chance feasts games; do also "$a" /tmp/studio shots report/shots "$a"; done
+  # the moving pictures of the read-me are only made when somebody asks for them in the message of the commit
+  if git log -1 --format=%s | grep -qi film; then mkdir -p report/films; also films /tmp/studio films report/films; fi
   also play /tmp/studio play
   also music tunes
   wait
