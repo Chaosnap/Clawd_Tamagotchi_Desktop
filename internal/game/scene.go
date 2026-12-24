@@ -57,6 +57,14 @@ func (w *World) drawFront(v *View) {
 
 // paint draws the world on the canvas of the window.
 func (w *World) paint(c *px.Canvas) {
+	w.aim()
+	v := w.g.view
+	v.Draw(w.scene())
+	v.Finish(c)
+}
+
+// aim points the view at what the camera looks at, without painting.
+func (w *World) aim() {
 	v := w.g.view
 	v.Zoom, v.day, v.hung = Wide, w.Clock.Day(), w.hung
 	if w.here.Side() != nil {
@@ -70,6 +78,4 @@ func (w *World) paint(c *px.Canvas) {
 		x += w.T/2&1*2 - 1
 	}
 	v.Aim(w.here, x<<4, y<<4)
-	v.Draw(w.scene())
-	v.Finish(c)
 }

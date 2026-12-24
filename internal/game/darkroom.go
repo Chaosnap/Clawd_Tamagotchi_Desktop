@@ -636,15 +636,21 @@ func (l *lens) keep(g *Game, p *px.Canvas) {
 	w.add("photo", 1, 0)
 	w.find("photo", 0)
 	w.feel(0, 0, 12)
-	n := 0
+	n, news := 0, ""
 	for _, t := range s.Tags {
 		if m := motifOf(t); m != nil && w.Flags["motif:"+t] == 0 {
 			w.Flags["motif:"+t] = w.Clock.Day() + 1
 			w.gain(3)
-			if n++; n < 3 && w.steered() {
-				g.Toast("camera", pick("New motif: ", "新题材：")+m.Name.String())
+			if n++; n < 4 {
+				if n > 1 {
+					news += pick(", ", "、")
+				}
+				news += m.Name.String()
 			}
 		}
+	}
+	if n > 0 && w.steered() { // all of them on one slip
+		g.Toast("camera", pick("New motifs: ", "新题材：")+news)
 	}
 	if q := w.theme(); q != nil && w.Flags[w.themeKey()] == 0 && q.fits(s) && w.steered() {
 		g.Toast("photo", pick("This fits the theme of the week! Take it to the notice board.", "这张符合本周题目！可以拿去公告栏。"))

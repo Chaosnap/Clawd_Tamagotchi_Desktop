@@ -208,9 +208,11 @@ func (l *lens) see(g *Game) {
 	near := 1 + b2i(w.here.Side() != nil)
 	w.camTo = &[2]int{l.x >> 8, l.y>>8 + 10/near}
 	w.camX, w.camY = w.camTo[0], w.camTo[1]
-	g.paintWorld(w)
+	if g.paintWorld(w); g.skip || g.Blind {
+		w.aim()
+	}
 	sx, sy := v.SX(l.x>>8)*2+near, v.SY(l.y>>8)*2+near
-	l.ox, l.oy = clamp(sx-W/2/n, 0, W-W/n), clamp(sy-(lensY+lensH/2)/n, 0, H-H/n)
+	l.ox, l.oy = clamp(sx-W/2/n, 0, W-(W+n-1)/n), clamp(sy-(lensY+lensH/2)/n, 0, H-(H+n-1)/n)
 	l.fx = clamp((sx-l.ox)*n-l.fw/2, 8, W-8-l.fw) &^ 1
 	l.fy = lensY
 	// what cannot be reached is not aimed at: the middle stays where the picture is
@@ -590,6 +592,8 @@ func (l *lens) snapName() string { return "now" + num(l.w.Photos) }
 
 var camArt = []string{"....wwwww.....", "wwwwwwwwwwwwww", "wwwwwkkkkwwwww", "wwwwkkwwkkwwww", "wwwwkwwwwkwwww", "wwwwkkwwkkwwww", "wwwwwkkkkwwwww", "wwwwwwwwwwwwww"}
 
+var stickArt = []string{".wwwwwwwwww.", "wwwwwwwwwwww", "wwrrwwrrwwww", "wrrrrrrrrwww", "wrrrrrrrrwww", "wwrrrrrrwwww", "wwwrrrrwwwww", "wwwwrrwwwggg", "wwwwwwwwwgg.", "wwwwwwwwwg..", ".wwwwwwww..."}
+
 // tabIcon draws the sign of a drawer.
 func (l *lens) tabIcon(g *Game, i, x, y int, open, hot bool) {
 	c := g.C
@@ -609,7 +613,7 @@ func (l *lens) tabIcon(g *Game, i, x, y int, open, hot bool) {
 		}
 	case tabPose:
 		o := l.w.Wear
-		g.figure(&o, x, y+12, 1, [4]int{x - 20, y - 16, 40, 30}, "wave")
+		g.figure(&o, x, y+8, 1, [4]int{x - 20, y - 16, 40, 30}, "wave")
 	case tabFace:
 		c.Rect(x-12, y-10, 24, 20, px.Crab[3])
 		c.Rect(x-8, y-4, 4, 6, px.Ink[1])
@@ -624,7 +628,7 @@ func (l *lens) tabIcon(g *Game, i, x, y int, open, hot bool) {
 		c.Rect(x-10, y-8, 20, 14, px.Sea[4])
 		c.Rect(x-10, y, 20, 6, px.Green[4])
 	default:
-		g.sprite("x_heart", x, y, px.Opt{})
+		pixels(c, x-12, y-11, stickArt, map[byte]uint8{'w': ink, 'r': px.Red[4], 'g': px.Grey[4]})
 	}
 }
 

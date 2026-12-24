@@ -391,7 +391,7 @@ func (q *viewer) Run(g *Game, on bool) {
 	} else {
 		c.Rect(x-6, y-6, pw+12, ph+12, px.Wood[2])
 	}
-	px.Text12.Center(c, 0, y+ph+14, W, s.Note, px.Wood[7])
+	px.Text12.Center(c, 0, H-30, W, w.Clock.dateOf(s.Day).String()+"  "+clockText(s.Min)+"  "+s.Where+"  "+weatherNames[s.W].String(), px.Wood[7])
 	px.Text10.Center(c, 0, H-14, W, num(q.at+1)+" / "+num(len(q.l)), px.Wood[5])
 	if !on {
 		return

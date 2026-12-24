@@ -35,7 +35,7 @@ func LensCards() (l []Postcard) {
 		return w
 	}
 	shot := func(name string) { l = append(l, g.snap(name)) }
-	w := world(1, 725, Sunny, "land", "plaza", 0, 30)
+	w := world(1, 725, Sunny, "land", "plaza", 34, 2)
 	q := g.aim()
 	if q == nil {
 		return
