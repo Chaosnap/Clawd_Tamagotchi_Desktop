@@ -119,7 +119,7 @@ func (h *hour) moonlight(phase int) {
 
 // solar gives the minute of the table for a minute of the day: in winter the sun rises late and goes down early, in summer it stays up
 // until long after supper. Only the light keeps to it, nobody's rules do.
-func solar(min, season int) int {
+func solar(min int, season Season) int {
 	q := [4][2]int{{388, 1096}, {360, 1122}, {394, 1086}, {428, 1042}}[season&3]
 	a := [4]int{0, q[0], q[1], 1440}
 	b := [4]int{0, 388, 1096, 1440}

@@ -13,12 +13,12 @@ func TestHours(t *testing.T) {
 			t.Fatalf("row %d comes too early", i)
 		}
 	}
-	at := func(min, season, phase int) hour {
+	at := func(min int, season Season, phase int) hour {
 		h := hourOf(solar(min, season), &Air{})
 		h.moonlight(phase)
 		return h
 	}
-	for season := range 4 {
+	for season := range Season(4) {
 		for _, phase := range [3]int{0, 7, 14} {
 			for m := range 1440 {
 				a, b := at(m, season, phase), at(m+1, season, phase)
@@ -42,7 +42,7 @@ func TestHours(t *testing.T) {
 	if a, b := at(1050, 3, 14), at(1050, 1, 14); a.darkness() <= b.darkness() {
 		t.Errorf("half past five: winter %d is not darker than summer %d", a.darkness(), b.darkness())
 	}
-	for season := range 4 { // the light of noon and of midnight is the same all year
+	for season := range Season(4) { // the light of noon and of midnight is the same all year
 		if solar(720, season) < 700 || solar(720, season) > 760 || solar(0, season) != 0 {
 			t.Errorf("season %d: noon is %d, midnight %d", season, solar(720, season), solar(0, season))
 		}
