@@ -204,7 +204,7 @@ func showPictures(d *show) {
 	d.click()
 	d.wait(150)
 	d.hush()
-	d.arrow = false
+	d.arrow, d.high = false, false
 
 	var m *easeling
 	all := 0
@@ -230,7 +230,6 @@ func showPictures(d *show) {
 	m.finish()
 	d.wait(120)
 
-	d.high = false
 	d.cut(turnTilt, false, func() {
 		for len(g.stack) > 1 {
 			g.Pop()

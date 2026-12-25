@@ -5,16 +5,15 @@ on:
   push:
     branches: [main]
 
-concurrency:
-  group: look
-  cancel-in-progress: true
-
 permissions:
   contents: write
 
 jobs:
   look:
     if: contains(github.event.head_commit.message, '(look ')
+    concurrency:
+      group: look
+      cancel-in-progress: true
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:

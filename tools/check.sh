@@ -60,7 +60,6 @@ asked=$(git log -1 --format=%s)
 case $part in
 tests)
   if ground; then
-    also window env GOOS=windows CGO_ENABLED=0 go vet ./cmd/clawd ./desk ./demo
     also vet go vet ./internal/... ./assets ./cmd/studio
     also test tests
   fi ;;
@@ -68,6 +67,7 @@ pictures)
   mkdir -p report/sheets report/assets
   if ground report/sheets; then
     cp -r assets/gfx assets/font assets/icon report/assets/
+    also window env GOOS=windows CGO_ENABLED=0 go vet ./cmd/clawd ./desk ./demo
     also sheets /tmp/studio sheets report/sheets
     albums land title light places farm work moves lens alone water doors
   fi ;;

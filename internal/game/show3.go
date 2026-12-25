@@ -83,6 +83,7 @@ func showArcade(d *show) {
 	d.wait(20)
 	d.tell(T("Bugs crawl out of the screens. He takes that personally.", "虫子从屏幕里爬出来，他一只一只抓。"))
 	d.wait(230)
+	d.hush() // the words go with the picture to which they belong
 
 	var job *wiring
 	d.cut(turnPage, false, func() {
@@ -100,6 +101,7 @@ func showArcade(d *show) {
 	d.tell(T("60 broken things to repair, and a new one every day.", "接电路：60 件坏掉的东西等他修，每天再来一件。"))
 	d.want(700, "the lamp stays dark", func() bool { return job.over > 0 })
 	d.wait(110)
+	d.hush()
 
 	var tank *tanking
 	d.cut(turnTea, false, func() {
@@ -126,6 +128,7 @@ func showArcade(d *show) {
 	d.follow(70, at(110, 22))
 	d.btn = 0
 	d.wait(110)
+	d.hush()
 	d.arrow, d.mid = false, W/2
 
 	d.cut(turnPush, true, func() {
@@ -137,6 +140,7 @@ func showArcade(d *show) {
 	d.wait(20)
 	d.tell(T("Darts against ten neighbours. Some of them are much too good.", "飞镖有十个对手，从不太会到太会。"))
 	d.wait(250)
+	d.hush()
 
 	var claw *clawing
 	d.cut(turnSweep, false, func() {
@@ -228,7 +232,6 @@ func showWardrobe(d *show) {
 	g := d.g
 	var w *World
 	var p *computer
-	d.high = true
 	d.cut(turnPage, false, func() {
 		w = d.world(0, 4, 660, Sunny)
 		for _, k := range Looks {
@@ -244,7 +247,7 @@ func showWardrobe(d *show) {
 	})
 	d.wait(60)
 	at := func(id string) int { return slices.IndexFunc(Looks, func(k *Look) bool { return k.ID == id }) }
-	for i, id := range []string{"farmer", "astronaut", "pirate", "wukong", "santa", "shark", "bubbletea", "robot"} {
+	for _, id := range []string{"farmer", "astronaut", "pirate", "wukong", "santa", "shark", "bubbletea", "robot"} { // without words: they would lie over the page
 		row := at(id) / 7
 		for n := 0; p.top["wear"] < row-1 && n < 40; n++ { // down to its row
 			x, y, ok := d.widget("wear:"+num(p.top["wear"]*7+10), 128)
@@ -258,14 +261,10 @@ func showWardrobe(d *show) {
 			d.wait(2)
 		}
 		d.press("wear:"+num(at(id)), 22)
-		if i == 1 {
-			d.tell(T("196 outfits. He can work the farm in every one of them.", "196 套衣服。每一套都能穿着去种地。"))
-		}
 		d.wait(26)
 	}
 	d.wait(20)
-	d.hush()
-	d.arrow, d.high = false, false
+	d.arrow = false
 
 	d.cut(turnSweep, false, func() {
 		for len(g.stack) > 1 {
@@ -275,12 +274,15 @@ func showWardrobe(d *show) {
 		d.put("land", "plaza", 0, 58, Front)
 		d.sky(700, Air{Cloud: 60, Wind: 60, Way: 1, Temp: 20})
 	})
-	for _, q := range [][2]string{{"wukong", "cheer"}, {"samurai", "wave"}, {"chef", "happy"}, {"diver", "wave"}, {"hanfu", "happy"}, {"rocker", "cheer"}, {"panda", "sit"}, {"dragon", "cheer"}} {
+	for i, q := range [][2]string{{"wukong", "cheer"}, {"samurai", "wave"}, {"chef", "happy"}, {"diver", "wave"}, {"hanfu", "happy"}, {"rocker", "cheer"}, {"panda", "sit"}, {"dragon", "cheer"}} {
 		w.Wear = LookOf(q[0]).Outfit
 		w.puff()
 		g.Sound("cloth")
 		d.does(func(s *S) { s.Loop(q[1], 200) })
 		d.wait(38)
+		if i == 0 {
+			d.tell(T("196 outfits. He can work the farm in every one of them.", "196 套衣服。每一套都能穿着去种地。"))
+		}
 	}
 	w.Wear = Outfit{}
 	d.tell(T("Or he turns into something else altogether.", "也可以干脆变成别的东西。"))

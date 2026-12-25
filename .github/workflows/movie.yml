@@ -13,16 +13,15 @@ on:
         type: choice
         options: [中文, English]
 
-concurrency:
-  group: movie
-  cancel-in-progress: true
-
 permissions:
   contents: write
 
 jobs:
   movie:
     if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '(movie)')
+    concurrency: # of the job, not of the workflow: a push that does not ask for a video must not stop one that is being made
+      group: movie-${{ inputs.language || '中文' }}
+      cancel-in-progress: true
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -37,6 +36,7 @@ jobs:
           LANGUAGE_ASKED: ${{ inputs.language }}
         run: bash tools/movie.sh $([ "$LANGUAGE_ASKED" = English ] && echo english)
       - name: The video, as it is and not zipped
+        if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
         with:
           path: movie/*
