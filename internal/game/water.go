@@ -522,7 +522,7 @@ func (v *View) inWater(p *Place, s *Scene) {
 				o.TintA, o.Lit = 40, 140
 			}
 			v.Put(t.S.At(v.T+t.Phase), t.X, t.Y, o)
-			v.thingLamps(t, t.S, s)
+			v.thingLamps(t, t.S, s, 256)
 		}
 		v.strands(p, s.T, false)
 		v.afloat(p, s.T)
