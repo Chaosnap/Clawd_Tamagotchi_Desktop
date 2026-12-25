@@ -45,7 +45,7 @@ func newStage(g *Game, id string, bright bool) *stage {
 	if h := g.heads(false)[clamp(g.Set.Last, 1, Slots)]; h != nil && !h.Clock.Own {
 		w.Seed = h.Seed // the weather is that of the world of the player
 	}
-	w.live = live{g: g, here: &Place{ID: "stage"}, places: map[string]*Place{}, rnd: q.rnd, hero: &Hero{}, stage: q}
+	w.live = live{g: g, here: &Place{ID: "stage"}, places: map[string]*Place{}, rnd: q.rnd, hero: &Hero{}, theatre: q}
 	w.Clock.Civ = civil(g.In.Now)
 	q.w = w
 	switch id {

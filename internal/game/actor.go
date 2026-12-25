@@ -329,8 +329,8 @@ type fireLight struct {
 
 // noise plays a sound at somebody's place, softer the further away he is.
 func (w *World) noise(a *Actor, name string) {
-	if w.stage != nil {
-		w.stage.noise(a, name)
+	if w.theatre != nil {
+		w.theatre.noise(a, name)
 		return
 	}
 	if a.Place != w.here {
