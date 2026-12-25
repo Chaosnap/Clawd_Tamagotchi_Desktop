@@ -21,6 +21,13 @@ func films(dir string, only []string) {
 		l = append(l, dressFilm())
 	}
 	for _, f := range l {
+		if f.Name == "title" { // TRIAL
+			for _, q := range [][2]int{{0, 2}, {2, 3}, {2, 2}, {4, 2}} {
+				TRIALn, TRIALd = q[0], q[1]
+				n, _ := film(filepath.Join(dir, fmt.Sprintf("trial_%d_%d.gif", q[0], q[1])), f)
+				fmt.Printf("trial closely %d within %d: %d KB\n", q[0], q[1], n/1024)
+			}
+		}
 		n, err := film(filepath.Join(dir, f.Name+".gif"), f)
 		if err != nil {
 			panic(err)
@@ -45,14 +52,16 @@ func contact(f game.Film) *px.Canvas {
 	return o
 }
 
-// film writes a GIF. Every picture has its own 255 colours; what has not changed so that one could see it is left as it was, and when it comes
-// to rest it gets its true colour. In the last pictures the colours of the first one come back, which had to do with 255 for everything:
-// nothing jumps when it begins again.
+// film writes a GIF. Every picture has its own 255 colours; what has not changed so that one could see it is left as it was, but where much has
+// changed it looks more closely for a moment, so that nothing leaves a trace. In the last pictures the colours of the first one come back,
+// which had to do with 255 for everything: nothing jumps when it begins again.
+var TRIALn, TRIALd = 2, 2
+
 func film(name string, f game.Film) (int64, error) {
 	const last = 8
 	var o gif.GIF
 	var shown, was, first []uint32
-	rest := make([]uint8, f.Pics[0].W*f.Pics[0].H) // for how many pictures a pixel has not changed
+	closely := make([]int, f.Pics[0].W*f.Pics[0].H) // for how many pictures more
 	for n, c := range f.Pics {
 		p := slices.Clone(c.P)
 		if k := n - len(f.Pics) + last; n > 0 && k >= 0 {
@@ -62,17 +71,15 @@ func film(name string, f game.Film) (int64, error) {
 				}
 			}
 		}
-		for i := range rest {
-			if n > 0 && was[i] == p[i] {
-				rest[i] = min(rest[i]+1, 3)
-			} else {
-				rest[i] = 0
+		for i := range closely {
+			if closely[i]--; n == 0 || !near(was[i], p[i], 12) {
+				closely[i] = TRIALn
 			}
 		}
 		many := map[uint32]int{}
 		x0, y0, x1, y1 := c.W, c.H, 0, 0
 		same := func(i int) bool {
-			return n > 0 && near(shown[i], p[i], 5) && (rest[i] == 0 || rest[i] == 3 || near(shown[i], p[i], 2))
+			return n > 0 && near(shown[i], p[i], 5) && (closely[i] < 0 || closely[i] == TRIALn || near(shown[i], p[i], TRIALd))
 		}
 		for i, v := range p {
 			if v &= 0xFFFFFF; !same(i) {
