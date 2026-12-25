@@ -18,7 +18,7 @@ By default the town keeps the time of your computer. When it is dark outside, it
 
 * **A new title.** Five small living scenes in which Clawd and the neighbours spend their evening. Every start shows another one, or the one that you pick in the settings.
 * **Light made anew.** Windows throw a soft glow on the ground. In the wood the sun falls through gaps in the leaves, and morning mist holds the light without an edge. Shadows follow the lamps and the sun, firm at the feet and faint far away.
-* **More colour in a day.** Rose at dawn, gold in the evening, lilac after sunset, then deep blue, while lamps and windows come on one by one. Night falls early in winter and late in summer.
+* **More colour in a day.** Rose at dawn, gold in the evening with glints on the water, lilac after sunset, then deep blue, while lamps and windows come on one by one. Night falls early in winter and late in summer.
 * Houses with a way in of their own show it every time. And there is a new icon.
 
 ## Download
@@ -57,7 +57,7 @@ The same corner at dawn, at noon, before sunset and at night.
 | **The farm.** 30 crops, seeds to keep and to cross, compost, sprinklers, a greenhouse, and animals. | **Fishing.** The water is cut open, so you see who comes to the bait. 9 waters, 51 kinds. |
 | <img src="docs/img/home.png" width="410" alt="The living room at night, a fire in the fireplace"> | <img src="docs/img/kitchen.png" width="410" alt="Clawd in a chef's hat watches a steamer"> |
 | **Home.** 176 pieces of furniture that you pick up and put down. Hang your own photographs and paintings. | **The kitchen.** 82 dishes to cut, fry, steam and bake. Mind the heat. |
-| <img src="docs/img/feast.png" width="410" alt="Spring Festival on the plaza with all neighbours"> | <img src="docs/img/wardrobe.png" width="410" alt="The wardrobe"> |
+| <img src="docs/img/feast.png" width="410" alt="Spring Festival: the lion dance, with a lion on six legs"> | <img src="docs/img/wardrobe.png" width="410" alt="The wardrobe"> |
 | **Feasts.** 28 in a year, from Spring Festival to Christmas, and your birthday. | **The wardrobe.** 196 outfits and 25 colours; hats, glasses and bags can be mixed. |
 
 Eleven neighbours have their own hours, tastes and stories. The camera is always at hand, with poses, filters and frames; the album keeps what you take.
