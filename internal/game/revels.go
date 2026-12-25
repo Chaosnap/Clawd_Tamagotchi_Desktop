@@ -138,6 +138,13 @@ func (b *bout) paint(g *Game) {
 	if b.Draw != nil {
 		b.Draw(g)
 	}
+	if b.wordT > 0 {
+		b.wordT--
+		g.huge(b.word, W/2, 76-(44-b.wordT)/5, 2, b.col)
+	}
+	if g.show != nil { // there it needs neither a name nor an explanation
+		return
+	}
 	const wd = 232
 	ht := 22
 	if b.of > 0 {
@@ -167,10 +174,6 @@ func (b *bout) paint(g *Game) {
 			k = px.Red[5]
 		}
 		c.Rect(x+10, y+ht-3, (wd-20)*max(0, b.t)/b.all, 2, k)
-	}
-	if b.wordT > 0 {
-		b.wordT--
-		g.huge(b.word, W/2, 76-(44-b.wordT)/5, 2, b.col)
 	}
 	if len(b.Help) > 1 && b.age < 500 {
 		n := 12

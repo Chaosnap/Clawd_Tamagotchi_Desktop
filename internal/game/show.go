@@ -51,20 +51,30 @@ type show struct {
 	lineT int      // for how long it has been there
 	need  int      // and how long it takes to read
 	high  bool     // it stands at the upper edge, because something else is below
+	tag   string   // what this picture is called, in the corner below
 	nameT int      // ticks since the name of the chapter appeared; negative: it is still to come
 	tune  string
-	turn  *tilt    // a passage between two chapters
-	clean []uint32 // the last picture without words
-	talk  bool     // messages of the game may be seen
-	shots int      // photographs that the player has taken in this tick
+	turn  *tilt         // a passage between two chapters
+	clean []uint32      // the last picture without words
+	shift time.Duration // how far its clock has been moved, for a feast
+	talk  bool          // messages of the game may be seen
+	shots int           // photographs that the player has taken in this tick
 
 	Log  []string // what was written when, for the check
 	Miss []string // what did not happen that should have
 }
 
-const gone = 1 << 20 // the name of the chapter has been shown
+const (
+	nameTime = 170     // for how long the name of a chapter is to be seen
+	gone     = 1 << 20 // it has been shown
+)
 
 var showDay = time.Date(2026, 7, 4, 10, 0, 0, 0, time.UTC)
+
+// now is the time on the clock of the show.
+func (d *show) now() time.Time {
+	return showDay.Add(time.Duration(d.T)*time.Second/60 + d.shift)
+}
 
 // showStore keeps the settings where the program wants them, and everything else nowhere.
 type showStore struct {
@@ -137,7 +147,7 @@ func (d *show) start(i int) {
 	g, p := d.g, d.parts[i]
 	d.at, d.t, d.pause = i, 0, false
 	d.keys, d.btn, d.arrow, d.wheel = 0, 0, false, 0
-	d.lines, d.high, d.talk, d.tune, d.turn = nil, false, false, p.Tune, nil
+	d.lines, d.high, d.tag, d.talk, d.tune, d.turn = nil, false, "", false, p.Tune, nil
 	d.nameT = -40
 	if p.Bare {
 		d.nameT = gone
@@ -159,7 +169,7 @@ func (d *show) stop() {
 		return
 	}
 	d.ending, d.pause = true, false
-	d.keys, d.btn, d.arrow, d.lines, d.nameT = 0, 0, false, nil, gone
+	d.keys, d.btn, d.arrow, d.lines, d.tag, d.nameT = 0, 0, false, nil, "", gone
 	d.note("== end")
 	d.g.Wipe(curtainClawd, d.over)
 }
@@ -209,7 +219,7 @@ func (d *show) lead(in *Input) *Input {
 			d.flow = true
 		}
 	}
-	out := &Input{Now: showDay.Add(time.Duration(d.T) * time.Second / 60), MX: -1, MY: -1, Held: d.keys, Hit: d.keys&^d.kept | d.hits | in.Hit&(1<<KMute)}
+	out := &Input{Now: d.now(), MX: -1, MY: -1, Held: d.keys, Hit: d.keys&^d.kept | d.hits | in.Hit&(1<<KMute)}
 	if d.arrow {
 		out.MX, out.MY, out.MIn = d.mx>>8, d.my>>8, true
 		out.MMoved = d.mx>>8 != d.mx0>>8 || d.my>>8 != d.my0>>8
@@ -251,7 +261,10 @@ func (d *show) write() {
 			lettered(c, W/2-px.Text12.Width(s), y+i*28, s, px.Wood[8])
 		}
 	}
-	if t := d.nameT; t >= 0 && t < 170 { // letter by letter, in and out again
+	if d.tag != "" {
+		lettered(c, 22+px.Text12.Width(d.tag), H-32, d.tag, px.Gold[5])
+	}
+	if t := d.nameT; t >= 0 && t < nameTime { // letter by letter, in and out again
 		name := []rune(d.parts[d.at].Name.String())
 		a, b := 0, min(len(name), t/4+1)
 		if t > 130 {
@@ -301,9 +314,12 @@ func (d *show) want(n int, what string, f func() bool) bool {
 	return false
 }
 
-// tell writes a line below. The one before can always be read to its end first.
+// tell writes a line below. The one before can always be read to its end first; at the upper edge it waits for the name of the chapter to go.
 func (d *show) tell(t Tx) {
 	d.read()
+	for d.high && d.nameT < nameTime {
+		d.wait(1)
+	}
 	s := t.String()
 	d.lines, d.lineT = px.Text12.Wrap(s, 296), 0
 	d.need = 48 + 11*len([]rune(s))
@@ -424,8 +440,8 @@ func (d *show) does(f func(s *S)) {
 	w.run(&w.hero.Actor, false, f)
 }
 
-// world makes a new one for the chapter and goes into it.
-func (d *show) world(s Season, day, min int, q Weather) *World {
+// quit leaves the world of the picture before.
+func (d *show) quit() {
 	g := d.g
 	if g.W != nil {
 		g.W.leave()
@@ -433,16 +449,83 @@ func (d *show) world(s Season, day, min int, q Weather) *World {
 	if g.dive, g.tilt = nil, nil; g.wipe != nil && g.wipe.do != nil {
 		g.wipe = nil
 	}
-	w := stageWorld(g, s, day, min, q)
+	d.shift = 0
+	g.In.Now = d.now()
+}
+
+// world makes a new one for the chapter and goes into it.
+func (d *show) world(s Season, day, min int, q Weather) *World {
+	d.quit()
+	w := stageWorld(d.g, s, day, min, q)
 	w.Food, w.Rest, w.Fun, w.Level, w.Coins = 860, 900, 620, 12, 1200
+	d.settled(w)
+	return w
+}
+
+// feast makes a world on the day of a feast, so much later than a quarter of an hour after its beginning. It goes by a real clock, so that
+// of the show is moved to that day. He takes part by himself.
+func (d *show) feast(id string, later time.Duration) *World {
+	d.quit()
+	w := feastWorld(d.g, id)
+	now := d.g.In.Now.Add(later)
+	d.shift = now.Sub(d.now())
+	w.Clock.Civ, d.g.In.Now = civil(now), now
+	w.auto, w.autoT = true, 9*60
+	w.day("revel") // nobody explains how it is played
+	d.settled(w)
+	return w
+}
+
+// settled: nothing is explained any more, and everybody knows him.
+func (d *show) settled(w *World) {
 	for _, k := range []string{"hud", "fish", "mine", "run"} {
 		w.Flags["told:"+k] = 9
 	}
 	for _, f := range w.Friends {
 		f.Met, f.P = true, 60
 	}
-	g.Swap(&play{})
-	return w
+	w.Name = pick("friend", "朋友") // this is how he speaks to whoever watches
+	d.g.Swap(&play{})
+}
+
+// ahead lets the world go on for n ticks, or until f is true, before it is to be seen.
+func (d *show) ahead(n int, f func() bool) (ok bool) {
+	g := d.g
+	d.unheard(func() {
+		for range n {
+			if ok = f != nil && f(); ok {
+				return
+			}
+			g.W.tick()
+			g.W.camera()
+			g.tilt = nil
+		}
+		ok = f == nil || f()
+	})
+	return
+}
+
+// unheard does something without a sound.
+func (d *show) unheard(f func()) {
+	g := d.g
+	snd := g.Snd
+	g.Snd = noSpeaker{}
+	f()
+	g.Snd, g.flash = snd, 0
+}
+
+// seat puts a neighbour somewhere, and he stays there.
+func (d *show) seat(id string, x, y, dir int) *Folk {
+	w := d.g.W
+	f := w.folkOf(id)
+	f.put(w.here, x, y)
+	f.home, f.rest, f.Unseen, f.Dir = [2]int{x, y}, false, false, dir
+	w.direct(f, func(q *S) {
+		for {
+			q.Wait(60)
+		}
+	})
+	return f
 }
 
 // put sets him down somewhere, spot is a name in the place.
@@ -454,14 +537,14 @@ func (d *show) put(place, spot string, dx, dy, dir int) {
 	w.goTo(place, x, y, dir)
 }
 
-// cut goes over to another picture; do changes it.
+// cut goes over to another picture; do changes it. What happens in there is not heard.
 func (d *show) cut(kind int, back bool, do func()) {
 	g := d.g
 	q := &tilt{kind: kind, back: back, him: [2]int{W / 2, H/2 + 14}, door: [2]int{W / 2, H/2 + 19}}
 	if !g.Blind {
 		q.old, q.now = append([]uint32(nil), d.clean...), make([]uint32, W*H)
 	}
-	do()
+	d.unheard(do)
 	d.turn = q
 	g.Sound(passSounds[kind])
 }

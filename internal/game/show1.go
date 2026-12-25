@@ -15,6 +15,14 @@ func showParts() []part {
 		{ID: "kitchen", Name: T("The kitchen", "厨房"), Do: showKitchen},
 		{ID: "fishing", Name: T("Fishing", "钓鱼"), Do: showFishing},
 		{ID: "mine", Name: T("The silicon mine", "硅矿深处"), Do: showMine},
+		{ID: "arcade", Name: T("The arcade", "街机厅"), Tune: "arcade", Do: showArcade},
+		{ID: "stall", Name: T("The night stall", "夜宵摊"), Tune: "stall", Do: showStall},
+		{ID: "wardrobe", Name: T("The wardrobe", "衣柜"), Tune: "disco", Do: showWardrobe},
+		{ID: "folk", Name: T("Neighbours and feasts", "邻居和节日"), Do: showFolk},
+		{ID: "birthday", Name: T("A birthday", "生日"), Do: showBirthday},
+		{ID: "pictures", Name: T("Pictures", "拍照和画画"), Do: showPictures},
+		{ID: "alone", Name: T("While you are away", "你不在的时候"), Tune: "sideways", Do: showAlone},
+		{ID: "night", Name: T("Good night", "晚安"), Tune: "credits", Bare: true, Do: showNight},
 	}
 }
 
@@ -41,9 +49,7 @@ func showArrival(d *show) {
 		w.lands(s, x, y)
 		at = 2
 	})
-	for range 110 { // it is already on its way
-		w.tick()
-	}
+	d.ahead(110, nil) // it is already on its way
 	d.wait(60)
 	d.tell(T("A parcel comes in over the sea. To: anybody.", "海上飘来一个包裹。收件人：随便。"))
 	d.want(800, "the parcel does not land", func() bool { return at > 0 })
