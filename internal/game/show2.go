@@ -9,8 +9,7 @@ func showKitchen(d *show) {
 	g := d.g
 	var w *World
 	var k *kitchen
-	d.high = true
-	d.cut(turnPage, false, func() {
+	d.cut(turnSweep, false, func() {
 		w = d.world(0, 4, 1090, Sunny)
 		for i, q := range Dishes {
 			if i%5 != 3 {
@@ -25,11 +24,19 @@ func showKitchen(d *show) {
 		}
 		x, y, dir := w.house("kitchen")
 		w.goTo("home", x, y, dir)
+	})
+	d.does(func(s *S) { s.Loop("hungry", 120); s.Do("happy") })
+	d.wait(40)
+	d.tell(T("82 dishes. The cutting and the heat are up to you.", "82 道菜。切菜、看火候，都得自己来。"))
+	d.wait(60)
+	d.hush()
+	d.high = true // his board is below
+	d.cut(turnPage, false, func() {
+		w.hero.stop()
 		k = newKitchen(g, nil).(*kitchen)
 		g.Push(k)
 	})
 	d.wait(50)
-	d.tell(T("82 dishes. The cutting and the heat are up to you.", "82 道菜。切菜、看火候，都得自己来。"))
 	l, _ := w.known()
 	at := -1
 	for i, q := range l {

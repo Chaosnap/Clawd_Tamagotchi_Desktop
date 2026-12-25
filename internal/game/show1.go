@@ -41,7 +41,10 @@ func showArrival(d *show) {
 		w.lands(s, x, y)
 		at = 2
 	})
-	d.wait(80)
+	for range 110 { // it is already on its way
+		w.tick()
+	}
+	d.wait(60)
 	d.tell(T("A parcel comes in over the sea. To: anybody.", "海上飘来一个包裹。收件人：随便。"))
 	d.want(800, "the parcel does not land", func() bool { return at > 0 })
 	d.wait(60)

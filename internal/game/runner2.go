@@ -332,7 +332,7 @@ func (m *running) beach(q *runMood, mood int) {
 	sx, sy, light := 244, 40, hx("fff6cc")
 	far, near := hx("a0dce4"), hx("389cc4")
 	cloud := hx("fafcfc")
-	fancy, round := m.g.view.Fancy, [2]int{100, 170} // how far its light reaches, and how strong it is
+	fancy, round := m.g.view.Fancy, [2]int{112, 104} // how far its light reaches, and how strong it is
 	switch mood {
 	case 0:
 		if !fancy {
@@ -447,10 +447,10 @@ func (m *running) woods(part int, q *runMood, mood int) {
 	for i := range 12 { // mist between the trees
 		c.Glaze(0, gy-48+i*4, ViewW, 4, q.Sky[3]|runFinal, i*(10+4*night))
 	}
-	if o := [3][4]int{{230, 30, 210, 130}, {230, 34, 150, 90}, {90, 76, 200, 130}}[mood]; m.g.view.Fancy { // the sun stands in the mist behind the trunks
+	if o := [3][4]int{{230, 30, 200, 96}, {230, 34, 150, 84}, {90, 76, 190, 84}}[mood]; m.g.view.Fancy { // the sun stands in the mist behind the trunks
 		m.haze(o[0], o[1], o[2], o[3], woodLight[mood])
 	}
-	m.sunny(part, func(x, r, k int) { m.a.lamp(x+m.a.X, -4, r+8, woodLight[mood], k*[3]int{150, 70, 124}[mood]>>8) })
+	m.sunny(part, func(x, r, k int) { m.a.lamp(x+m.a.X, -4, r+8, woodLight[mood], k*[3]int{128, 70, 92}[mood]>>8) })
 	m.layer("r1_near", 112, -3, 192, px.Opt{Tint: q.at(90), TintA: 26})
 	top := runLow + (-m.a.Y-runLow)*224>>8 + 4 - 150 // above the crowns are more of them
 	if top <= 0 {
@@ -967,7 +967,7 @@ func (m *running) air(part, split int, qa, qb *runMood) {
 						return 0
 					}
 					low := max(256-abs(y+a.Y+8)*256/36, 0)
-					return glow(x, y)*[3]int{80, 46, 62}[mood]>>8 + low*noise(x+a.X+t/6, y*3, 42, 75)>>8*[3]int{30, 46, 26}[mood]>>8
+					return glow(x, y)*[3]int{66, 46, 46}[mood]>>8 + low*noise(x+a.X+t/6, y*3, 42, 75)>>8*[3]int{26, 42, 20}[mood]>>8
 				}, woodLight[mood], false)
 				for j := range 30 { // what floats there
 					h := hash(j, 9, 104)
