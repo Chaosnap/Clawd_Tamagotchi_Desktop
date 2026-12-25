@@ -40,19 +40,21 @@ v=movie/$name
 ffprobe -v error -count_packets -show_entries stream=codec_name,profile,width,height,pix_fmt,color_space,r_frame_rate,nb_read_packets,duration,sample_rate,channels,bit_rate -of compact "$v" > "$rep/probe.txt" 2>&1
 ticks=$(sed -n 's/^ticks //p' "$rep/studio.txt")
 grep -q "nb_read_packets=$ticks" "$rep/probe.txt" && row "ok  " length "$ticks pictures" || row FAIL length "$ticks pictures were painted: $(tr '\n' ' ' < "$rep/probe.txt")"
-ff -i "$v" -vf "blackdetect=d=0.4:pix_th=0.06,freezedetect=n=-70dB:d=1.5" -af "ebur128=peak=true:framelog=quiet,silencedetect=n=-55dB:d=1.5" -f null - 2> "$rep/watched.txt"
+# read three times at once: for what is black, frozen or silent, for the pictures to compare, for the sheets to look at
+ff -i "$v" -vf "blackdetect=d=0.4:pix_th=0.06,freezedetect=n=-70dB:d=1.5" -af "ebur128=peak=true:framelog=quiet,silencedetect=n=-55dB:d=1.5" -f null - 2> "$rep/watched.txt" &
+mkdir "$reel/a" "$reel/b"
+n=0; for f in "$reel"/still_*.png; do cp "$f" "$reel/a/$(printf %03d $n).png"; n=$((n + 1)); done
+ff -loglevel error -i "$v" -vf "select='eq(mod(n,1501),750)',scale=640:360:flags=neighbor" -fps_mode passthrough -frames:v $n -start_number 0 "$reel/b/%03d.png" &
+ff -loglevel error -i "$v" -vf "fps=1/6,scale=320:180:flags=area,tile=5x6:padding=2" -fps_mode passthrough "$rep/sheet_%02d.png" &
+wait
 grep -oE "black_start.*|freeze_(start|duration): .*|silence_(start|end): .*" "$rep/watched.txt" > "$rep/still.txt"
 row "ok  " watched "$(awk '/ I:/ {i = $2} / Peak:/ {p = $2} END {print i " LUFS, loudest " p " dB"}' "$rep/watched.txt"), black, frozen or silent: $(grep -c "start" "$rep/still.txt") times"
 
 # the same picture as in the game?
-mkdir "$reel/a" "$reel/b"
-n=0; for f in "$reel"/still_*.png; do cp "$f" "$reel/a/$(printf %03d $n).png"; n=$((n + 1)); done
-ff -loglevel error -i "$v" -vf "select='eq(mod(n,1501),750)',scale=640:360:flags=neighbor" -fps_mode passthrough -frames:v $n -start_number 0 "$reel/b/%03d.png"
 ff -start_number 0 -i "$reel/a/%03d.png" -start_number 0 -i "$reel/b/%03d.png" -lavfi "[0:v]format=gbrp[x];[1:v]format=gbrp[y];[x][y]psnr=stats_file=$rep/psnr.txt" -f null - 2>&1 | grep -o "PSNR.*" > "$rep/alike.txt"
 row "ok  " alike "$n pictures, $(cat "$rep/alike.txt")"
 
-# what it looks like: a picture every six seconds, and two of them as large as they are
-ff -loglevel error -i "$v" -vf "fps=1/6,scale=320:180:flags=area,tile=5x6:padding=2" -fps_mode passthrough "$rep/sheet_%02d.png"
+# two pictures as large as they are, and the sound as a line
 for t in 5 150; do ff -loglevel error -ss $t -i "$v" -frames:v 1 "$rep/whole_$t.png"; done
 ff -loglevel error "${sound[@]}" -filter_complex "showwavespic=s=1280x200:split_channels=0:colors=0xd97857" -frames:v 1 "$rep/sound.png"
 cat "$rep/summary.txt"

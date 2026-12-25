@@ -2,7 +2,16 @@
 
 录视频用的演示程序。标题页按“继续”，游戏就自己演一遍，自带像素字幕、音乐和音效，演完回到标题页。English below.
 
-## 拿到它
+## 直接拿成片
+
+不想自己录，就用云端渲染好的这一份：1920×1080，60 帧，一帧不掉，字幕、音乐和音效都在里面。从标题画面开始，演完十五段，回到标题画面淡出。
+
+1. 登录 GitHub，打开 <https://github.com/Chaosnap/Clawd_Tamagotchi_Desktop/actions/workflows/movie.yml>，点最上面那次打绿勾的运行。
+2. 拉到那一页的最底下，在 Artifacts 里下载 `Clawd_Tamagotchi_…_demo_1080p60.mp4`。
+
+附件只保留 90 天。过期了，或者游戏更新了想要新的，就在同一页点 “Run workflow” 重新渲染；那里也能选英文字幕。
+
+## 拿到程序，自己录
 
 1. 登录 GitHub，打开 <https://github.com/Chaosnap/Clawd_Tamagotchi_Desktop/actions/workflows/demo.yml>，点最上面那次打绿勾的运行。
 2. 拉到那一页的最底下，在 Artifacts 里下载自己系统的那一个：`Clawd_Tamagotchi_demo_mac.zip`、`…_windows_x64.zip` 或 `…_linux_x64.tar.gz`。名字以 `report-` 开头的是检查报告，不用管。
@@ -65,6 +74,7 @@ F12 的图片存在 `photos` 文件夹里：
 
 A program for making videos: "continue" on the title begins a show in which the game plays itself, with words, music and sound, and comes back to the title at the end. The words are English when the language in the settings is English.
 
-* Get it: sign in to GitHub, open the newest green run of the workflow `demo` (the link above), Artifacts at the bottom of the page, `Clawd_Tamagotchi_demo_…` (not `report-…`). It is not part of any release, and it neither reads nor writes your worlds.
+* The finished video (1920×1080, 60 pictures a second, with sound): sign in to GitHub, open the newest green run of the workflow [`movie`](https://github.com/Chaosnap/Clawd_Tamagotchi_Desktop/actions/workflows/movie.yml), Artifacts at the bottom of the page. “Run workflow” on the same page makes a new one, with English words, too.
+* Get the program: sign in to GitHub, open the newest green run of the workflow `demo` (the link above), Artifacts at the bottom of the page, `Clawd_Tamagotchi_demo_…` (not `report-…`). It is not part of any release, and it neither reads nor writes your worlds.
 * Record 60 pictures a second at a whole multiple of 640×360 (1920×1080, 2560×1440), and switch on the sound of the system in the recorder (OBS on a Mac: the source “macOS Screen Capture” takes it along).
 * Space holds the picture, → next chapter, ← this chapter again (at its beginning: the one before), H words, N sound, F12 (on a Mac with fn) a picture of this moment (folder `photos`, see above), Esc back to the title.

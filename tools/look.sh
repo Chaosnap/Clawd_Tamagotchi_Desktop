@@ -3,19 +3,34 @@
 # ends with "(look title)", "(look title games)"...; the names are those in cmd/studio/shots.go. "test:Name" runs tests by that name,
 # "bench:Name" measures. Fetch the result with tools/ci.sh look. Meant for GitHub Actions.
 cd "$(dirname "$0")/.." || exit 1
-rm -rf look && mkdir look
+rm -rf look /tmp/look && mkdir look /tmp/look
 asked=$(git log -1 --format=%s | sed -n 's/.*(look \(.*\))$/\1/p')
-say() { echo "$*" >> look/summary.txt; }
-say "asked for: $asked"
-if go build -gcflags='github.com/Chaosnap/...=-e' -o /tmp/studio ./cmd/studio > look/build.log 2>&1; then say "ok   build"; else say "FAIL build"; cat look/build.log; exit; fi
-if go vet ./internal/... ./cmd/studio > look/vet.log 2>&1; then say "ok   vet"; else say "FAIL vet"; fi
-for a in $asked; do
+echo "asked for: $asked" > look/summary.txt
+if go build -gcflags='github.com/Chaosnap/...=-e' -o /tmp/studio ./cmd/studio > look/build.log 2>&1; then echo "ok   build"; else echo "FAIL build"; fi >> look/summary.txt
+grep -q "FAIL build" look/summary.txt && { cat look/build.log; exit; }
+
+# one thing that is asked for: its line for the summary (.sum), what tests have to tell (.told) and what went wrong (.bad)
+one() {
+  local at=/tmp/look/$1 a=$2 r=0
   case $a in
-    test:*) go test -v -run "${a#*:}" ./internal/... > look/one.log 2>&1; r=$?; { echo "==== $a"; grep '_test.go:' look/one.log | head -80; } >> look/told.log; [ $r = 0 ] || { echo "==== $a"; grep -v 'no tests to run' look/one.log | head -60; } >> look/test.log ;;
-    bench:*) go test -run XXX -bench "${a#*:}" -benchtime 100x ./internal/game > look/one.log 2>&1; r=$?; grep '^Bench' look/one.log >> look/summary.txt; [ $r = 0 ] || head -40 look/one.log >> look/test.log ;;
-    *) /tmp/studio shots look "$a" > "look/$a.log" 2>&1; r=$? ;;
+    vet) go vet ./internal/... ./cmd/studio > look/vet.log 2>&1 || r=1 ;;
+    test:*) go test -v -run "${a#*:}" ./internal/... > "$at.log" 2>&1 || r=1
+      { echo "==== $a"; grep '_test.go:' "$at.log" | head -80; } > "$at.told"
+      [ $r = 0 ] || { echo "==== $a"; grep -v 'no tests to run' "$at.log" | head -60; } > "$at.bad" ;;
+    bench:*) go test -run XXX -bench "${a#*:}" -benchtime 100x ./internal/game > "$at.log" 2>&1 || r=1
+      grep '^Bench' "$at.log" > "$at.sum"
+      [ $r = 0 ] || head -40 "$at.log" > "$at.bad" ;;
+    *) /tmp/studio shots look "$a" > "look/$a.log" 2>&1 || r=1 ;;
   esac
-  if [ $r = 0 ]; then say "ok   $a"; else say "FAIL $a"; fi
-done
-rm -f look/one.log
+  if [ $r = 0 ]; then echo "ok   $a"; else echo "FAIL $a"; fi >> "$at.sum"
+}
+n=0
+also() { n=$((n + 1)); one "$(printf %02d $n)" "$1" & }
+also vet
+for a in $asked; do case $a in bench:*) ;; *) also "$a" ;; esac; done
+wait
+for a in $asked; do case $a in bench:*) also "$a"; wait ;; esac; done # what is measured runs alone
+cat /tmp/look/*.sum >> look/summary.txt
+cat /tmp/look/*.told > look/told.log 2> /dev/null
+cat /tmp/look/*.bad > look/test.log 2> /dev/null
 cat look/summary.txt

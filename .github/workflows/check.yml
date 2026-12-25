@@ -1,4 +1,5 @@
-# Draws the art, builds and tests the core without a window, takes pictures, and writes everything to the branch ci-report.
+# Draws the art, builds and tests the core without a window, takes pictures, and writes everything to the branch ci-report. Four machines
+# share the work (tools/check.sh), the last job puts together what they have found.
 name: check
 
 on:
@@ -14,7 +15,12 @@ permissions:
   contents: write
 
 jobs:
-  check:
+  part:
+    name: ${{ matrix.part }}
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [tests, pictures, games, sound]
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -24,9 +30,28 @@ jobs:
           go-version: "1.27.x"
           cache: false
       - name: Draw, build, test, play, record
-        run: bash tools/check.sh
-      - name: Publish the report
+        run: bash tools/check.sh ${{ matrix.part }}
+      - uses: actions/upload-artifact@v7
         if: always()
+        with:
+          name: check-${{ matrix.part }}
+          path: report
+          retention-days: 3
+
+  report:
+    needs: part
+    if: ${{ !cancelled() && needs.part.result != 'cancelled' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: check-*
+          path: got
+      - name: Put it together
+        run: bash tools/check.sh report
+      - name: Publish the report
         env:
           TOKEN: ${{ github.token }}
         run: bash tools/publish_report.sh
