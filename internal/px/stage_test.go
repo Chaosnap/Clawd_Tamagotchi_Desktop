@@ -28,6 +28,11 @@ func TestHues(t *testing.T) {
 			t.Errorf("%s: snow does not take the colour of the light: %d %d %d", q.name, r, g, b)
 		}
 	}
+	s.Amb, s.Sun = [3]int{126, 107, 169}, [3]int{224, 118, 47} // a red sun, low over the sea
+	s.hues()
+	if r, g, b := light(54, 116, 138); r*2 > b || g > b {
+		t.Errorf("water in the golden light is not blue: %d %d %d", r, g, b)
+	}
 	s.Amb, s.Sun = [3]int{170, 178, 204}, [3]int{104, 92, 66}
 	s.hues()
 	if r, g, b := light(150, 186, 92); abs(r-150) > 14 || abs(g-186) > 14 || abs(b-92) > 14 {

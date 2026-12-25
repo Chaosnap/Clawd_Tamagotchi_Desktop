@@ -64,6 +64,8 @@ type Stage struct {
 	leaf   daylight
 	wood   daylight
 	stone  daylight
+	sea    daylight
+	red    int // how low and red the sun is, 0..256
 }
 
 // figure is somebody who walks about. Light falls on all of him alike, as on a cut-out of paper: no edge of a shadow or of a room
@@ -1160,9 +1162,10 @@ type daylight struct{ amb, sun [3]int }
 // hues works out how things with a strong colour of their own look in the light of the hour. Violet light on green grass makes grey, and on
 // orange it makes red: true to nature, but muddy. So leaves stay green in the evening and turn to teal in shadows and at night, and
 // earth, wood and he himself stay orange. Stone, snow and walls do take the colour, but no more of it than lilac: they do not turn pink.
+// Water stays blue: a red sun would turn it green, and with the pink of the sky in it that is grey, too.
 func (s *Stage) hues() {
 	a, u := s.Amb, s.Sun
-	s.leaf, s.wood, s.stone = daylight{a, u}, daylight{a, u}, daylight{a, u}
+	s.leaf, s.wood, s.stone, s.sea, s.red = daylight{a, u}, daylight{a, u}, daylight{a, u}, daylight{a, u}, 0
 	if !s.Hues {
 		return
 	}
@@ -1173,6 +1176,12 @@ func (s *Stage) hues() {
 	m = (u[0] + u[1]) / 2
 	k := min(max((250-u[0]-u[1]-u[2])*256/90, 128), 243) // leaves in the sun of the afternoon may be yellow
 	s.leaf.sun = [3]int{u[0] + (min(m, u[0])-u[0])*k>>8, u[1] + (max(m, u[1])-u[1])*k>>8, u[2]}
+	s.red = min(max((u[0]-u[2]-60)*256/80, 0), 256)
+	m = (u[0] + u[1] + u[2]) / 3
+	for i, cool := range [3]int{128, 243, 371} {
+		s.sea.amb[i] = s.leaf.amb[i] + (a[i]-s.leaf.amb[i])*s.red>>8
+		s.sea.sun[i] = s.leaf.sun[i] + (m*cool>>8-s.leaf.sun[i])*s.red>>8
+	}
 	for _, q := range []*[3]int{&s.wood.amb, &s.wood.sun} {
 		if q[0] > q[1] {
 			q[1] += (q[0] - q[1]) * 120 >> 8
@@ -1196,17 +1205,15 @@ func (s *Stage) own(r, g, b int) (a, u [3]int) {
 	if g > b {
 		leaf = min((g-b)*256/70, 256) * min(max((g-r-4)*256/14, 0), 256) >> 8 // the yellow grass of autumn is not green
 	}
-	if k := min(g, b) - r - 24; k > 0 { // the sea stays the sea; in red light it would be grey
-		leaf = max(leaf, min(k*256/60, 256))
-	}
 	wood := 0
 	if r > b {
 		wood = min((r-b)*256/90, 256) * (256 - leaf) >> 8
 	}
-	stone := 256 - leaf - wood
+	sea := min(max((min(g, b)-r-24)*256/60, 0), 256-leaf)
+	stone := 256 - leaf - wood - sea
 	for k := range 3 {
-		a[k] = (s.leaf.amb[k]*leaf + s.wood.amb[k]*wood + s.stone.amb[k]*stone) >> 8
-		u[k] = (s.leaf.sun[k]*leaf + s.wood.sun[k]*wood + s.stone.sun[k]*stone) >> 8
+		a[k] = (s.leaf.amb[k]*leaf + s.wood.amb[k]*wood + s.stone.amb[k]*stone + s.sea.amb[k]*sea) >> 8
+		u[k] = (s.leaf.sun[k]*leaf + s.wood.sun[k]*wood + s.stone.sun[k]*stone + s.sea.sun[k]*sea) >> 8
 	}
 	return
 }
@@ -1425,7 +1432,8 @@ func more(p, col uint32, a int) uint32 {
 }
 
 // Mirror lets water and wet ground show what stands on it, upside down and moved by the waves; far and near are the colours that come
-// from the sky at the upper and at the lower edge of the picture, tint tells how much of them the water takes.
+// from the sky at the upper and at the lower edge of the picture, tint tells how much of them the water takes. Open water takes less of a
+// golden sky, or it would be grey; what it has of the gold are the glints that View.glints lays on it.
 func (s *Stage) Mirror(t int, far, near uint32, tint, amount int) {
 	c, f := s.C, s.F
 	w, h, W := c.W, c.H, c.W*2
@@ -1447,6 +1455,7 @@ func (s *Stage) Mirror(t int, far, near uint32, tint, amount int) {
 	if !some {
 		return
 	}
+	open := tint * (256 - s.red*141>>8) >> 8
 	Bands(0, h, 1, func(ya, yb int) {
 		for Y := 2 * ya; Y < 2*yb; Y++ {
 			y := Y >> 1
@@ -1480,7 +1489,11 @@ func (s *Stage) Mirror(t int, far, near uint32, tint, amount int) {
 						}
 					}
 				}
-				q[0], q[1] = Mix(q[0], sky, tint*v>>8), Mix(q[1], sky, tint*v>>8)
+				a := tint * v >> 8
+				if v == 255 {
+					a = open
+				}
+				q[0], q[1] = Mix(q[0], sky, a), Mix(q[1], sky, a)
 			}
 		}
 	})

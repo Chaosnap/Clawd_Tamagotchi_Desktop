@@ -5,7 +5,7 @@
 **1.1 里的新东西**
 
 * **标题画面**重做了：湖边的篝火、下雪天的家、星空下的夜宵摊、雪夜的温泉、放灯的码头，五个会动的场景轮流出现。喜欢哪一个，可以在设置里固定下来。
-* **光和影子**全部重新调过：窗户的光从墙根软软地铺开；人和东西的影子跟着灯和太阳走，脚边清楚，越远越淡；温室在夜里不再晃眼。
+* **光和影子**全部重新调过：窗户的光从墙根软软地铺开；一条条斜的光柱没有了，换成雾里的柔光，和树林里从叶缝落下来的光斑；人和东西的影子跟着灯和太阳走，脚边清楚，越远越淡；温室在夜里不再晃眼。
 * **一天里的光**变化更多：清晨是玫瑰色，傍晚从金色、淡紫走到深蓝，路灯和窗户一盏一盏亮起来。冬天黑得早，夏天黑得晚。
 * 有特别转场的地方，现在**每次进门**都有，不只是第一次。
 * 新的**图标**：它从电脑的窗口里爬了出来。
@@ -29,7 +29,7 @@
 
 An orange, square crab, and a whole small town for it to live in. Work the farm, go fishing, go down into the mine, cook, arrange the rooms and make friends; or press nothing at all and watch it live by itself. Chinese and English.
 
-**New in 1.1**: five living title pictures that take turns (or keep the one you like in the settings) · light and shadow made anew: windows throw a soft glow on the ground, shadows follow the lamps and the sun, firm at the feet and faint far away · a day with more colours: rose at dawn, gold in the evening, lilac after sunset, then deep blue, while lamps and windows come on one by one, early in winter and late in summer · the special ways into a house play every time · a new icon · a crash is gone that came when a lamp shone on young plants at night.
+**New in 1.1**: five living title pictures that take turns (or keep the one you like in the settings) · light and shadow made anew: windows throw a soft glow on the ground, slanting beams have given way to light that hangs softly in the mist and falls through the leaves, shadows follow the lamps and the sun, firm at the feet and faint far away · a day with more colours: rose at dawn, gold in the evening, lilac after sunset, then deep blue, while lamps and windows come on one by one, early in winter and late in summer · the special ways into a house play every time · a new icon · a crash is gone that came when a lamp shone on young plants at night.
 
 The packages are not signed, so your system stops the game the first time. macOS: double-click it once, then System Settings → Privacy & Security → “Open Anyway”. Windows: unpack the folder, then “More info” → “Run anyway”. Linux: run `./clawd`, or `./install.sh`.
 Worlds are kept apart from the program: they survive updates, and those of 1.0 and of the previews go on.

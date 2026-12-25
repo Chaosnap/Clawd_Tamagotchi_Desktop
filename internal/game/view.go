@@ -367,6 +367,9 @@ func (v *View) Draw(s *Scene) {
 		if p.G != nil || p.Spot.Kind != "die" {
 			st.Mirror(s.T, px.Mix(h.mid, h.low, 170), px.Mix(h.top, h.mid, 110), h.tone(), 190)
 		}
+		if p.G != nil {
+			v.glints()
+		}
 		haze := 16 + s.Now.Fog*90>>8 + s.Now.Rain*40>>8 + s.Now.Snow*40>>8 // light hangs in wet air
 		for _, l := range v.lamps {
 			if l.Sky {

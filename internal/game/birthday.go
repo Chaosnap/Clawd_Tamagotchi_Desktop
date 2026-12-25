@@ -92,8 +92,8 @@ func (w *World) hideGuests() (l []*Folk) {
 	l = l[:min(8, len(l))]
 	mid, line := c.X+c.W/2, c.Floorline()
 	for i, f := range l {
-		x := mid + []int{-34, 36, -54, 58, -72, 76, -44, 48}[i]
-		f.put(home, x, line+[]int{15, 14, 11, 10, 16, 15, 5, 5}[i])
+		x := mid + []int{-28, 36, -48, 58, -74, 76, 20, 48}[i] // two of them look over the table
+		f.put(home, x, line+[]int{8, 14, 7, 10, 16, 15, 4, 5}[i])
 		f.home, f.rest, f.Unseen = [2]int{x, line + 14}, false, false
 		f.Dir = b2i(x > mid)
 		w.direct(f, func(q *S) {
@@ -121,7 +121,7 @@ func surprise(s *S) {
 	s.A.Dir = Front
 	s.Say("hero", T("Oh. A power cut. How very unexpected, @. Come in, come in.", "哎呀，停电了。真是太意外了，@。快进来，快进来。"))
 	s.Hush()
-	s.Walk(c.X+c.W/2-8, c.Floorline()+19)
+	s.Walk(c.X+c.W/2-4, c.Floorline()+19)
 	s.A.Dir = Front
 	w.g.Sound("sneeze")
 	if len(l) > 1 {
@@ -250,7 +250,7 @@ func (w *World) party(s *S) int {
 			s.Wait(2)
 			s.settle()
 		}
-		s.Walk(mid-8, c.Floorline()+19)
+		s.Walk(mid-4, c.Floorline()+19)
 	} else {
 		s.Walk(mid, w.here.Spot.Line+15)
 	}

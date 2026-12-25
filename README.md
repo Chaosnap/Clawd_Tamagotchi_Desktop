@@ -17,9 +17,9 @@ By default the town keeps the time of your computer. When it is dark outside, it
 <p align="center"><img src="docs/img/titles.png" width="640" alt="Four more titles: a snowy evening at home, the night stall under the stars, the hot spring in the snow, the pier with floating lanterns"></p>
 
 * **A new title.** Five small living scenes in which Clawd and the neighbours spend their evening. Every start shows another one, or the one that you pick in the settings.
-* **Light made anew.** Windows throw a soft glow on the ground. Shadows follow the lamps and the sun, firm at the feet and faint far away.
+* **Light made anew.** Windows throw a soft glow on the ground. In the wood the sun falls through gaps in the leaves, and morning mist holds the light without an edge. Shadows follow the lamps and the sun, firm at the feet and faint far away.
 * **More colour in a day.** Rose at dawn, gold in the evening, lilac after sunset, then deep blue, while lamps and windows come on one by one. Night falls early in winter and late in summer.
-* Houses with a way in of their own show it every time.
+* Houses with a way in of their own show it every time. And there is a new icon.
 
 ## Download
 
@@ -70,7 +70,7 @@ Eleven neighbours have their own hours, tastes and stories. The camera is always
 | **The silicon mine**: 40 levels. It gets brighter on the way down, and less friendly. Keep some oil for the way back. | **The night stall**: guests only say that they want something hot, or sweet. Pick a dish, watch the fire, serve it warm. |
 | <img src="docs/img/tank.png" width="410" alt="A volcano in the particle tank"> | <img src="docs/img/wire.png" width="410" alt="A circuit puzzle"> |
 | **The particle tank**: 45 materials, about a hundred reactions. Find out. | **Circuits**: bring the light to the lamp. 60 repair orders, and a new one every day. |
-| <img src="docs/img/run.png" width="410" alt="The runner under northern lights"> | <img src="docs/img/hunt.png" width="410" alt="The bug hunt"> |
+| <img src="docs/img/run.png" width="410" alt="The runner on the beach, the sun goes down over the sea"> | <img src="docs/img/hunt.png" width="410" alt="The bug hunt"> |
 | **Crab run**: running sideways is what crabs are good at. | **Bug hunt**: there are bugs in the machine room, more with every wave. |
 | <img src="docs/img/darts.png" width="410" alt="A dartboard with three darts in the triple twenty"> | <img src="docs/img/easel.png" width="410" alt="A train on the easel"> |
 | **Darts**: 301 against the neighbours. There is a **claw machine**, too, with 24 soft toys. | **The easel**: 64 × 44 pixels, 45 colours. Hang the picture at home or give it away. |

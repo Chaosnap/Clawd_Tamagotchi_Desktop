@@ -160,3 +160,43 @@ func (v *View) lowSun(p *Place, s *Scene) {
 		return a * k >> 8 * k >> 8 * (70 + clamp((n-70)*2, 0, 186)) >> 8
 	}, v.sunCol(), false)
 }
+
+// glints lays the gold of a low sun on open water: short lines that come and go. They belong to the water and not to the screen.
+func (v *View) glints() {
+	st, sun := v.S, v.Hour.sun
+	low := max(256-abs(v.Min-1082)*256/80, 256-abs(v.Min-392)*256/64)
+	low = low * clamp((sun[0]-sun[2])*256/110, 0, 256) >> 8
+	if low < 8 {
+		return
+	}
+	const wide = 14 // each row of the water has one line in so many pixels, or none
+	col := px.Mix(v.Hour.low, px.RGB(255, 236, 190), 70)
+	vw, vh := v.span()
+	x0, y0, thick := v.X>>4, v.Y>>4, 2*v.Len(1)
+	for y := y0; y <= y0+vh; y++ {
+		Y := v.SY(y)
+		if Y < 0 || Y >= ViewH {
+			continue
+		}
+		for c := fdiv(x0, wide) - 1; c <= fdiv(x0+vw, wide); c++ {
+			u := v.T + hash(c, y, 421)&255
+			h := hash(c, y, 422+u>>7)
+			if h%1000 > 12+low*78>>8 {
+				continue
+			}
+			k := hash(h, c, 423)
+			x, n, a := c*wide+k%wide+u&127>>5, 3+k>>4%7, (84+k>>7%132)*px.Sin(u&127)>>14
+			for i := range n {
+				X := v.SX(x + i)
+				if X < 0 || X >= ViewW || st.Wet[Y*ViewW+X] != 255 || int(st.C.Z[Y*ViewW+X]) != Y {
+					continue
+				}
+				b := a
+				if i == 0 || i == n-1 {
+					b = a >> 1
+				}
+				st.Spark(2*X, 2*Y, thick, thick, col, b, b>>3, Y)
+			}
+		}
+	}
+}

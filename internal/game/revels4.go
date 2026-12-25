@@ -207,7 +207,7 @@ func (w *World) partyRoom() {
 	case "halloween", "harvest":
 		add("pumpkin_lamp", c.X+c.W-14, front, 0, 0) // not at the door, where it would hide him
 	case "birthday":
-		t := add("table_white", c.X+c.W/2, front, 0, 0)
+		t := add("table_white", c.X+c.W/2-38, front, 0, 0) // beside him, not before him
 		t.Pane = laid([]string{"cookies", "cake_birthday", "icecream"})
 		if w.feast == f {
 			t.Use = "feast"
