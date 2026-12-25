@@ -1,0 +1,48 @@
+Fusion-Pixel-Font.txt
+Go.txt
+github.com_ebitengine_hideconsole.txt
+github.com_ebitengine_oto_v3.txt
+github.com_ebitengine_purego.txt
+github.com_hajimehoshi_ebiten_v2.txt
+github.com_jfreymuth_pulse.txt
+golang.org_x_sync.txt
+golang.org_x_sys.txt
+GLIBC_2.34
+	linux-vdso.so.1 (0x0000ff3b96995000)
+	libc.so.6 => /lib/aarch64-linux-gnu/libc.so.6 (0x0000ff3b967a0000)
+	/lib/ld-linux-aarch64.so.1 (0x0000ff3b96950000)
+Server Name: pulseaudio
+Default Sink: auto_null
+language     1280x720, picture 2.00 times as large at 0,0, 60 ticks and 22 pictures a second
+title        1280x720, picture 2.00 times as large at 0,0, 61 ticks and 21 pictures a second
+form         1280x720, picture 2.00 times as large at 0,0, 60 ticks and 20 pictures a second
+found        小克, 120 coins, level 1, seaside 30,80
+sea          1280x720, picture 2.00 times as large at 0,0, 60 ticks and 19 pictures a second
+full         1600x1000, picture 2.50 times as large at 0,50, 45 ticks and 9 pictures a second
+back         1280x720, picture 2.00 times as large at 0,0, 61 ticks and 19 pictures a second
+mini         640x360, picture 1.00 times as large at 0,0, 60 ticks and 76 pictures a second
+window       1280x720, picture 2.00 times as large at 0,0, 60 ticks and 19 pictures a second
+world        1280x720, picture 2.00 times as large at 0,0, 60 ticks and 19 pictures a second
+left         小克, 120 coins, level 1, land 1244,622
+sound: 33.9 s taken by the loudspeaker, loudest 0.62, in 33.9 s
+folder       /home/runner/work/Clawd_Tamagotchi_Desktop/Clawd_Tamagotchi_Desktop/build/小克 home/.config/ClawdTamagotchi
+             photos/clawd_2026-12-25_190029.png, 142989 bytes
+             settings.json, 312 bytes
+             world1.json, 6511 bytes
+again-title  1280x720, picture 2.00 times as large at 0,0, 60 ticks and 20 pictures a second
+found        小克, 120 coins, level 1, land 1244,622
+again-world  1280x720, picture 2.00 times as large at 0,0, 61 ticks and 19 pictures a second
+left         小克, 120 coins, level 1, land 1220,634
+sound: 8.3 s taken by the loudspeaker, loudest 0.53, in 8.3 s
+folder       /home/runner/work/Clawd_Tamagotchi_Desktop/Clawd_Tamagotchi_Desktop/build/小克 home/.config/ClawdTamagotchi
+             photos/clawd_2026-12-25_190029.png, 142989 bytes
+             settings.json, 312 bytes
+             world1.json, 6528 bytes
+sound: 39.0 s arrived at the system, loudest 0.62
+installed; look for Clawd Tamagotchi in the menu of programs
+Exec="/home/runner/work/Clawd_Tamagotchi_Desktop/Clawd_Tamagotchi_Desktop/build/小克 home/.local/bin/clawd-tamagotchi"
+removed
+total 6332
+drwxr-xr-x  2 runner runner    4096 Dec 25 18:59 .
+drwxr-xr-x 15 runner runner    4096 Dec 25 18:59 ..
+-rw-r--r--  1 runner runner 6473953 Dec 25 18:59 Clawd_Tamagotchi_linux_arm64.tar.gz

@@ -1,0 +1,72 @@
+Fusion-Pixel-Font.txt
+github.com_ebitengine_hideconsole.txt
+github.com_ebitengine_oto_v3.txt
+github.com_ebitengine_purego.txt
+github.com_hajimehoshi_ebiten_v2.txt
+Go.txt
+golang.org_x_sync.txt
+build/Clawd Tamagotchi.app: replacing existing signature
+build/Clawd Tamagotchi.app: valid on disk
+build/Clawd Tamagotchi.app: satisfies its Designated Requirement
+Architectures in the fat file: build/Clawd Tamagotchi.app/Contents/MacOS/clawd are: x86_64 arm64 
+Audio:
+    Devices:
+        Apple Virtual Sound Device:
+          Default Input Device: Yes
+          Input Channels: 2
+          Manufacturer: Apple Inc.
+          Current SampleRate: 48000
+          Transport: Built-in
+          Input Source: Microphone
+        Apple Virtual Sound Device:
+          Default Output Device: Yes
+          Default System Output Device: Yes
+          Manufacturer: Apple Inc.
+          Output Channels: 2
+          Current SampleRate: 48000
+          Transport: Built-in
+          Output Source: Speakers
+        Null Audio Device:
+          Input Channels: 2
+          Manufacturer: Apple Inc.
+[CAMetalLayer nextDrawable] returning nil because allocation failed.   (61 times)
+language     640x360, picture 1.00 times as large at 0,0, 60 ticks and 60 pictures a second
+title        640x360, picture 1.00 times as large at 0,0, 60 ticks and 60 pictures a second
+form         640x360, picture 1.00 times as large at 0,0, 60 ticks and 59 pictures a second
+found        小克, 120 coins, level 1, seaside 30,80
+sea          640x360, picture 1.00 times as large at 0,0, 60 ticks and 60 pictures a second
+full         1024x768, picture 1.60 times as large at -0,96, 60 ticks and 55 pictures a second
+back         640x360, picture 1.00 times as large at 0,0, 60 ticks and 60 pictures a second
+mini         640x360, picture 1.00 times as large at 0,0, 60 ticks and 60 pictures a second
+window       640x360, picture 1.00 times as large at 0,0, 60 ticks and 60 pictures a second
+world        640x360, picture 1.00 times as large at 0,0, 60 ticks and 60 pictures a second
+left         小克, 120 coins, level 1, land 1244,622
+sound: 32.7 s taken by the loudspeaker, loudest 0.65, in 33.7 s
+folder       /Users/runner/work/Clawd_Tamagotchi_Desktop/Clawd_Tamagotchi_Desktop/build/小克 home/Library/Application Support/ClawdTamagotchi
+             photos/clawd_2026-12-25_190019.png, 142198 bytes
+             settings.json, 312 bytes
+             world1.json, 6735 bytes
+[CAMetalLayer nextDrawable] returning nil because allocation failed.   (11 times)
+again-title  640x360, picture 1.00 times as large at 0,0, 60 ticks and 60 pictures a second
+found        小克, 120 coins, level 1, land 1244,622
+again-world  640x360, picture 1.00 times as large at 0,0, 60 ticks and 60 pictures a second
+left         小克, 120 coins, level 1, land 1220,631
+sound: 8.2 s taken by the loudspeaker, loudest 0.55, in 8.4 s
+folder       /Users/runner/work/Clawd_Tamagotchi_Desktop/Clawd_Tamagotchi_Desktop/build/小克 home/Library/Application Support/ClawdTamagotchi
+             photos/clawd_2026-12-25_190019.png, 142198 bytes
+             settings.json, 312 bytes
+             world1.json, 6753 bytes
+[CAMetalLayer nextDrawable] returning nil because allocation failed.   (106 times)
+again-title  640x360, picture 1.00 times as large at 0,0, 59 ticks and 55 pictures a second
+found        小克, 120 coins, level 1, land 1220,630
+again-world  640x360, picture 1.00 times as large at 0,0, 60 ticks and 47 pictures a second
+left         小克, 120 coins, level 1, land 1221,598
+sound: 12.5 s taken by the loudspeaker, loudest 0.65, in 16.5 s
+folder       /Users/runner/work/Clawd_Tamagotchi_Desktop/Clawd_Tamagotchi_Desktop/build/小克 home/Library/Application Support/ClawdTamagotchi
+             photos/clawd_2026-12-25_190019.png, 142198 bytes
+             settings.json, 312 bytes
+             world1.json, 6753 bytes
+total 29008
+drwxr-xr-x   3 runner  staff        96 Dec 25 18:59 .
+drwxr-xr-x  25 runner  staff       800 Dec 25 18:59 ..
+-rw-r--r--   1 runner  staff  14136394 Dec 25 18:59 Clawd_Tamagotchi_mac.zip

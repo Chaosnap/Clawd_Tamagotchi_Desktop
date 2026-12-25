@@ -1,0 +1,41 @@
+Fusion-Pixel-Font.txt
+Go.txt
+github.com_ebitengine_hideconsole.txt
+github.com_ebitengine_oto_v3.txt
+github.com_ebitengine_purego.txt
+github.com_hajimehoshi_ebiten_v2.txt
+golang.org_x_sync.txt
+golang.org_x_sys.txt
+Name   : Audiosrv
+Status : Running
+2026/12/25 19:00:02 no sound: oto: initialization failed: WASAPI: oto: device not found, WinMM: oto: waveOutOpen failed: No more data is available.
+language     640x360, picture 1.00 times as large at 0,0, 44 ticks and 41 pictures a second
+title        640x360, picture 1.00 times as large at 0,0, 61 ticks and 59 pictures a second
+form         640x360, picture 1.00 times as large at 0,0, 59 ticks and 56 pictures a second
+found        小克, 120 coins, level 1, seaside 30,80
+sea          640x360, picture 1.00 times as large at 0,0, 60 ticks and 57 pictures a second
+full         1024x768, picture 1.60 times as large at 0,96, 59 ticks and 32 pictures a second
+back         640x360, picture 1.00 times as large at 0,0, 60 ticks and 57 pictures a second
+mini         640x360, picture 1.00 times as large at 0,0, 60 ticks and 58 pictures a second
+window       640x360, picture 1.00 times as large at 0,0, 60 ticks and 57 pictures a second
+world        640x360, picture 1.00 times as large at 0,0, 61 ticks and 60 pictures a second
+left         小克, 120 coins, level 1, land 1244,622
+sound: 0.0 s taken by the loudspeaker, loudest 0.00, in 31.5 s
+folder       D:\a\Clawd_Tamagotchi_Desktop\Clawd_Tamagotchi_Desktop\build\小克 home\ClawdTamagotchi
+             photos/clawd_2026-12-25_190033.png, 144262 bytes
+             settings.json, 312 bytes
+             world1.json, 6548 bytes
+2026/12/25 19:00:35 no sound: oto: initialization failed: WASAPI: oto: device not found, WinMM: oto: waveOutOpen failed: No more data is available.
+again-title  640x360, picture 1.00 times as large at 0,0, 60 ticks and 56 pictures a second
+found        小克, 120 coins, level 1, land 1244,622
+again-world  640x360, picture 1.00 times as large at 0,0, 60 ticks and 60 pictures a second
+left         小克, 120 coins, level 1, land 1220,631
+sound: 0.0 s taken by the loudspeaker, loudest 0.00, in 8.1 s
+folder       D:\a\Clawd_Tamagotchi_Desktop\Clawd_Tamagotchi_Desktop\build\小克 home\ClawdTamagotchi
+             photos/clawd_2026-12-25_190033.png, 144262 bytes
+             settings.json, 312 bytes
+             world1.json, 6565 bytes
+total 6920
+drwxr-xr-x 1 runneradmin 197121       0 Dec 25 18:59 .
+drwxr-xr-x 1 runneradmin 197121       0 Dec 25 18:59 ..
+-rw-r--r-- 1 runneradmin 197121 7079067 Dec 25 18:59 Clawd_Tamagotchi_windows_x64.zip

@@ -1,0 +1,2 @@
+https://github.com/Chaosnap/Clawd_Tamagotchi_Desktop/releases/tag/nightly
+release nightly renewed
