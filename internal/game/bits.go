@@ -604,8 +604,8 @@ func (w *World) drawDrops(v *View) {
 			v.Put(px.Get("y_sprinkler").F[0], x, y, px.Opt{})
 			if (w.Clock.Min()/10)%72 < 2 && v.T%3 == 0 {
 				k := v.T % 64
-				v.Dot(x+px.Cos(k*4)*12>>14, y-4+px.Sin(k*4)*6>>14, 1, 1, px.Water[5])
-				v.Dot(x+px.Cos(k*4+128)*9>>14, y-4+px.Sin(k*4+128)*5>>14, 1, 1, px.Water[4])
+				v.Dot(x+px.Cos(k*4)*24>>14, y-4+px.Sin(k*4)*15>>14, 2, 1, px.Water[5])
+				v.Dot(x+px.Cos(k*4+128)*15>>14, y-4+px.Sin(k*4+128)*9>>14, 2, 1, px.Water[4])
 			}
 		})
 	}

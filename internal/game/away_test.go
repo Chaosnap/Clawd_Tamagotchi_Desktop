@@ -13,9 +13,9 @@ func leaveFor(t *testing.T, own bool, d time.Duration) (before, after *World, g 
 	g = New(files, noSpeaker{}, now)
 	w := newWorld("小克", [2]int{}, own, 11)
 	g.enter(w, 1)
-	f := fieldSizes[0]
 	for i, c := range []string{"radish", "siliconbud", "strawberry"} {
-		p := w.dig("land", f[0]+i, f[1])
+		x, y := bedNo(i)
+		p := w.dig("land", x, y)
 		p.Crop, p.Gene, p.Wet = c, [3]int{1, 1, 1}, 1500
 	}
 	w.newAnimal("chicken", 2)
@@ -59,7 +59,8 @@ func TestAway(t *testing.T) {
 	if len(w.Diary) < 3 {
 		t.Errorf("only %d lines in the diary", len(w.Diary))
 	}
-	if p := w.plotAt[plotKey{"land", fieldSizes[0][0], fieldSizes[0][1]}]; p == nil || !p.ripe() {
+	bx, by := bedNo(0)
+	if p := w.plotAt[plotKey{"land", bx, by}]; p == nil || !p.ripe() {
 		t.Error("the radish is not ripe")
 	}
 	for _, p := range w.Plots {

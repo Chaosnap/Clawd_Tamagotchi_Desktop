@@ -40,7 +40,7 @@ func setCrops() {
 	}
 }
 
-// Plot is a bed of earth, 16 x 16 pixels.
+// Plot is a bed of earth that he has dug.
 type Plot struct {
 	In   string // place
 	X, Y int    // in beds
@@ -86,18 +86,12 @@ type plotKey struct {
 
 func (p *Plot) key() plotKey { return plotKey{p.In, p.X, p.Y} }
 
-// fieldSizes: how large the field is, by level: x, y, w, h in beds.
-var fieldSizes = [][4]int{{90, 40, 7, 3}, {90, 40, 10, 4}, {90, 40, 13, 5}, {90, 39, 13, 7}}
-
-// fieldPrices is what Bolt wants for the next size.
-var fieldPrices = []int{0, 240, 620, 1400}
-
 // inField tells whether a bed may be dug at a place.
 func (w *World) inField(in string, x, y int) bool {
 	switch in {
 	case "land":
-		f := fieldSizes[clamp(w.Fields-1, 0, len(fieldSizes)-1)]
-		return x >= f[0] && y >= f[1] && x < f[0]+f[2] && y < f[1]+f[3]
+		a := acreOf(x, y)
+		return a != nil && a.Size <= max(1, w.Fields)
 	case "greenhouse":
 		c := w.places[in].House.Cells[0]
 		return y == 0 && x >= 0 && x < greenBeds && c != nil
@@ -116,7 +110,10 @@ func (w *World) bedAt(p *Place, x, y int) (int, int) {
 		}
 		return (x - c.X - 24) / 18, 0
 	}
-	return fdiv(x, 16), fdiv(y, 16)
+	if a := acreAt(x, y, 0); a != nil {
+		return a.X + (x-a.At[0])/bedSize, a.Y + (y-a.At[1])/bedSize
+	}
+	return -1, -1
 }
 
 // bedPx is the middle of the lower edge of a bed.
@@ -125,7 +122,10 @@ func (w *World) bedPx(p *Place, x, y int) (int, int) {
 		c := p.House.Cells[0]
 		return c.X + 24 + x*18 + 9, c.Floorline() + 7
 	}
-	return x*16 + 8, y*16 + 14
+	if a := acreOf(x, y); a != nil {
+		return a.At[0] + (x-a.X)*bedSize + bedSize/2, a.At[1] + (y-a.Y)*bedSize + bedSize - 3
+	}
+	return 0, 0
 }
 
 func (w *World) plotHere(x, y int) *Plot { return w.plotAt[plotKey{w.here.ID, x, y}] }
@@ -218,6 +218,7 @@ func (w *World) reach(tool string) int { return [4]int{1, 2, 4, 6}[clamp(w.level
 // span lists the beds that he reaches from where he stands, the one before him first.
 func (w *World) span(task string, x, y int) [][2]int {
 	l := [][2]int{{x, y}}
+	home := acreOf(x, y) // he does not reach over into the next patch
 	switch task {
 	case "till": // two rows, away from him
 		n, dx, dy := w.reach("hoe"), 1, 1
@@ -227,7 +228,7 @@ func (w *World) span(task string, x, y int) [][2]int {
 		}
 		for i := range 3 {
 			for j := range 2 {
-				if at := [2]int{x + i*dx, y + j*dy}; len(l) < n && i+j > 0 && w.inField(w.here.ID, at[0], at[1]) && w.plotHere(at[0], at[1]) == nil {
+				if at := [2]int{x + i*dx, y + j*dy}; len(l) < n && i+j > 0 && acreOf(at[0], at[1]) == home && w.inField(w.here.ID, at[0], at[1]) && w.plotHere(at[0], at[1]) == nil {
 					l = append(l, at)
 				}
 			}
@@ -237,7 +238,7 @@ func (w *World) span(task string, x, y int) [][2]int {
 			for dy := -r; dy <= r; dy++ {
 				for _, dx := range [2]int{abs(dy) - r, r - abs(dy)} {
 					at := [2]int{x + dx, y + dy}
-					if p := w.plotHere(at[0], at[1]); len(l) < w.reach("can") && p != nil && p.Crop != "" && !p.Dead && p.Wet < 900 && !slices.Contains(l, at) {
+					if p := w.plotHere(at[0], at[1]); len(l) < w.reach("can") && p != nil && p.Crop != "" && !p.Dead && p.Wet < 900 && acreOf(at[0], at[1]) == home && !slices.Contains(l, at) {
 						l = append(l, at)
 					}
 				}
@@ -253,7 +254,7 @@ func (w *World) markBeds(g *Game, at *[2]int) {
 	x0, y0, x1, y1 := 1<<20, 1<<20, -1<<20, -1<<20
 	for _, q := range l {
 		x, y := w.bedPx(w.here, q[0], q[1])
-		x0, y0, x1, y1 = min(x0, x-8), min(y0, y-14), max(x1, x+8), max(y1, y+2)
+		x0, y0, x1, y1 = min(x0, x-9), min(y0, y-15), max(x1, x+9), max(y1, y+1)
 	}
 	v := g.view
 	x0, y0, x1, y1 = v.SX(x0)*2, v.SY(y0)*2, v.SX(x1)*2, v.SY(y1)*2
@@ -531,9 +532,10 @@ func (w *World) sprinkle(d Drop) {
 	if d.Q > 0 {
 		r = 2
 	}
-	x, y := fdiv(d.X, 16), fdiv(d.Y, 16)
+	x, y := w.bedAt(w.places[d.Place], d.X, d.Y)
+	home := acreOf(x, y)
 	for _, p := range w.Plots {
-		if p.In == d.Place && abs(p.X-x) <= r && abs(p.Y-y) <= r {
+		if p.In == d.Place && abs(p.X-x) <= r && abs(p.Y-y) <= r && acreOf(p.X, p.Y) == home {
 			p.Wet = 1500
 		}
 	}
@@ -593,48 +595,8 @@ func (w *World) drawPlots(v *View) {
 		}
 		return
 	}
-	if w.here.ID != "land" {
-		return
-	}
-	vw, vh := v.span()
-	x0, y0 := v.X>>4, v.Y>>4
-	f := fieldSizes[clamp(w.Fields-1, 0, len(fieldSizes)-1)]
-	if f[0]*16 > x0+vw || (f[0]+f[2])*16 < x0 || f[1]*16 > y0+vh+20 || (f[1]+f[3])*16 < y0 {
-		return
-	}
-	// the border of the field
-	for x := f[0] * 16; x < (f[0]+f[2])*16; x += 3 {
-		v.Dot(x, f[1]*16-2, 1, 1, px.Grass[2])
-		v.Dot(x, (f[1]+f[3])*16+1, 1, 1, px.Grass[2])
-	}
-	for _, p := range w.Plots {
-		x, y := p.X*16, p.Y*16
-		if p.In != "land" || x+16 < x0 || x > x0+vw || y+16 < y0 || y-34 > y0+vh {
-			continue
-		}
-		a, b, c := px.Earth[3], px.Earth[4], px.Earth[2]
-		if p.Wet > 0 {
-			a, b, c = px.Earth[2], px.Earth[3], px.Earth[1]
-		}
-		v.Dot(x+1, y+1, 14, 14, a)
-		for j := range 3 {
-			v.Dot(x+1, y+2+j*5, 14, 1, b)
-			v.Dot(x+1, y+5+j*5, 14, 1, c)
-		}
-		if w.plotAt[plotKey{"land", p.X - 1, p.Y}] != nil {
-			v.Dot(x-1, y+1, 2, 14, a)
-			for j := range 3 {
-				v.Dot(x-1, y+2+j*5, 2, 1, b)
-				v.Dot(x-1, y+5+j*5, 2, 1, c)
-			}
-		}
-		if p.Rich > 0 {
-			for i := range 4 {
-				k := hash(p.X*4+i, p.Y, 141)
-				v.Dot(x+2+k%12, y+2+k>>4%12, 1, 1, px.Gold[2])
-			}
-		}
-		w.drawCrop(v, p, x+8, y+13)
+	if w.here == w.land {
+		w.drawAcres(v)
 	}
 }
 

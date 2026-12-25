@@ -28,9 +28,9 @@ func Watch(out io.Writer, season Season, min int, q Weather, seconds int) *Life 
 		w.Tools[k] = 1
 	}
 	w.Wear = LookOf("farmer").Outfit
-	f := fieldSizes[0]
 	for i, c := range []string{"radish", "carrot", "potato", "strawberry"} {
-		p := w.dig("land", f[0]+i, f[1])
+		x, y := bedNo(i)
+		p := w.dig("land", x, y)
 		p.Crop, p.Gene, p.Wet = c, [3]int{1, 1, 1}, 200
 	}
 	w.newAnimal("chicken", 2)

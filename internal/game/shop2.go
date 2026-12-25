@@ -728,8 +728,8 @@ func (s *shop) about(w *World, q *good) string {
 	switch kind {
 	case "":
 		if q.ID == "field" {
-			a, b := fieldSizes[clamp(w.Fields-1, 0, 3)], fieldSizes[clamp(w.Fields, 0, 3)]
-			return pick("From ", "从 ") + num(a[2]) + "×" + num(a[3]) + pick(" to ", " 格变成 ") + num(b[2]) + "×" + num(b[3]) + pick(" beds. The fence moves over by itself, slowly.", " 格。围栏会自己慢慢挪过去。")
+			a, b := num(bedsOf(w.Fields)), num(bedsOf(w.Fields+1))
+			return pick(a+" beds become "+b+". Bolt weeds the wild patches next to them. He apologises to every dandelion.", a+" 格变成 "+b+" 格。旁边长野草的地由螺丝清出来，他会跟每一棵蒲公英道歉。")
 		}
 		i := Items[q.ID]
 		t := i.Note.String()

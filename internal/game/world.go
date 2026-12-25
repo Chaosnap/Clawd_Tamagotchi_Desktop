@@ -45,6 +45,7 @@ type live struct {
 	autoT      int  // ticks since he began to
 	mind       mind
 	plotAt     map[plotKey]*Plot
+	cleared    int // how large the field is that can be seen on the land
 	mini       *px.Canvas
 	miniKey    int
 	feast      *Feast
@@ -189,6 +190,8 @@ func (g *Game) enter(w *World, slot int) {
 	w.land = newLand()
 	w.places["land"] = w.land
 	w.buildPlaces()
+	w.resettle()
+	w.clearAcres()
 	for _, d := range w.Planted {
 		w.growTree(d)
 	}

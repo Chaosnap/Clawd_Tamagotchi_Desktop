@@ -60,8 +60,8 @@ func TestTitleStill(t *testing.T) {
 		g, m := titleAt(i)
 		var l [3][]uint32
 		for k, at := range [3]int{700, 1400, 2050} {
-			for m.q.t < at {
-				g.skip = m.q.t < at-1
+			for m.q == nil || m.q.t < at {
+				g.skip = m.q == nil || m.q.t < at-1
 				g.Tick(&Input{Now: titleDay, MX: -1, MY: -1})
 			}
 			l[k] = slices.Clone(g.C.P)

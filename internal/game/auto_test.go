@@ -32,7 +32,8 @@ func TestIdeas(t *testing.T) {
 		}
 		w.Wear = LookOf("farmer").Outfit
 		for k, c := range []string{"radish", "carrot", "potato"} {
-			p := w.dig("land", fieldSizes[0][0]+k, fieldSizes[0][1])
+			x, y := bedNo(k)
+			p := w.dig("land", x, y)
 			p.Crop, p.Gene = c, [3]int{1, 1, 1}
 		}
 		w.newAnimal("chicken", 2)

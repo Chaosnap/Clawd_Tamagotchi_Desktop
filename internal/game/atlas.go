@@ -94,7 +94,7 @@ func (w *World) paintMini() *px.Canvas {
 			default:
 				k = px.Ink[2]
 			}
-			if w.inField("land", x/2, y/2) {
+			if w.tilled(x*T8+T8/2, y*T8+T8/2) {
 				k = px.Earth[3-y/2&1]
 			}
 			c.P[y*c.W+x] = px.Pal[k]

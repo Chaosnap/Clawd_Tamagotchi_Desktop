@@ -348,6 +348,9 @@ func (w *World) stepSound(x, y int) string {
 	}
 	switch g.At(x/T8, y/T8) {
 	case grass, forest, meadow:
+		if w.here == w.land && w.tilled(x, y) {
+			break
+		}
 		if w.season() == 3 {
 			return "step_snow"
 		}

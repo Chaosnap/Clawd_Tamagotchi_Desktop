@@ -14,7 +14,8 @@ func AloneCards() (l []Postcard) {
 			f.Met = id != "null"
 		}
 		for i := range 12 {
-			p := w.dig("land", fieldSizes[0][0]+i%6, fieldSizes[0][1]+i/6)
+			bx, by := bedNo(i)
+			p := w.dig("land", bx, by)
 			p.Crop, p.Gene, p.Age, p.Wet = []string{"radish", "carrot", "potato", "strawberry"}[i%4], [3]int{1, 1, 1}, 900+i*190, i%3*400
 		}
 		w.newAnimal("sheep", 1)

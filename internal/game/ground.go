@@ -21,6 +21,7 @@ const (
 	stairs
 	fall // falling water
 	void
+	turned // earth where something is going to grow; it lies on top of what the tiles say
 )
 
 // T8 is the size of a tile of the ground in pixels.
@@ -34,6 +35,7 @@ type Ground struct {
 	chunks map[int]*px.Pic
 	damps  map[int][]uint8
 	feet   [][2]int // where water falls down
+	soils  [][4]int // the patches of the field: left, top, right, bottom, in pixels
 }
 
 func newGround(w, h int) *Ground {
@@ -138,6 +140,16 @@ func (g *Ground) paint(p *px.Pic, x0, y0 int) {
 			k[y*w+x] = g.kindAt(x0+x-m, y0+y-up)
 		}
 	}
+	for _, q := range g.soils {
+		for y := max(q[1]-6, y0-up); y < min(q[3]+6, y0+chunkSize+4); y++ {
+			for x := max(q[0]-6, x0-m); x < min(q[2]+6, x0+chunkSize+m); x++ { // trodden down a little farther than it was dug
+				dx, dy, far := max(q[0]-x, x-q[2]+1, 0)*16, max(q[1]-y, y-q[3]+1, 0)*16, 51+(noise(x, y, 11, 31)-128)*4/15
+				if dx*dx+dy*dy <= far*far {
+					k[(y-y0+up)*w+x-x0+m] = turned
+				}
+			}
+		}
+	}
 	for y := range chunkSize {
 		for x := range chunkSize {
 			i := (y+up)*w + x + m
@@ -171,10 +183,10 @@ func (g *Ground) pixel(x, y int, k []uint8, i, w int) uint8 {
 			c = 5
 		}
 		below := k[i+w]
-		if below == path || below == plaza || below == sand || wet(below) || below == rocky {
+		if below == path || below == plaza || below == sand || wet(below) || below == rocky || below == turned {
 			return px.Grass[c-1]
 		}
-		if a := above(1); a == path || a == sand || wet(a) || a == plaza {
+		if a := above(1); a == path || a == sand || wet(a) || a == plaza || a == turned {
 			return px.Grass[c+1]
 		}
 		if above(1) == cliff || above(2) == cliff || above(3) == cliff {
@@ -222,6 +234,21 @@ func (g *Ground) pixel(x, y int, k []uint8, i, w int) uint8 {
 			}
 		}
 		return px.Earth[5]
+	case turned:
+		if above(1) != turned || k[i+w] != turned {
+			return px.Earth[3]
+		}
+		cx, cy := fdiv(x, 9), fdiv(y, 6)
+		h := hash(cx, cy, 33)
+		if u, v := x-cx*9-h>>7%6, y-cy*6-h>>10%4; v == 0 && u >= 0 { // clods
+			if h%100 < 36 && u < 2+h>>12%3 {
+				return px.Earth[3]
+			}
+			if h%100 > 88 && u < 2 {
+				return px.Earth[5]
+			}
+		}
+		return px.Earth[4]
 	case sand:
 		if green(above(1)) || green(above(2)) {
 			return px.Sand[2]

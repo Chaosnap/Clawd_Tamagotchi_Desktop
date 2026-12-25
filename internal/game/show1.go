@@ -270,8 +270,7 @@ func showWeather(d *show) {
 // showFarm: from the bed to the harvest, and the animals.
 func showFarm(d *show) {
 	var w *World
-	f := fieldSizes[3]
-	bx, by := f[0]+4, f[1]+2
+	here, there := acres[1], acres[4] // in these two he digs beds
 	d.cut(turnTilt, true, func() {
 		w = d.world(0, 3, 500, Sunny)
 		w.Fields = 4
@@ -281,18 +280,19 @@ func showFarm(d *show) {
 		for _, k := range []string{"cow", "cow", "sheep", "sheep", "goat", "pig", "chicken", "chicken", "chicken", "duck", "duck"} {
 			w.newAnimal(k, 2)
 		}
-		for i, id := range []string{"wheat", "pea", "", "", "strawberry", "radish", "tulip"} {
-			for x := range f[2] {
-				if id == "" && x > 0 && x < 10 {
+		for i, id := range []string{"wheat", "", "strawberry", "radish", "", "pea", "tulip", "cabbage", "potato", "tulip", "strawberry"} {
+			a := acres[i]
+			for n := range a.W * a.H {
+				if id == "" && n%a.W < 3 && n/a.W < 2 {
 					continue
 				}
-				p := w.dig("land", f[0]+x, f[1]+i)
+				p := w.dig("land", a.X+n%a.W, a.Y+n/a.W)
 				p.Crop, p.Wet = cmp.Or(id, "carrot"), 900
-				p.Age = p.need() * (2 + (x*7+i*5)%3) / 4
+				p.Age = p.need() * (2 + (n*7+i*5)%3) / 4
 			}
 		}
-		x, y := w.bedPx(w.land, bx, by)
-		w.goTo("land", x-24, y+2, Right)
+		x, y := w.bedPx(w.land, here.X, here.Y)
+		w.goTo("land", x-20, y+2, Right)
 		w.camAt = nil
 	})
 	var beds []*Plot
@@ -300,16 +300,17 @@ func showFarm(d *show) {
 	d.tell(T("Dig, sow, water.", "翻地，播种，浇水。"))
 	d.act(700, func(s *S) {
 		x, y := s.A.Px()
-		for i := range 2 {
-			s.Walk(x+i*48, y)
+		wide := there.At[0] - here.At[0]
+		for i, a := range [2]acre{here, there} {
+			s.Walk(x+i*wide, y)
 			s.A.Dir = Right
 			s.Do("hoe")
 			for k := range 6 {
-				beds = append(beds, w.dig("land", bx+i*3+k%3, by+k/3))
+				beds = append(beds, w.dig("land", a.X+k%3, a.Y+k/3))
 			}
 		}
 		for i := range 2 {
-			s.Walk(x+48-i*48, y)
+			s.Walk(x+wide-i*wide, y)
 			s.A.Dir = Right
 			s.Do("sow")
 			for _, p := range beds[6-i*6 : 12-i*6] {
@@ -317,7 +318,7 @@ func showFarm(d *show) {
 			}
 		}
 		for i := range 2 {
-			s.Walk(x+i*48, y)
+			s.Walk(x+i*wide, y)
 			s.A.Dir = Right
 			s.Do("water")
 			for _, p := range beds[i*6 : 6+i*6] {
@@ -344,11 +345,12 @@ func showFarm(d *show) {
 	}
 	d.tell(T("30 crops. Their seeds can be crossed, and now and then one mutates.", "30 种庄稼。种子能杂交，偶尔还会变异。"))
 	d.act(700, func(s *S) {
-		x, y := w.bedPx(w.land, bx, by)
 		for i := range 5 {
-			s.Walk(x+i*16-10, y+4)
+			p := beds[[5]int{3, 4, 5, 9, 10}[i]] // the lower row of the one, then of the other
+			x, y := w.bedPx(w.land, p.X, p.Y)
+			s.Walk(x-13, y+2)
 			s.A.Dir = Right
-			w.tend(s, bx+i, by)
+			w.tend(s, p.X, p.Y)
 		}
 		s.Do("cheer")
 	})

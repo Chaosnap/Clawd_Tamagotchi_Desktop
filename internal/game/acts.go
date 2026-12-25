@@ -1843,7 +1843,7 @@ func (w *World) useItem(id string) {
 		})
 	case id == "sapling" && w.here == w.land:
 		x, y := hx, hy-2
-		if k := w.here.G.At(x/T8, y/T8); !green(k) || !w.here.Free(x, y-6, 20) || w.inField("land", x/16, y/16) || len(w.Planted) > 40 {
+		if !w.plantable(x, y-6) || len(w.Planted) > 40 {
 			w.g.Sound("no")
 			w.thinks(T("It would not be happy here. Grass, please, and some room.", "它在这儿不会开心的。要草地，还要一点空间。"))
 			return
@@ -1864,7 +1864,8 @@ func (w *World) useItem(id string) {
 		})
 	case id == "sprinkler" && w.here == w.land:
 		x, y := hx, hy-6
-		if !w.inField("land", x/16, y/16) {
+		bx, by := w.bedAt(w.land, x, y)
+		if !w.inField("land", bx, by) {
 			w.g.Sound("no")
 			w.thinks(T("It wants to stand in the field.", "它想站在田里。"))
 			return
@@ -1872,7 +1873,8 @@ func (w *World) useItem(id string) {
 		do(func(s *S) {
 			if w.take("sprinkler", 1) {
 				s.Do("build")
-				w.Sprinklers = append(w.Sprinklers, Drop{ID: "sprinkler", Place: "land", X: x/16*16 + 8, Y: y/16*16 + 9})
+				x, y := w.sprinklerAt(bx, by)
+				w.Sprinklers = append(w.Sprinklers, Drop{ID: "sprinkler", Place: "land", X: x, Y: y})
 			}
 		})
 	case id == "firework":

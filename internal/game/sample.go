@@ -22,9 +22,9 @@ func Samples() map[string][]byte {
 	g := New(files, noSpeaker{}, time.Date(2026, 7, 12, 10, 0, 0, 0, time.UTC))
 	w := richWorld(g, "小克", 1, 5, 600)
 	w.Stay = false
-	f := fieldSizes[0]
 	for i, c := range []string{"radish", "siliconbud", "strawberry"} {
-		p := w.dig("land", f[0]+i, f[1])
+		x, y := bedNo(i)
+		p := w.dig("land", x, y)
 		p.Crop, p.Gene, p.Wet = c, [3]int{1, 1, 1}, 200
 	}
 	w.newAnimal("chicken", 2)

@@ -196,7 +196,8 @@ func MenuCards() (l []Postcard) {
 		h := New(memStore{}, noSpeaker{}, at(4, 12, 18, 0))
 		h.enter(w, 1)
 		for k, c := range []string{"radish", "siliconbud", "strawberry"} {
-			p := w.dig("land", fieldSizes[0][0]+k, fieldSizes[0][1])
+			bx, by := bedNo(k)
+			p := w.dig("land", bx, by)
 			p.Crop, p.Wet = c, 1500
 		}
 		w.newAnimal("chicken", 2)

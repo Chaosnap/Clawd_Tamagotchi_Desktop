@@ -7,22 +7,22 @@ import (
 	"github.com/Chaosnap/Clawd_Tamagotchi_Desktop/internal/px"
 )
 
-// plant fills the field with what grows in a season: every column a crop, every row a little older; the last one is ripe.
+// plant fills the field with what grows in a season: every patch a crop, every row of it a little older; the last one is ripe.
 func (w *World) plant(s Season, fields int) {
 	w.Fields = fields
-	f := fieldSizes[fields-1]
 	var l []*Crop
 	for _, c := range cropOrder {
 		if strings.ContainsRune(c.Seasons, rune('0'+int(s))) {
 			l = append(l, c)
 		}
 	}
-	for x := range f[2] {
-		for y := range f[3] {
-			p := w.dig("land", f[0]+x, f[1]+y)
-			p.Crop = l[x%len(l)].ID
-			p.Age = p.need() * y / max(1, f[3]-1)
-			if y&1 == 0 {
+	for i, a := range acresOf(fields) {
+		for n := range a.W * a.H {
+			row := n / a.W
+			p := w.dig("land", a.X+n%a.W, a.Y+row)
+			p.Crop = l[i%len(l)].ID
+			p.Age = p.need() * (row + 1) / a.H
+			if (i+row)&1 == 0 {
 				p.Wet = 900
 			}
 		}
@@ -68,8 +68,9 @@ func FarmCards() (l []Postcard) {
 	}{{"spring", 520, Sunny, "water"}, {"summer", 1120, Sunny, "harvest"}, {"autumn", 1050, Rain, "hoe"}, {"winter", 700, Snow, "sow"}} {
 		w := farmWorld(g, Season(i), q.min, q.w)
 		if i == 1 {
-			for k := range 3 {
-				w.Sprinklers = append(w.Sprinklers, Drop{ID: "sprinkler", Place: "land", X: (92+k*4)*16 + 8, Y: 42*16 + 9})
+			for _, a := range acres[1:5] {
+				x, y := w.sprinklerAt(a.X+1, a.Y+1)
+				w.Sprinklers = append(w.Sprinklers, Drop{ID: "sprinkler", Place: "land", X: x, Y: y})
 			}
 		}
 		if i == 2 { // it has not been looked after
@@ -77,7 +78,7 @@ func FarmCards() (l []Postcard) {
 				p.Weed, p.Dead = k%7 == 2, k%11 == 5
 			}
 		}
-		field(w, num(200+i)+"_field_"+q.name, 96, 42, q.do)
+		field(w, num(200+i)+"_field_"+q.name, 78, 35, q.do)
 	}
 	w := farmWorld(g, 0, 640, Sunny)
 	at := w.land.Spots["pasture"]
@@ -101,24 +102,36 @@ func FarmCards() (l []Postcard) {
 	w.goTo("greenhouse", in[0]+70, in[1], Right)
 	g.wait(60)
 	shot("207_greenhouse")
-	// a garden as one has it after some springs: a row of each, most of it ripe, a friend who looks over the fence
+	// a garden as one has it after some springs: a patch of each, most of it ripe, a friend who looks over the fence
 	w = farmWorld(g, 0, 575, Sunny)
 	w.Wear = LookOf("farmer").Outfit
-	f := fieldSizes[3]
-	for i, id := range []string{"wheat", "pea", "tulip", "cabbage", "strawberry", "radish", "carrot"} {
-		for x := range f[2] {
-			if i >= f[3] {
-				break
-			}
-			p := w.dig("land", f[0]+x, f[1]+i)
-			p.Crop, p.Age, p.Wet = id, 0, 900
+	kinds := []string{"cabbage", "strawberry", "tulip", "carrot", "wheat", "radish", "pea", "potato", "tulip", "strawberry", "wheat"}
+	for i, a := range acres {
+		for n := range a.W * a.H {
+			p := w.dig("land", a.X+n%a.W, a.Y+n/a.W)
+			p.Crop, p.Age, p.Wet = kinds[i], 0, 900
 			p.Age = p.need()
-			if (x*7+i*5)%6 == 0 {
+			if (n*7+i*5)%6 == 0 {
 				p.Age = p.need() * 3 / 4
 			}
 		}
 	}
-	field(w, "210_garden", 95, 43, "water")
+	field(w, "210_garden", 78, 35, "water")
+	field(w, "211_garden_east", 90, 35, "")
+	field(w, "212_garden_north", 78, 27, "")
+	// and as it is in the first days: three patches, some of the beds dug and only a few of them watered, weeds where the others will be
+	w = stageWorld(g, 0, 3, 560, Sunny)
+	w.Fields = 1
+	for n := range bedsOf(1) {
+		if n%8 == 0 || n%8 == 5 {
+			continue
+		}
+		x, y := bedNo(n)
+		p := w.dig("land", x, y)
+		p.Crop = []string{"radish", "carrot", "potato"}[n%3]
+		p.Age, p.Wet = p.need()*(n%5)/5, 900*b2i(n%3 > 0)
+	}
+	field(w, "213_first_days", 78, 35, "water")
 	// all of them as they grow
 	for page := range 2 {
 		o := px.NewCanvas(W, H)

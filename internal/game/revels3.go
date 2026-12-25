@@ -180,7 +180,7 @@ func plantDay(s *S) int {
 		for range 600 {
 			q := w.land.Spots[One(r, []string{"garden", "pasture", "camp", "orchard", "glade", "windmill", "lotus", "station"})]
 			i, j := q[0]+r.In(-110, 110), q[1]+r.In(-80, 80)
-			if green(w.land.G.At(i/T8, j/T8)) && w.land.Free(i, j-6, 30) && w.land.Free(i, j+10, 20) && w.land.Free(i-16, j+10, 14) && !w.inField("land", i/16, j/16) {
+			if green(w.land.G.At(i/T8, j/T8)) && w.land.Free(i, j-6, 30) && w.land.Free(i, j+10, 20) && w.land.Free(i-16, j+10, 14) && acreAt(i, j-6, 14) == nil {
 				x, y = i, j
 				break
 			}

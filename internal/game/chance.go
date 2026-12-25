@@ -83,7 +83,7 @@ func (w *World) clearing(near, far, wide int) (int, int, bool) {
 			continue
 		}
 		if g := w.here.G; g != nil {
-			if k := g.At(x/T8, y/T8); k >= water && k != soft && k != plaza {
+			if k := g.At(x/T8, y/T8); k >= water && k != soft && k != plaza || w.here == w.land && acreAt(x, y, wide/2) != nil {
 				continue
 			}
 		}

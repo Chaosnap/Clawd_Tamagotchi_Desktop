@@ -259,7 +259,6 @@ func newLand() *Place {
 	l.put("b2_silo", 230, 57)
 	l.put("b2_well", 178, 68).Use = "well"
 	l.put("y_bin", 172, 71).Use = "bin"
-	l.put("y_scarecrow", 192, 78)
 	l.put("y_compost", 228, 66).Use = "compost"
 	l.put("y_seedmaker", 233, 67).Use = "seedmaker"
 	l.put("y_trough", 214, 66).Use = "trough"
@@ -267,9 +266,9 @@ func newLand() *Place {
 	l.put("y_cart", 224, 68)
 	l.put("n_haybale", 227, 61)
 	l.clear(174, 52, 70, 44)
-	l.spot("farm", 180, 79)
+	l.spot("farm", 186, 78)
 	l.spot("pasture", 218, 72)
-	for x := 176; x <= 238; x += 2 {
+	for x := 176; x <= 240; x += 2 {
 		if x < 206 || x > 211 {
 			l.put("y_fence", x, 53)
 		}
@@ -278,7 +277,7 @@ func newLand() *Place {
 		}
 	}
 	for y := 56; y <= 94; y += 2 {
-		l.put("y_fence_v", 240, y)
+		l.put("y_fence_v", 242, y)
 		if y < 70 || y > 78 {
 			l.put("y_fence_v", 174, y)
 		}
@@ -381,10 +380,36 @@ func newLand() *Place {
 	l.spot("orchard", 252, 100)
 
 	l.scatter()
+	l.farmland()
 	l.close()
 	l.Sort()
 	return l.Place
 }
+
+// farmland lays the ways between the patches of the field and puts there what a farm needs. It comes after everything that grows by chance, so
+// that all the trees of the valley stay where they have always been.
+func (l *lander) farmland() {
+	l.road(3, path, [2]int{196, 74}, [2]int{208, 76})
+	l.road(2, path, [2]int{186, 76}, [2]int{186, 86}, [2]int{187, 98}, [2]int{187, 111})
+	l.wilds()
+	for _, t := range farmThings {
+		l.Add(t.name, t.x, t.y)
+	}
+}
+
+type farmThing struct {
+	name string
+	x, y int
+}
+
+var farmThings = []farmThing{
+	{"y_scarecrow", 1682, 664}, {"n_haybale", 1692, 636}, {"y_barrel", 1505, 673}, {"y_crate", 1592, 676},
+	{"n_flowers_white", 1482, 692}, {"n_flowers_yellow", 1475, 714}, {"n_flowers_pink", 1603, 674}, {"n_flowers_blue", 1777, 690}, {"n_flowers_red", 1585, 746},
+	{"n_flowers_orange", 1853, 742}, {"n_flowers_violet", 1604, 546}, {"n_grass3", 1580, 704}, {"n_clover", 1599, 648}, {"n_grass3", 1855, 712}, {"n_grass1", 1498, 548},
+}
+
+// lane tells whether a tile lies on the way that leaves the farm to the south: nothing that grows by chance may stand there.
+func lane(x, y int) bool { return x >= 183 && x <= 190 && y > 94 && y < 111 }
 
 // rocks can be broken with the pick; what is in them besides stone.
 var rocks = map[string]string{"n_rock1": "", "n_rock2": "", "n_rock3": "clay", "n_boulder": "geode", "n_spire": "", "n_ore_copper": "copper", "n_ore_quartz": "quartz"}
@@ -435,7 +460,10 @@ func (l *lander) scatter() {
 		if d > 1 {
 			taken = append(taken, [2]int{x, y})
 		}
-		t := l.Add(name, x*8+r.N(8), y*8+r.N(8))
+		t := &Thing{S: px.Get(name)}
+		if i, j := x*8+r.N(8), y*8+r.N(8); !lane(x, y) {
+			t = l.Add(name, i, j)
+		}
 		t.Flip = r.P(50) && t.S.Same == 0
 		if what, ok := rocks[name]; ok {
 			t.Use, t.Arg = "rock", what

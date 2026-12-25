@@ -4,6 +4,9 @@ import "github.com/Chaosnap/Clawd_Tamagotchi_Desktop/internal/px"
 
 // scene collects what the view has to know.
 func (w *World) scene() *Scene {
+	if w.cleared != w.Fields {
+		w.clearAcres()
+	}
 	s := &Scene{Place: w.here, Minute: w.Clock.Min(), Season: w.season(), Weather: w.weather(), Now: *w.nowAir(), Bolt: w.bolt, BoltAt: w.boltAt, T: w.T, Phase: w.moonPhase()}
 	if l := w.light; l != nil { // a scene at another hour
 		s.Minute, s.Weather, s.Now = l.min, Sunny, l.air

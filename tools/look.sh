@@ -11,7 +11,7 @@ if go build -gcflags='github.com/Chaosnap/...=-e' -o /tmp/studio ./cmd/studio > 
 if go vet ./internal/... ./cmd/studio > look/vet.log 2>&1; then say "ok   vet"; else say "FAIL vet"; fi
 for a in $asked; do
   case $a in
-    test:*) go test -v -run "${a#*:}" ./internal/... > look/one.log 2>&1; r=$?; [ $r = 0 ] || { echo "==== $a"; grep -v 'no tests to run' look/one.log | head -60; } >> look/test.log ;;
+    test:*) go test -v -run "${a#*:}" ./internal/... > look/one.log 2>&1; r=$?; { echo "==== $a"; grep '_test.go:' look/one.log | head -80; } >> look/told.log; [ $r = 0 ] || { echo "==== $a"; grep -v 'no tests to run' look/one.log | head -60; } >> look/test.log ;;
     bench:*) go test -run XXX -bench "${a#*:}" -benchtime 100x ./internal/game > look/one.log 2>&1; r=$?; grep '^Bench' look/one.log >> look/summary.txt; [ $r = 0 ] || head -40 look/one.log >> look/test.log ;;
     *) /tmp/studio shots look "$a" > "look/$a.log" 2>&1; r=$? ;;
   esac

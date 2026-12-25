@@ -1,175 +1,808 @@
-"""Plants of the fields (sheet "crops", names p_...): five frames, seeds, sprout, young, grown, ripe. One bed is 16 x 16 pixels;
-anchor: middle of the lower edge of the bed. Tall plants reach over the bed behind."""
+"""Plants of the fields (sheet "crops", names p_...): five frames, seeds, sprout, young, grown, ripe. One bed carries one plant, and every
+plant leaves some earth free at its sides, so that one can count them. Anchor: the middle of the lower edge of the bed. Tall plants reach
+over the bed behind.
+
+The pictures: L l g d D are the greens from light to dark, a b the fruit and its shade, w W wood, t T earth colours, o O white, y Y gold."""
 from px import *
 
 S = Sheet("crops")
-KINDS = {}
+LETTERS = {"L": green[6], "l": green[5], "g": green[4], "d": green[3], "D": green[2], "w": wood[5], "W": wood[3], "t": wood[5], "T": wood[4], "o": grey[7], "O": grey[5], "y": gold[4], "Y": gold[3], "s": gold[2], "S": wood[4], "p": pink[4], "v": purple[4]}
+SEEDS = """
+.t....t..
+....t....
+.t.....t.
+"""
+SPROUT = """
+.ll.ll.
+lgl.lgl
+..gdg..
+...d...
+"""
 
 
-def kind(f):
-    KINDS[f.__name__] = f
-    return f
+def draw(c, text, at=-3, **own):
+    """Puts a picture of letters with the middle of its lowest row at (0, at)."""
+    rows = [r for r in text.split("\n") if r.strip(" ")]
+    w = max(len(r) for r in rows)
+    for j, r in enumerate(rows):
+        for i, k in enumerate(r):
+            if k not in ". ":
+                c.set(i - w // 2, at - len(rows) + 1 + j, own.get(k) or LETTERS[k])
 
 
-def crop(name, how, a, b, g=green, k=4, **kw):
+def crop(name, young, grown, ripe, a=0, b=0, at=-3, **own):
     fs = []
-    for stage in range(5):
-        c = Canvas(24, 34, 0, (12, 32))
-        if stage == 0:
-            for x, y in ((-4, -7), (2, -9), (-1, -4), (4, -5)):
-                c.rect(x, y, 2, 1, wood[6])
-        elif stage == 1:
-            for x in (-4, 3):
-                c.rect(x, -8, 1, 4, g[k - 1]).rect(x - 2, -9, 2, 1, g[k]).rect(x + 1, -10, 2, 2, g[k + 1])
-        else:
-            KINDS[how](c, stage, a, b, g, k, **kw)
+    for text, low in (SEEDS, -5), (SPROUT, -4), (young, at), (grown, at), (ripe, at):
+        c = Canvas(26, 36, 0, (13, 34))
+        draw(c, text, low, a=a, b=b, **own)
         fs.append(c)
     S.add("p_" + name, fs, tpf=1, sway=1)
 
 
-@kind
-def root(c, s, a, b, g, k, long=False):
-    for x in (-4, 3) if s < 4 else (-4, 4):
-        h = (0, 0, 5, 8, 9)[s]
-        for d in (-3, -1, 1, 3):
-            c.line(x, -5, x + d, -5 - h + abs(d), g[k if d < 0 else k - 1])
-            c.rect(x + d - 1, -6 - h + abs(d), 2, 2, g[k + 1 if d < 0 else k])
-        if s == 4:
-            c.rect(x - 2, -6, 5, 4, a).rect(x + 1, -5, 2, 3, b).rect(x - 1, -7, 3, 1, a)
+# ---- roots: leaves above, and when it is time the root looks out of the earth
+LEAVES = """
+....ll.....
+.ll.lgl.ll.
+lggl.gllggl
+lggglgdgggd
+.dgggggggd.
+..ddgdgdd..
+....dDd....
+"""
+SMALL = """
+..l...l..
+.lgl.lgl.
+.dgglggd.
+..dgggd..
+...dDd...
+"""
+crop("radish", SMALL, LEAVES, """
+....ll.....
+.ll.lgl.ll.
+lggl.gllggl
+lggglgdgggd
+.dgggggggd.
+..ddgdgdd..
+...aaaaa...
+..aaaaaab..
+..aaaaabb..
+...aabbb...
+.....b.....
+""", red[4], red[3])
+FERN = """
+.....l.....
+..l.lgl.l..
+.lgl.g.lgl.
+l.g.lgl.g.l
+gl.g.g.g.lg
+.gg.ggg.gg.
+..dgggggd..
+....dDd....
+"""
+crop("carrot", """
+...l.l...
+.l.lgl.l.
+lgl.g.lgl
+.gg.g.gg.
+..dgggd..
+...dDd...
+""", FERN, """
+.....l.....
+..l.lgl.l..
+.lgl.g.lgl.
+l.g.lgl.g.l
+gl.g.g.g.lg
+.gg.ggg.gg.
+..dgggggd..
+...aaaab...
+...aaaab...
+....aab....
+....ab.....
+""", orange[3], orange[2])
+BLADES = """
+.l.......l.
+.gl..l..lg.
+..g..l..g..
+..gl.g.lg..
+...g.g.g...
+...ggggd...
+....ggd....
+....dDd....
+"""
+crop("garlic", """
+.l..l..l.
+.gl.l.lg.
+..g.g.g..
+..ggggd..
+...dDd...
+""", BLADES, """
+.l.......l.
+.gl..l..lg.
+..g..l..g..
+..gl.g.lg..
+...g.g.g...
+...ggggd...
+....ggd....
+...oooaO...
+..oooaoOO..
+..oooaoOO..
+...ooaOO...
+""", wood[7], wood[6], o=wood[8], O=wood[6])
+crop("daikon", SMALL, """
+.lll...lll.
+lggll.llggl
+gd.lglgl.dg
+d..lgggl..d
+...dgggd...
+....dDd....
+""", """
+.lll...lll.
+lggll.llggl
+gd.lglgl.dg
+d..lgggl..d
+...dgggd...
+...ooooO...
+...ooooO...
+...ooooO...
+...oooOO...
+....oOO....
+""")
+crop("sweetpotato", """
+..ll.ll..
+.lgglggl.
+ll.dgd.ll
+dgg.d.ggd
+.d..D..d.
+""", """
+...ll.ll...
+.l.lgggl.l.
+lgl.ggg.lgl
+lggd.g.dggl
+.dg.dgd.gd.
+..d..D..d..
+""", """
+...ll.ll...
+.l.lgggl.l.
+lgl.ggg.lgl
+lggd.g.dggl
+.dg.dgd.gd.
+...aaaaa...
+..aaaaaabb.
+.baaaaabb..
+...bbbb....
+""", crab[2], crab[1])
+
+# ---- heads
+crop("cabbage", """
+..lll..
+.lgggl.
+lggdggd
+.dgggd.
+..ddd..
+""", """
+...LLLL...
+..LlllLl..
+.gLllllgg.
+lggllllggd
+lgggggggdd
+.ddgggddd.
+...dddd...
+""", """
+....LLLL....
+..LLoLLLLl..
+..LLLLLLll..
+lgLLLLLlllgl
+lggLLLllllgd
+lgggllllgggd
+.dgggggggdd.
+..dddgddd...
+....ddd.....
+""", o=green[7])
+crop("napa", """
+..lll..
+.lgLgl.
+lgLgLgd
+.gLgLd.
+..ddd..
+""", """
+...LoL...
+..LoLoL..
+.lLoLoLl.
+.lLoLoLl.
+lgLLoLLgd
+lggLoLggd
+.dgggggd.
+..ddddd..
+""", """
+....LL.....
+...LooLL...
+..LoLoLoL..
+..LoLoLoL..
+.lLoLoLoLl.
+.lLoLoLoLl.
+lgLLoLoLLgd
+lggLLoLLggd
+lgggooogggd
+.ddgoOogdd.
+...ddddd...
+""", o=grey[7], O=grey[5])
+
+# ---- low bushes
+MOUND = """
+....lll...
+..lllglll.
+.lllggggll
+.llggggggg
+.dgggddggd
+..dddDddd.
+"""
+crop("potato", MOUND, """
+...oo.......
+..loyoll....
+.lllollloo..
+llllggloyog.
+lllgggggogg.
+llgggggggggd
+.dgggdggggd.
+..dddDDddd..
+""", """
+...ll.ll....
+..lllgglll..
+.llllggglll.
+lllgggggglg.
+llggggggggg.
+.dggdgggdgd.
+.ttddDDddtt.
+tttT.ttt.ttT
+.TT.tttTT.T.
+.....TTT....
+""", t=wood[6], T=wood[4])
+crop("strawberry", """
+...ll.ll..
+.lllglgll.
+lggggggggd
+.dgdgggdd.
+...dDDd...
+""", """
+...lll.ll...
+.lllggllgll.
+llgggggggggg
+lgggogggogd.
+.dgoyogoyogd
+..ddogggod..
+....dDDd....
+""", """
+...lll.ll...
+.lllggllgll.
+llgggggggggg
+lggggdggdggd
+.dggggggggd.
+.aagdgaagdaa
+aaabdaaabaab
+.ab...ab..ab
+..b....b....
+""", red[4], red[2])
+crop("tea", """
+...L.L...
+..LlLlL..
+.lllglgg.
+.lgglggd.
+..ddDdd..
+""", """
+...L.L.L...
+..LlLlLlL..
+.llllllglg.
+llgllglgggg
+lgllggggggd
+.gggggggdd.
+..ddDDddd..
+""", """
+...L.L.L.L..
+.L.LlLlLlL..
+.LlllllllgL.
+Lllgllgllggg
+llllglllgggg
+llgllglggggd
+.glggggggdd.
+..dgggdddd..
+....DDDD....
+""")
+crop("chili", MOUND, """
+....lll....
+..lllggll..
+.lllogggll.
+llgggggoggg
+lggoggggggd
+.dgggggogd.
+..dddgddd..
+....DDD....
+""", """
+....lll....
+..lllggll..
+.lllgggggl.
+lllgagggagg
+llgaabgaabg
+.dgaabgaabg
+..dabggabd.
+..aabdDabaa
+...b.DD.aab
+.....DD..b.
+""", red[4], red[2])
+BUSH = """
+...llllll...
+..lllgglgg..
+.lllogggggg.
+lllgggggoggg
+llggoggggggd
+lggggggogggd
+.dggggggggd.
+..dddggddd..
+....DDDD....
+"""
+BERRIES = """
+...llllll...
+..lllgaalg..
+.laalgabggg.
+llabggggglaa
+llgggaagggab
+lgaagabggggd
+.dabggggaad.
+..ddgggdabd.
+....DDDD....
+"""
+crop("blueberry", MOUND, BUSH, BERRIES, blue[5], blue[3])
+crop("frostberry", MOUND, BUSH, BERRIES, sea[6], sea[4])
+crop("coffeebean", """
+...ll...
+.llgll..
+...ggll.
+.lggg...
+...wgg..
+...w....
+""", """
+....ll.....
+..llgll....
+.lgglgggl..
+...oggo....
+.llggggogg.
+lgg.gogg.gg
+...oggggo..
+.gggdggggg.
+.dd..W..dd.
+.....W.....
+.....W.....
+""", """
+....ll.....
+..llgll....
+.lgglgggl..
+..aaggaa...
+.laabgaabg.
+lgg.gggg.gg
+..aagaagaa.
+.gaabaabab.
+.dd.bWb.dd.
+.....W.....
+.....W.....
+""", red[4], red[2])
+
+# ---- on a pole
+CLIMB1 = """
+.....w.....
+.....w.....
+.....w.....
+.....w.....
+.....w.....
+...llwl....
+..lggwggl..
+..gg.wllg..
+.lldgwggg..
+.dgggwgdd..
+..dd.w.d...
+.....w.....
+"""
+CLIMB2 = """
+.....w.....
+.....w.....
+....lwll...
+..lllwggl..
+.lgg.wdgg..
+..dggogl...
+.lllgwggll.
+lggogwgdgg.
+.dgd.wlloyo
+..llgwggod.
+.lggogwggl.
+.dggdwgdgg.
+..ddlwggd..
+...dgwdd...
+.....w.....
+.....w.....
+"""
+CLIMB3 = """
+.....w.....
+....lwll...
+..lllwggl..
+.lgglwdggl.
+.dggggglgg.
+..lllgwggll
+.lggggwgdgg
+.dggdgglldd
+..lllgwgggl
+.lgggggwggg
+.dggdggwdgd
+..ddlgwggd.
+...dgggdd..
+.....w.....
+.....w.....
+"""
 
 
-@kind
-def head(c, s, a, b, g, k):
-    r = (0, 0, 4, 6, 7)[s]
-    c.disc(0, -6, r, g[k - 1], r * .75).disc(-1, -7, r - 1, g[k], r * .6)
-    for x in range(-r + 1, r, 3):
-        c.rect(x, -4 + (x % 2), 2, 1, g[k - 1])
-    if s > 2:
-        c.disc(0, -8, r - 3, a, r * .4).rect(-1, -8, 3, 1, b)
-    if s == 4:
-        c.rect(-r, -5, 2, 3, g[k + 1]).rect(r - 1, -6, 2, 3, g[k])
+def climber(name, a, b, fruit, *at):
+    """What climbs up a pole; fruit: a small picture that hangs at some places."""
+    fs = []
+    for text, low in (SEEDS, -5), (SPROUT, -4), (CLIMB1, -3), (CLIMB2, -3), (CLIMB3, -3):
+        c = Canvas(26, 36, 0, (13, 34))
+        draw(c, text, low)
+        fs.append(c)
+    rows = fruit.split()
+    for x, y in at:
+        for j, r in enumerate(rows):
+            for i, k in enumerate(r):
+                if k != ".":
+                    fs[4].set(x + i, y + j, {"a": a, "b": b, "g": green[3]}[k])
+    S.add("p_" + name, fs, tpf=1, sway=1)
 
 
-@kind
-def bush(c, s, a, b, g, k, n=6):
-    """A low round bush: flat shades, leaves at its edge, fruit all over it."""
-    rows = {2: (4, 8, 10, 8), 3: (4, 8, 12, 12, 14, 14, 12, 10), 4: (6, 10, 14, 14, 16, 18, 18, 16, 16, 12)}[s]
-    h = len(rows)
-    for i, w in enumerate(rows):
-        y = i - h
-        c.rect(-w // 2, y, w, 1, g[k - 1] if i > h * .7 else g[k])
-        if i < h * .55:
-            c.rect(-w // 2, y, max(2, w * 5 // 9 - i), 1, g[k + 1])
-    for i, (x, y) in enumerate(((-5, -4), (2, -6), (-2, -2), (5, -4), (-1, -8), (3, -3), (-7, -5), (6, -7))):  # single leaves
-        if y > -h + 1 and abs(x) < rows[y] // 2 - 1:
-            c.rect(x, y, 2, 1, g[k + (1 if i % 2 else -1)])
-    if s == 3:
-        for x, y in ((-4, -6), (1, -8), (4, -4)):
-            c.rect(x, y, 2, 1, grey[7])
-    if s == 4:
-        for x, y in ((-6, -5), (-2, -9), (1, -5), (5, -7), (-3, -3), (4, -3))[:n]:
-            c.rect(x, y, 2, 2, a).set(x + 1, y + 1, b)
+climber("tomato", red[4], red[3], ".g. aaa aab .bb", (-5, -15), (1, -14), (-3, -9), (3, -9))
+climber("cucumber", green[6], green[3], "g. ab ab ab ab .b", (-4, -15), (3, -14), (-1, -10), (4, -8))
+climber("eggplant", purple[3], purple[1], ".g. .a. aab aab .b.", (-5, -14), (2, -15), (-2, -9), (3, -9))
+climber("grape", purple[4], purple[2], "aaba abab .ab. .b..", (-6, -14), (1, -15), (-3, -9), (2, -8))
+climber("pea", green[7], green[5], "a. ab ab .b", (-5, -15), (2, -16), (-2, -11), (4, -10), (-5, -8), (1, -7))
+climber("soybean", gold[5], gold[3], "a. ab .a .b", (-5, -14), (1, -16), (4, -12), (-2, -9), (3, -7), (-5, -8))
 
+# ---- tall ones
+crop("corn", """
+.l.....l.
+.gl.l.lg.
+..g.l.g..
+..glgld..
+...ggd...
+...gd....
+...gd....
+""", """
+......t......
+....t.t.t....
+.....tTt.....
+......g......
+.l....g......
+..gl..g..ll..
+...gl.g.lg...
+....gggg.....
+......g......
+.ll...g....l.
+..ggl.g..lg..
+....gggglg...
+......ggg....
+......g......
+.l....g...l..
+..gl..g.lg...
+...ggggg.....
+......g......
+......d......
+""", """
+......t......
+...t..t..t...
+....t.T.t....
+.....tTt.....
+......g......
+......g......
+.l....g..ll..
+..gl..g.lg...
+...gl.gaag...
+....ggaaab...
+......aaab...
+.ll..gaaab.l.
+..ggl.gaab.g.
+....gggdbgg..
+..aagg.gg....
+..aaag.g.....
+.laaabgg..l..
+..gaabg..lg..
+...gbggglg...
+....dgggg....
+......g......
+......d......
+""", gold[4], gold[3], t=wood[6], T=wood[5])
+crop("wheat", """
+..l.l.l..
+.l.g.g.l.
+..gg.gg..
+...ggg...
+...gdg...
+....d....
+""", """
+.l...l...l.
+.ll.lgl.ll.
+.lg.lgl.gl.
+..g..g..g..
+..gl.g.lg..
+...g.g.g...
+...ggggg...
+.l..ggg..l.
+..gl.g.lg..
+...ggggg...
+....gdg....
+....gdg....
+.....d.....
+""", """
+.....a.....
+.a..aba..a.
+aba.aba.aba
+aba.aba.aba
+abaaabaaaba
+.ba..b..ab.
+..s..s..s..
+..s..s..s..
+...s.s.s...
+...s.s.s...
+...ssSss...
+.l..sSs..l.
+..g.sSs.g..
+...gsSsg...
+....sSs....
+.....S.....
+""", gold[4], gold[2], s=gold[3], S=wood[5])
+crop("rice", """
+..l.l.l..
+.l.g.g.l.
+..gg.gg..
+...ggg...
+...gdg...
+....d....
+""", """
+..l.....l..
+.l.g...g.l.
+....g.g....
+.l..g.g..l.
+..g.ggg.g..
+...gg.gg...
+....ggg....
+....gdg....
+....gdg....
+.....d.....
+""", """
+..aaa.aaa..
+.ab..g..ba.
+ab..g.g..ba
+ab..g.g..ba
+ab.lg.gl.ba
+b..gg.gg..b
+...g.g.g...
+.l..ggg..l.
+..gl.g.lg..
+...ggggg...
+....gdg....
+....gdg....
+.....d.....
+""", gold[4], gold[3])
+crop("leek", """
+.l..l..l.
+.gl.l.lg.
+..g.g.g..
+..ggggd..
+...oOo...
+""", """
+.l...l...l.
+.gl..l..lg.
+..g..g..g..
+..gl.g.lg..
+...g.g.g...
+...glgld...
+....ggd....
+....ggd....
+....LoO....
+....ooO....
+""", """
+.ll..l..ll.
+.lg..ll.gd.
+..gl.lg.g..
+..lg.lglg..
+...glggg...
+...glggd...
+...lgggd...
+....ggd....
+....ggd....
+....LgL....
+....ooO....
+....ooO....
+....ooO....
+....ooO....
+""", o=grey[7], O=grey[5])
+TULIP = """
+.....g.....
+.l..lgl..l.
+.g..lgl..g.
+.g...g...g.
+.g.l.g.l.g.
+..ggggggg..
+...ggdgg...
+....ddd....
+"""
+crop("tulip", """
+....l....
+.l.lgl.l.
+.g.lgl.g.
+..ggggg..
+...ddd...
+""", TULIP, """
+....a.a....
+a.a.aab.a.a
+aab.aab.aab
+aab.abb.aab
+.g...g...g.
+.g...g...g.
+.g.l.g.l.g.
+..ggggggg..
+...ggdgg...
+....ddd....
+""", red[4], red[3])
+crop("sunflower", """
+....l....
+.ll.g.ll.
+..ggggg..
+.ll.g.ll.
+..ggdgg..
+....d....
+""", """
+....lll....
+...lLLLl...
+...lLLLl...
+....lgl....
+.....g.....
+.ll..g..ll.
+.lgl.g.lgl.
+...ggggg...
+.....g.....
+.ll..g..ll.
+.dggggggdd.
+.....g.....
+.....d.....
+""", """
+....a.a.a....
+..aaaaaaaaa..
+..aaabbbaaa..
+.aaabbbbbaaa.
+..aabbBbbaa..
+.aaabbbbbaaa.
+..aaabbbaaa..
+..aaaaaaaaa..
+....a.a.a....
+......g......
+.ll...g...ll.
+.lgll.g.llgl.
+...dggggggd..
+......g......
+.lll..g..lll.
+.dggggggggdd.
+......g......
+......g......
+......d......
+""", gold[4], wood[3], B=wood[1])
 
-@kind
-def vine(c, s, a, b, g, k, stripe=None):
-    for x, y in ((-6, -5), (5, -7), (-2, -9), (4, -3))[:s + 1]:
-        c.rect(x - 2, y - 1, 5, 3, g[k]).rect(x - 1, y - 2, 3, 1, g[k + 1]).rect(x - 1, y + 2, 3, 1, g[k - 1])
-    c.line(-6, -4, 5, -6, g[k - 1])
-    if s == 3:
-        c.rect(-2, -6, 4, 4, g[k + 1]).rect(1, -5, 1, 3, g[k - 1])
-    if s == 4:
-        c.disc(0, -6, 7, b, 5).disc(-1, -7, 6, a, 4)
-        for x in (-4, 0, 4):
-            c.line(x, -11 + abs(x) // 2, x + (x > 0) - (x < 0), -2, stripe or b)
-        c.rect(0, -13, 1, 2, g[k - 1]).rect(5, -10, 4, 3, g[k])
+# ---- on the ground
+VINE = """
+....lll.....
+...lgggl....
+.ll.dgd.lll.
+lggl.g.lgggl
+dggdgggd.dgd
+.d...g.gg.d.
+....dDd.....
+"""
+crop("watermelon", SMALL, VINE, """
+...l..g.....
+..lgl.g.ll..
+...aaabaagl.
+..baaabaabg.
+.abaabaaabab
+.abaabaabbab
+.abaabaabbab
+.bbaabaabbbb
+..bbabbabbb.
+...bbbbbbb..
+""", green[4], green[2])
+crop("pumpkin", SMALL, """
+....lll.....
+...lgggl.ay.
+.ll.dgd.yab.
+lggl.g.lggbl
+dggdgggd.dgd
+.d...g.gg.d.
+....dDd.....
+""", """
+......g.....
+..ll..gg....
+.lggaabaabb.
+..gaababaabb
+.aaababaabab
+.aaababaabab
+.aaababaabab
+.baababaabbb
+..bababbabb.
+...bbbbbbb..
+""", orange[3], orange[2])
+crop("siliconbud", """
+..y..g...
+..g..g.y.
+...g.gg..
+....gg...
+....g....
+""", """
+..y..y..y..
+.iiiiiiiii.
+yiIIIIIIIiy
+.iIIgggIIi.
+yiIIgggIIiy
+.iIIIIIIIi.
+.iiiiiiiii.
+..y..g..y..
+...y.g.....
+..gg.g.y...
+.....ggg...
+.....g.....
+.....d.....
+""", """
+..y..y..y..
+.iiiiiiiii.
+yiIIIIIIIiy
+.iIIaaaIIi.
+yiIIaaaIIiy
+.iIIaaaIIi.
+yiIIIIIIIiy
+.iiiiiiiii.
+..y..g..y..
+...y.g.....
+..gg.g.y...
+.....ggg...
+.....g.....
+.....d.....
+""", G_CYAN, G_CYAN, i=ink[2], I=ink[3], g=stone[4], d=stone[3])
+crop("starfruit", """
+....ll....
+..llgll...
+..lggggl..
+.dggdggd..
+...dWd....
+....W.....
+....W.....
+""", """
+....lll....
+..lllggll..
+.llggggggl.
+llgggogggg.
+lgogggggogg
+.dgggggggd.
+..ddgWgdd..
+.....W.....
+.....W.....
+.....W.....
+""", """
+....lll....
+..lllggll..
+.llgaggggl.
+llgaaaggag.
+lggababaaag
+.dgggggabab
+..aggWgdd..
+.aaa.Wa....
+.aba.aaa...
+.....aba...
+.....W.....
+""", gold[5], gold[3])
 
-
-@kind
-def stake(c, s, a, b, g, k, fruit=(2, 3)):
-    c.rect(-5, -22, 1, 21, wood[4]).rect(5, -22, 1, 21, wood[3]).rect(-5, -18, 11, 1, wood[4])
-    h = (0, 0, 8, 17, 20)[s]
-    for i, y in enumerate(range(-3, -h, -3)):
-        for x in (-5, 0, 5):
-            q = (i + x) % 3 - 1
-            c.rect(x + q - 1, y - 2, 4, 3, g[k - (i + x) % 2]).rect(x + q - 1, y - 2, 2, 1, g[k + 1])
-    if s == 3:
-        for x, y in ((-4, -12), (2, -9), (4, -15)):
-            c.rect(x, y, 2, 1, gold[5])
-    if s == 4:
-        for x, y in ((-6, -14), (-2, -9), (2, -16), (5, -11), (-4, -5), (3, -5)):
-            c.rect(x, y, *fruit, a).set(x + fruit[0] - 1, y + fruit[1] - 1, b)
-
-
-@kind
-def stalk(c, s, a, b, g, k, n=3, ear=(3, 5)):
-    h = (0, 0, 9, 18, 20)[s]
-    for i in range(n):
-        x = round((i - (n - 1) / 2) * (12 / n))
-        c.rect(x, -h, 1, h - 2, g[k - 1] if s < 4 or a not in gold else a)
-        for y in range(-h + 3, -4, 5):
-            c.line(x, y + 2, x + (3 if (y + i) % 2 else -3), y - 1, g[k])
-        if s >= 3:
-            c.rect(x - ear[0] // 2, -h - ear[1] + 2, *ear, a if s == 4 else g[k + 1]).rect(x + ear[0] // 2, -h - ear[1] + 3, 1, ear[1] - 1, b if s == 4 else g[k])
-
-
-@kind
-def corn(c, s, a, b, g, k):
-    h = (0, 0, 10, 22, 26)[s]
-    for x in (-4, 4):
-        c.rect(x, -h, 2, h - 2, g[k - 1])
-        for y in range(-h + 3, -5, 6):
-            c.line(x, y + 3, x - 4, y - 1, g[k], 2).line(x + 1, y + 1, x + 5, y - 3, g[k + 1], 2)
-        if s >= 3:
-            c.rect(x - 1, -h - 3, 1, 4, wood[5]).rect(x + 1, -h - 4, 1, 5, wood[5]).rect(x + 3, -h - 2, 1, 3, wood[5])
-        if s == 4:
-            c.rect(x + 1, -15, 3, 6, a).rect(x + 3, -14, 1, 5, b).rect(x, -11, 2, 4, g[k])
-
-
-@kind
-def flower(c, s, a, b, g, k, big=False):
-    if big:
-        h = (0, 0, 9, 19, 22)[s]
-        c.rect(0, -h, 1, h - 2, g[k - 1])
-        for y in (-h // 3, -h * 2 // 3):
-            c.rect(-4, y, 4, 2, g[k]).rect(1, y - 2, 4, 2, g[k])
-        if s == 3:
-            c.disc(0, -h, 3, g[k + 1])
-        if s == 4:
-            c.disc(0, -h, 6, a).disc(0, -h, 3, b)
-        return
-    h = (0, 0, 5, 8, 9)[s]
-    for x, d in ((-5, 0), (0, 2), (5, 1)):
-        c.rect(x, -h - d, 1, h + d - 2, g[k - 1]).rect(x - 2, -6, 2, 2, g[k]).rect(x + 1, -7, 2, 2, g[k])
-        if s >= 3:
-            c.rect(x - 1, -h - d - 3, 3, 4, a if s == 4 else g[k + 1])
-        if s == 4:
-            c.rect(x - 2, -h - d - 3, 1, 3, a).rect(x + 2, -h - d - 3, 1, 3, b).set(x, -h - d - 3, b)
-
-
-@kind
-def chipbud(c, s, a, b, g, k):
-    h = (0, 0, 6, 11, 12)[s]
-    c.rect(0, -h, 1, h - 2, stone[4]).rect(-3, -h + 3, 3, 1, stone[4]).rect(1, -h + 5, 3, 1, stone[4]).rect(-4, -h + 2, 2, 2, gold[3]).rect(4, -h + 4, 2, 2, gold[3])
-    if s >= 3:
-        c.rect(-4, -h - 7, 9, 7, ink[2]).rect(-3, -h - 6, 7, 5, ink[3])
-        for x in (-3, 0, 3):
-            c.rect(x, -h - 8, 1, 1, gold[4]).rect(x, -h, 1, 1, gold[4])
-        c.rect(-1, -h - 5, 3, 3, a if s == 4 else stone[3])
-
-
-for n, how, a, b, kw in (
-        ("radish", "root", red[4], red[3], {}), ("potato", "bush", wood[5], wood[4], dict(n=0)), ("strawberry", "bush", red[3], red[2], {}), ("cabbage", "head", green[6], green[7], {}), ("pea", "stake", green[6], green[5], dict(fruit=(2, 4))),
-        ("garlic", "root", wood[8], wood[6], {}), ("tulip", "flower", red[4], red[3], {}), ("tea", "bush", green[6], green[5], {}),
-        ("tomato", "stake", red[4], red[3], dict(fruit=(3, 3))), ("corn", "corn", gold[4], gold[3], {}), ("watermelon", "vine", green[4], green[2], dict(stripe=green[2])), ("chili", "bush", red[4], red[3], {}), ("blueberry", "bush", blue[4], blue[2], {}),
-        ("sunflower", "flower", gold[4], wood[2], dict(big=True)), ("eggplant", "stake", purple[3], purple[1], dict(fruit=(3, 5))), ("cucumber", "stake", green[5], green[3], dict(fruit=(2, 5))), ("rice", "stalk", gold[4], gold[3], dict(n=4, ear=(2, 4))),
-        ("pumpkin", "vine", orange[3], orange[2], {}), ("carrot", "root", orange[3], orange[2], {}), ("sweetpotato", "root", red[3], red[1], {}), ("grape", "stake", purple[4], purple[2], dict(fruit=(3, 5))), ("wheat", "stalk", gold[4], gold[3], dict(n=5, ear=(3, 6))),
-        ("soybean", "stake", green[6], green[4], dict(fruit=(2, 3))), ("napa", "head", green[7], grey[7], {}), ("daikon", "root", grey[7], grey[5], {}), ("leek", "stalk", green[5], green[4], dict(n=4, ear=(3, 7))), ("frostberry", "bush", sea[6], sea[5], {}),
-        ("coffeebean", "bush", red[3], red[2], {}), ("siliconbud", "chipbud", G_CYAN, G_CYAN, {}), ("starfruit", "stake", gold[5], gold[4], dict(fruit=(4, 4)))):
-    crop(n, how, a, b, **kw)
-c = Canvas(24, 24, 0, (12, 22))
-c.line(-3, -3, -4, -9, wood[4]).line(2, -3, 3, -8, wood[4]).rect(-6, -10, 3, 1, wood[5]).rect(3, -9, 3, 1, wood[5]).rect(-1, -4, 3, 1, wood[4])
+c = Canvas(26, 24, 0, (13, 22))
+c.line(-2, -3, -3, -9, wood[4]).line(1, -3, 2, -8, wood[4]).rect(-5, -10, 3, 1, wood[5]).rect(2, -9, 3, 1, wood[5]).rect(-1, -4, 3, 1, wood[4])
 S.add("p_dead", c)
-c = Canvas(24, 14, 0, (12, 12))
-c.rect(-4, -8, 3, 2, green[4]).rect(2, -6, 2, 3, green[5]).rect(-1, -5, 2, 2, green[3]).rect(5, -9, 1, 3, green[4])
+c = Canvas(26, 14, 0, (13, 12))
+c.rect(-7, -6, 3, 2, green[4]).rect(-6, -8, 1, 2, green[5]).rect(4, -5, 3, 2, green[5]).rect(6, -8, 1, 3, green[4]).rect(-4, -3, 2, 1, green[3]).rect(4, -3, 2, 1, green[3])
 S.add("p_weed", c)
