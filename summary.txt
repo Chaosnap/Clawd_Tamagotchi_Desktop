@@ -1,0 +1,5 @@
+ok   linux-x64      53 s  sound: 39.7 s taken by the loudspeaker, loudest 0.59, in 40.3 s sound: 39.5 s arrived at the system, loudest 0.59 
+ok   mac            65 s  sound: 41.0 s taken by the loudspeaker, loudest 0.65, in 41.9 s 
+ok   show          198 s  length 8:12.36  == end 3319 ticks took longer than 14 ms 3368 ticks took longer than 14 ms 
+ok   english       198 s  length 8:05.28  == end 3302 ticks took longer than 14 ms 3416 ticks took longer than 14 ms 
+ok   windows-x64    63 s  2026/12/25 18:55:24 no sound: oto: initialization failed: WASAPI: oto: device not found, WinMM: oto: waveOutOpen failed: No more data is available. sound: 0.0 s taken by the loudspeaker, loudest 0.00, in 40.2 s 

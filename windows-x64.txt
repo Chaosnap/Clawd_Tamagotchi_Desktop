@@ -1,0 +1,23 @@
+Fusion-Pixel-Font.txt
+Go.txt
+github.com_ebitengine_hideconsole.txt
+github.com_ebitengine_oto_v3.txt
+github.com_ebitengine_purego.txt
+github.com_hajimehoshi_ebiten_v2.txt
+golang.org_x_sync.txt
+golang.org_x_sys.txt
+Name   : Audiosrv
+Status : Running
+2026/12/25 18:55:24 no sound: oto: initialization failed: WASAPI: oto: device not found, WinMM: oto: waveOutOpen failed: No more data is available.
+title        640x360, picture 1.00 times as large at 0,0, 60 ticks and 61 pictures a second
+found        朋友, 1200 coins, level 12, seaside 248,80
+begins       640x360, picture 1.00 times as large at 0,0, 60 ticks and 59 pictures a second
+goes-on      640x360, picture 1.00 times as large at 0,0, 60 ticks and 59 pictures a second
+later        640x360, picture 1.00 times as large at 0,0, 59 ticks and 58 pictures a second
+sound: 0.0 s taken by the loudspeaker, loudest 0.00, in 40.2 s
+folder       D:\a\Clawd_Tamagotchi_Desktop\Clawd_Tamagotchi_Desktop\build\小克 home\ClawdTamagotchi Demo
+             settings.json, 312 bytes
+total 6924
+drwxr-xr-x 1 runneradmin 197121       0 Dec 25 18:55 .
+drwxr-xr-x 1 runneradmin 197121       0 Dec 25 18:55 ..
+-rw-r--r-- 1 runneradmin 197121 7084010 Dec 25 18:55 Clawd_Tamagotchi_demo_windows_x64.zip

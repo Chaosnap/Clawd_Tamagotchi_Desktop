@@ -1,0 +1,74 @@
+0:00.00  == arrival  Arrival
+0:01.01  A parcel comes in over the sea. To: anybody.
+0:08.90  On the lid: fragile, this side up, feed regularly.
+0:19.96  This is Clawd. A crab, and quite a square one.
+0:23.58  From today on he lives here. That is the whole game.
+0:27.56  == home  Home
+0:28.81  Six rooms. By day the light comes in through the windows.
+0:36.15  In the evening from the lamps and the fire.
+0:39.58  176 kinds of furniture, and most of them do something.
+0:46.66  Everything can be moved. The radio comes along with its table.
+0:51.91  A toilet in the living room? Nobody will stop you.
+0:55.76  Wallpaper hangs as soon as one looks at it.
+1:01.20  == weather  Light and weather
+1:02.21  The shadows go with the sun, and at night the lamps come on.
+1:08.21  By default it is as late here as on your computer. When it gets dark there, it gets dark here.
+1:17.61  It rains, it blows, it thunders. He has an umbrella.
+1:24.71  Four seasons, and this is the same tree in all of them.
+1:36.38  On a winter's night, with some luck, there are northern lights.
+1:40.98  == farm  The farm
+1:41.83  Dig, sow, water.
+1:47.21  Then wait. Here we can hurry; a real bed takes some days.
+1:54.21  30 crops. Their seeds can be crossed, and now and then one mutates.
+2:01.15  Cows, sheep, goats, pigs, chickens, ducks. They remember who strokes them.
+2:06.40  == kitchen  The kitchen
+2:07.08  82 dishes. The cutting and the heat are up to you.
+2:20.01  If you cut it crooked, he eats it all the same.
+2:40.76  == fishing  Fishing
+2:42.81  The camera goes down into the water with the line.
+2:46.88  9 waters, 51 kinds of fish. Some would rather stay.
+3:03.83  == mine  The silicon mine
+3:05.98  The mine has 40 levels. What lies in them is new every day.
+3:11.98  The deeper, the hotter. And the odder.
+3:16.81  On every fifth level somebody guards the way down.
+3:26.15  == arcade  The arcade
+3:26.83  Every machine in the arcade can be played.
+3:30.78  Crab Runner. Sideways, of course.
+3:36.61  Bugs crawl out of the screens. He takes that personally.
+3:41.15  60 broken things to repair, and a new one every day.
+3:45.45  A tank with 45 materials. More than one of them explodes.
+3:51.11  Darts against ten neighbours. Some of them are much too good.
+3:55.93  24 soft toys to win. The claw is as weak as everywhere.
+4:00.38  == stall  The night stall
+4:01.23  In the evening he may keep the stall.
+4:04.31  Guests do not order a dish. They only say what they feel like.
+4:15.38  They wait. But not for ever.
+4:22.38  == wardrobe  The wardrobe
+4:35.53  196 outfits. He can work the farm in every one of them.
+4:39.96  Or he turns into something else altogether.
+4:46.79  == folk  Neighbours and feasts
+4:47.48  Eleven neighbours. The right present makes them talk.
+4:59.54  28 feasts, on the same days as yours.
+5:06.71  Each of them has a game of its own.
+5:20.01  And on the last evening everybody counts backwards.
+5:44.03  == birthday  A birthday
+5:44.54  He asks for your birthday. On that day there will be a power cut.
+5:59.21  The cake leans a little, and one of the candles does not take no for an answer.
+6:07.38  And in the end the sky writes your name.
+6:16.71  == pictures  Pictures
+6:23.58  The camera is always at hand: poses, faces, colours, frames.
+6:38.08  Call out once, and the neighbours squeeze in.
+6:44.78  At the easel you do the painting yourself.
+6:52.46  Framed, it hangs on the wall at home.
+6:55.54  == alone  While you are away
+6:56.23  Leave him alone, and he lives by himself.
+7:10.13  75 ideas of his own. Which one it will be depends on the weather.
+7:23.46  And now and then something happens that nobody has expected.
+7:33.79  The same when the game is closed. He writes it down for you.
+7:41.73  == night  Good night
+7:43.58  Free, for macOS, Windows and Linux.
+7:46.54  GitHub: Chaosnap/Clawd_Tamagotchi_Desktop
+7:49.86  An unofficial fan work. Clawd belongs to Anthropic.
+7:53.76  Poses, expressions and costumes are inspired by Clawd on Desk by 鹿鹿 (@rullerzhou-afk).
+8:00.94  Good night.
+8:05.28  == end

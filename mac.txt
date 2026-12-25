@@ -1,0 +1,40 @@
+Fusion-Pixel-Font.txt
+github.com_ebitengine_hideconsole.txt
+github.com_ebitengine_oto_v3.txt
+github.com_ebitengine_purego.txt
+github.com_hajimehoshi_ebiten_v2.txt
+Go.txt
+golang.org_x_sync.txt
+build/Clawd Tamagotchi Demo.app: replacing existing signature
+build/Clawd Tamagotchi Demo.app: valid on disk
+build/Clawd Tamagotchi Demo.app: satisfies its Designated Requirement
+Architectures in the fat file: build/Clawd Tamagotchi Demo.app/Contents/MacOS/clawd are: x86_64 arm64 
+Audio:
+    Devices:
+        Apple Virtual Sound Device:
+          Default Output Device: Yes
+          Default System Output Device: Yes
+          Manufacturer: Apple Inc.
+          Output Channels: 2
+          Current SampleRate: 48000
+          Transport: Built-in
+          Output Source: Speakers
+        Apple Virtual Sound Device:
+          Default Input Device: Yes
+          Input Channels: 2
+          Manufacturer: Apple Inc.
+          Current SampleRate: 48000
+          Transport: Built-in
+          Input Source: Microphone
+        Null Audio Device:
+          Input Channels: 2
+          Manufacturer: Apple Inc.
+[CAMetalLayer nextDrawable] returning nil because allocation failed.   (63 times)
+title        640x360, picture 1.00 times as large at 0,0, 60 ticks and 60 pictures a second
+found        朋友, 1200 coins, level 12, seaside 248,80
+begins       640x360, picture 1.00 times as large at 0,0, 60 ticks and 60 pictures a second
+goes-on      640x360, picture 1.00 times as large at 0,0, 60 ticks and 55 pictures a second
+later        640x360, picture 1.00 times as large at 0,0, 60 ticks and 60 pictures a second
+sound: 41.0 s taken by the loudspeaker, loudest 0.65, in 41.9 s
+folder       /Users/runner/work/Clawd_Tamagotchi_Desktop/Clawd_Tamagotchi_Desktop/build/小克 home/Library/Application Support/ClawdTamagotchi Demo
+             settings.json, 312 bytes

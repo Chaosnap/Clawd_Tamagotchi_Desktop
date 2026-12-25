@@ -1,0 +1,24 @@
+Fusion-Pixel-Font.txt
+Go.txt
+github.com_ebitengine_hideconsole.txt
+github.com_ebitengine_oto_v3.txt
+github.com_ebitengine_purego.txt
+github.com_hajimehoshi_ebiten_v2.txt
+github.com_jfreymuth_pulse.txt
+golang.org_x_sync.txt
+golang.org_x_sys.txt
+GLIBC_2.34
+	linux-vdso.so.1 (0x00007ffc59b5d000)
+	libc.so.6 => /lib/x86_64-linux-gnu/libc.so.6 (0x00007f84db600000)
+	/lib64/ld-linux-x86-64.so.2 (0x00007f84db925000)
+Server Name: pulseaudio
+Default Sink: auto_null
+title        1280x720, picture 2.00 times as large at 0,0, 60 ticks and 47 pictures a second
+found        朋友, 1200 coins, level 12, seaside 248,80
+begins       1280x720, picture 2.00 times as large at 0,0, 60 ticks and 49 pictures a second
+goes-on      1280x720, picture 2.00 times as large at 0,0, 60 ticks and 53 pictures a second
+later        1280x720, picture 2.00 times as large at 0,0, 61 ticks and 31 pictures a second
+sound: 39.7 s taken by the loudspeaker, loudest 0.59, in 40.3 s
+folder       /home/runner/work/Clawd_Tamagotchi_Desktop/Clawd_Tamagotchi_Desktop/build/小克 home/.config/ClawdTamagotchi Demo
+             settings.json, 312 bytes
+sound: 39.5 s arrived at the system, loudest 0.59

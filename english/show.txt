@@ -1,0 +1,43 @@
+length 8:05.28  == end
+3302 ticks took longer than 14 ms
+  144.5 ms  arcade +0:18.96
+  126.3 ms  arrival +0:00.00
+   58.7 ms  fishing +0:14.66
+   50.1 ms  fishing +0:11.45
+   47.1 ms  fishing +0:00.01
+   44.1 ms  fishing +0:19.33
+   42.7 ms  farm +0:00.01
+   39.4 ms  home +0:01.63
+   37.1 ms  arrival +0:07.88
+   35.7 ms  weather +0:16.01
+   35.3 ms  mine +0:00.01
+   34.3 ms  weather +0:00.01
+title      half of the ticks below   6.4 ms, 95% below   6.9 ms
+arrival    half of the ticks below   9.3 ms, 95% below  10.3 ms
+home       half of the ticks below  20.0 ms, 95% below  22.3 ms
+weather    half of the ticks below  10.6 ms, 95% below  20.5 ms
+farm       half of the ticks below  10.4 ms, 95% below  11.0 ms
+kitchen    half of the ticks below   1.4 ms, 95% below  17.9 ms
+fishing    half of the ticks below  12.1 ms, 95% below  14.0 ms
+mine       half of the ticks below   8.9 ms, 95% below  13.2 ms
+arcade     half of the ticks below   9.1 ms, 95% below  14.9 ms
+3416 ticks took longer than 14 ms
+ 1153.5 ms  stall +0:00.00
+  211.7 ms  stall +0:02.01
+  100.7 ms  folk +0:23.81
+   68.1 ms  birthday +0:22.35
+   62.3 ms  birthday +0:14.85
+   61.4 ms  folk +0:14.81
+   57.0 ms  folk +0:17.31
+   56.0 ms  folk +0:12.31
+   50.4 ms  folk +0:19.48
+   48.6 ms  alone +0:14.08
+   47.0 ms  alone +0:00.01
+   44.8 ms  alone +0:22.91
+stall      half of the ticks below   8.9 ms, 95% below  20.0 ms
+wardrobe   half of the ticks below  16.2 ms, 95% below  18.4 ms
+folk       half of the ticks below  12.0 ms, 95% below  17.2 ms
+birthday   half of the ticks below  15.0 ms, 95% below  20.0 ms
+pictures   half of the ticks below  12.5 ms, 95% below  24.8 ms
+alone      half of the ticks below  10.5 ms, 95% below  19.1 ms
+night      half of the ticks below  10.5 ms, 95% below  11.9 ms
