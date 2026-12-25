@@ -34,7 +34,7 @@ step_stone: noise bp=2300 q=1.4 d=.009 v=.5 ; sin f=430,310 d=.01 v=.26 rnd=2 ga
 step_snow: noise bp=1300,1900 q=.9 n=.1 v=.1,.42,.2,.3,0 sh=5 rnd=2 gain=0.245
 hop: sin f=240,430 n=.075 v=.5,.4,0 ; noise lp=900 d=.01 v=.2 rnd=1 gain=0.708
 jump: sin f=260,640 n=.11 v=.5,.4,0 ; noise bp=900 q=1 d=.02 v=.16 rnd=.7 gain=0.661
-land: sin f=170,82 s=.02 d=.04 v=.8 ; noise lp=1000 d=.025 v=.5 rnd=1 gain=2.660
+land: sin f=170,82 s=.02 d=.04 v=.8 ; noise lp=1000 d=.025 v=.5 rnd=1 gain=1.545
 skate: noise bp=3800,5200,3600 q=1 n=.3 v=0,.34,0 rnd=2 gain=0.813
 scrub: noise bp=2100 q=.9 n=.1 v=0,.42,0 x=3/.12 rnd=1 gain=0.881
 
@@ -46,11 +46,11 @@ pop: sin f=320,1150 n=.055 v=.8,.55,0 ; noise bp=2400 q=1 d=.004 v=.3 rnd=1.5 ga
 crack: noise bp=2800 q=1 d=.008 v=1 ; noise bp=1700 q=1 at=.02 d=.014 v=.7 ; sin f=600,240 s=.01 d=.015 v=.45 rnd=2 gain=1.202
 knock: sin f=250,195 d=.03 v=.85 x=3/.16 ; noise bp=1200 q=1.5 d=.012 v=.6 x=3/.16 rnd=.5 gain=1.023
 hammer: sin f=920,720 d=.03 v=.4 ; noise bp=2600 q=1 d=.012 v=.8 ; sin f=210,150 d=.04 v=.7 rnd=1 gain=0.881
-axe: sin f=200,120 d=.04 v=.85 ; noise bp=1400 q=1 d=.02 v=.8 ; noise hp=3000 d=.01 v=.35 rnd=1 gain=1.479
+axe: sin f=200,120 d=.04 v=.85 ; noise bp=1400 q=1 d=.02 v=.8 ; noise hp=3000 d=.01 v=.35 rnd=1 gain=1.200
 pick: sin f=1750 fm=2.3/1 d=.05 v=.3 ; noise bp=3400 q=1 d=.008 v=.8 ; sin f=260,190 d=.02 v=.45 rnd=1.5 gain=0.861
 dig: noise lp=1600,500 n=.18 d=.05 v=.9 ; sin f=140,90 d=.03 v=.55 ; noise bp=3000 q=1 at=.07 d=.03 v=.2 rnd=1.5 gain=1.274
 splat: noise lp=1400,300 n=.16 d=.04 v=.9 ; sin f=220,90 s=.02 d=.04 v=.7 ; noise bp=2400 q=1 at=.03 d=.02 v=.3 rnd=1 gain=1.202
-rumble: noise lp=170 n=1.1 v=0,1.4,1.1,.6,0 ; sin f=62,48 n=1 v=0,.5,.4,0 rnd=1 gain=18.407
+rumble: noise lp=170 n=1.1 v=0,1.4,1.1,.6,0 ; noise bp=330 q=.7 n=1.1 v=0,.5,.4,.2,0 am=.5/11 ; sin f=62,48 n=1 v=0,.22,.18,0 rnd=1 gain=2.296
 thunder: noise lp=900,200 n=2.6 v=0,1.2,.5,.9,.4,.2,0 ; noise lp=110 n=2.6 v=0,1.4,1,.6,0 ; noise hp=2000 d=.03 v=.4 rnd=1.5 rev=.5 duck=.2 gain=1.973
 zap: saw f=2400,180 s=.05 n=.17 d=.06 v=.4 lp=7000 ; noise hp=3000 d=.03 v=.3 am=.9/70 rnd=1 gain=0.700
 rocket: noise bp=800,3000 q=1.6 n=.7 v=0,.4,.26,0 ; sin f=500,1900 n=.7 v=0,.18,.12,0 vib=.3/14 rnd=2 gain=0.676
@@ -59,7 +59,7 @@ glitch: pul f=1400,300,2100,180 sh=12 n=.17 v=.3 ; noise sh=30 n=.1 v=.18 rnd=3 
 scrape: noise bp=1800,2600,1700 q=1.4 n=.24 v=0,.5,.36,0 am=.6/60 rnd=2 gain=1.047
 
 // things
-door: noise lp=700 d=.03 v=.6 ; sin f=150,112 d=.05 v=.7 ; noise bp=2400 q=2 at=.02 d=.01 v=.4 ; saw f=210,330,260 n=.17 at=.03 bp=900 q=3 v=0,.09,0 rnd=.6 gain=1.759
+door: noise lp=700 d=.03 v=.6 ; sin f=150,112 d=.05 v=.7 ; noise bp=2400 q=2 at=.02 d=.01 v=.4 ; saw f=210,330,260 n=.17 at=.03 bp=900 q=3 v=0,.09,0 rnd=.6 gain=1.653
 bell: @glock note=76 v=.8 ; @glock note=81 at=.09 v=.74 ; sin f=4200 d=.3 v=.05 rnd=.1 rev=.5 gain=0.562
 clink: sin f=2900 d=.09 v=.34 ; sin f=4630 d=.05 v=.17 ; sin f=7100 d=.02 v=.1 rnd=1.2 rev=.2 gain=0.474
 cloth: noise bp=1300,2100,1200 q=.6 n=.24 v=0,.34,.16,.26,0 rnd=1.5 gain=0.631
@@ -102,10 +102,10 @@ bip: sin f=1760 n=.05 a=.004 v=.3 rnd=5 gain=0.266
 // instruments that somebody plays, and the beat of the games
 piano: @piano note=60 n=.5 v=.9 rnd=0 rev=.35 gain=0.794
 pluck: @harp note=60 v=.9 n=.4 ; @glock note=60 v=.42 rnd=0 rev=.3 gain=0.661
-kick: sin f=180,54 s=.035 d=.13 n=.45 v=1 ; noise lp=2600 d=.007 v=.5 rnd=0 gain=2.398
+kick: sin f=180,54 s=.035 d=.13 n=.45 v=1 ; noise lp=2600 d=.007 v=.5 rnd=0 gain=1.146
 snare: noise hp=1300 lp=8500 d=.07 v=.5 ; tri f=240,180 s=.02 d=.055 v=.5 rnd=0 gain=1.072
 hat: noise hp=7600 d=.024 v=.4 rnd=0 gain=0.724
-drum: sin f=200,112 s=.03 d=.12 v=.95 ; noise lp=1800 d=.012 v=.5 rnd=.5 gain=1.445
+drum: sin f=200,112 s=.03 d=.12 v=.95 ; noise lp=1800 d=.012 v=.5 rnd=.5 gain=1.358
 
 // mouths
 munch: noise bp=1500 q=.8 d=.03 v=.8 x=2/.13/-1/.8 ; noise bp=3200 q=1 at=.02 d=.015 v=.44 x=2/.13 rnd=1.5 gain=0.891

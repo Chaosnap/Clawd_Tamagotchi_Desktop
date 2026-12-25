@@ -83,7 +83,7 @@ func TestEffects(t *testing.T) {
 		for end > 0 && max(o[end-1], -o[end-1]) < 0.002 {
 			end--
 		}
-		if wrong || p < 0.03 || p > 1 || end > 12*Rate {
+		if wrong || p < 0.03 || p > 0.9 || end > 12*Rate { // above that it is torn, however soft it may seem to an ear that hears nothing deep
 			t.Errorf("%s: peak %.2f, %.2f s, broken %v", n, p, float64(end)/2/Rate, wrong)
 		}
 	}

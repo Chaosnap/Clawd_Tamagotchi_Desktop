@@ -21,28 +21,6 @@ func films(dir string, only []string) {
 		l = append(l, dressFilm())
 	}
 	for _, f := range l {
-		if f.Name == "title" { // TRIAL
-			for _, q := range []struct{ loose, every, zoom int }{{7, 1, 1}, {9, 1, 1}, {12, 1, 1}, {7, 2, 1}, {7, 1, 2}, {12, 1, 2}} {
-				loose = q.loose
-				v := game.Film{Name: f.Name, Wait: f.Wait * q.every}
-				for i := 0; i < len(f.Pics); i += q.every {
-					p := f.Pics[i]
-					if q.zoom > 1 {
-						b := px.NewCanvas(p.W*q.zoom, p.H*q.zoom)
-						for y := range b.H {
-							for x := range b.W {
-								b.P[y*b.W+x] = p.P[y/q.zoom*p.W+x/q.zoom]
-							}
-						}
-						p = b
-					}
-					v.Pics = append(v.Pics, p)
-				}
-				n, _ := film(filepath.Join(dir, fmt.Sprintf("trial_%d_%d_%d.gif", q.loose, q.every, q.zoom)), v)
-				fmt.Printf("trial loose %d every %d zoom %d: %d KB\n", q.loose, q.every, q.zoom, n/1024)
-			}
-			loose = 5
-		}
 		n, err := film(filepath.Join(dir, f.Name+".gif"), f)
 		if err != nil {
 			panic(err)
@@ -67,15 +45,36 @@ func contact(f game.Film) *px.Canvas {
 	return o
 }
 
-// film writes a GIF. Every picture has its own 255 colours; what has not changed so that one could see it is left as it was.
+// film writes a GIF. Every picture has its own 255 colours; what has not changed so that one could see it is left as it was, and when it comes
+// to rest it gets its true colour. In the last pictures the colours of the first one come back, which had to do with 255 for everything:
+// nothing jumps when it begins again.
 func film(name string, f game.Film) (int64, error) {
+	const last = 8
 	var o gif.GIF
-	var shown []uint32
-	for _, c := range f.Pics {
+	var shown, was, first []uint32
+	rest := make([]uint8, f.Pics[0].W*f.Pics[0].H) // for how many pictures a pixel has not changed
+	for n, c := range f.Pics {
+		p := slices.Clone(c.P)
+		if k := n - len(f.Pics) + last; n > 0 && k >= 0 {
+			for i, v := range first {
+				if near(p[i], v, 12) && int(p[i]*2654435761>>29) <= k {
+					p[i] = v
+				}
+			}
+		}
+		for i := range rest {
+			if n > 0 && was[i] == p[i] {
+				rest[i] = min(rest[i]+1, 3)
+			} else {
+				rest[i] = 0
+			}
+		}
 		many := map[uint32]int{}
 		x0, y0, x1, y1 := c.W, c.H, 0, 0
-		same := func(i int) bool { return shown != nil && near(shown[i], c.P[i]) }
-		for i, v := range c.P {
+		same := func(i int) bool {
+			return n > 0 && near(shown[i], p[i], 5) && (rest[i] == 0 || rest[i] == 3 || near(shown[i], p[i], 2))
+		}
+		for i, v := range p {
 			if v &= 0xFFFFFF; !same(i) {
 				many[v]++
 				x, y := i%c.W, i/c.W
@@ -90,19 +89,27 @@ func film(name string, f game.Film) (int64, error) {
 		for _, v := range pal {
 			all = append(all, color.RGBA{uint8(v), uint8(v >> 8), uint8(v >> 16), 255})
 		}
-		im := image.NewPaletted(image.Rect(x0, y0, x1, y1), all)
-		next := make([]uint32, len(c.P))
+		size := 1
+		if f.Twice {
+			size = 2
+		}
+		im := image.NewPaletted(image.Rect(x0*size, y0*size, x1*size, y1*size), all)
+		next := make([]uint32, len(p))
 		copy(next, shown)
 		for y := y0; y < y1; y++ {
 			for x := x0; x < x1; x++ {
 				if i := y*c.W + x; !same(i) {
-					k := of[c.P[i]&0xFFFFFF]
-					im.SetColorIndex(x, y, k+1)
+					k := of[p[i]&0xFFFFFF]
+					for j := range size * size {
+						im.SetColorIndex(x*size+j%size, y*size+j/size, k+1)
+					}
 					next[i] = pal[k]
 				}
 			}
 		}
-		shown = next
+		if shown, was = next, p; n == 0 {
+			first = next
+		}
 		o.Image, o.Delay, o.Disposal = append(o.Image, im), append(o.Delay, f.Wait), append(o.Disposal, gif.DisposalNone)
 	}
 	w, err := os.Create(name)
@@ -116,12 +123,10 @@ func film(name string, f game.Film) (int64, error) {
 	return w.Seek(0, 1)
 }
 
-var loose = 5
-
-// near: nobody sees the difference between two colours.
-func near(a, b uint32) bool {
+// near tells whether no part of two colours is further apart than d.
+func near(a, b uint32, d int) bool {
 	for k := 0; k < 24; k += 8 {
-		if d := int(a>>k&255) - int(b>>k&255); d > loose || d < -loose {
+		if q := int(a>>k&255) - int(b>>k&255); q > d || q < -d {
 			return false
 		}
 	}

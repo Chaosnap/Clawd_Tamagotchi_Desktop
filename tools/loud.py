@@ -29,7 +29,8 @@ FADES = {'box': -7, 'celesta': -7, 'glock': -13, 'kalimba': -7.5, 'marimba': -7.
 KINDS = {-31: 'tick', -29: 'tock seed reel', -28: 'key', -27: 'step step_path step_grass step_sand step_wood step_stone step_snow hat scratch', -25: 'click paint bip', -23: 'tab page zip paper brush cloth stir',
          -21: 'voice_hero voice_moss voice_pagu voice_pip voice_otto voice_hoot voice_bolt voice_fern voice_kernel voice_lumi voice_null voice_oracle voice pour sweep scrub saw rustle fizz sizzle drip '
               'bubble hop sip swish radio robot shake',
-         -16: 'happy idea level star piano cheer bonk hammer axe pick splash snare kick drum train crack', -13: 'fanfare levelup bang burst thunder rumble', -18.5: ''}
+         -16: 'happy idea level star piano cheer bonk hammer axe pick splash snare kick drum train crack', -13: 'fanfare levelup bang burst thunder', -18.5: ''}
+TORN = .85  # no effect may come nearer to the edge than this: what is deep would else be made louder and louder, and an ear hears only that it tears
 
 
 def ask(*a):
@@ -117,6 +118,12 @@ def gain(names):
             print(p)
 
 
+def raw(peak):
+    """How high it would be without the rounding of snd.bound."""
+    u = (peak - .6) / .4
+    return peak if u <= 0 else .6 + .4 * u / max(.98 - u, .001)
+
+
 def sounds(names):
     said = {}
     for l in ask('-sounds', *names).splitlines():
@@ -130,7 +137,7 @@ def sounds(names):
             want = next((k for k, v in KINDS.items() if m[1] in v.split()), -18.5)
             g = re.search(r' gain=(\S+)', l)
             peak, now = said[m[1]]
-            v = (float(g[1]) if g else 1) * 10 ** ((want - now) / 20)
+            v = (float(g[1]) if g else 1) * min(10 ** ((want - now) / 20), raw(TORN) / raw(peak))
             l = re.sub(r' gain=\S+', '', l) + ' gain=%.3f' % v
         o.append(l)
     open(p, 'w', encoding='utf-8').write('\n'.join(o))

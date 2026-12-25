@@ -9,9 +9,10 @@ import (
 
 // Film is a row of pictures for the read-me: what a single picture cannot show.
 type Film struct {
-	Name string
-	Wait int // hundredths of a second from one to the next
-	Pics []*px.Canvas
+	Name  string
+	Wait  int  // hundredths of a second from one to the next
+	Twice bool // every pixel twice as large, for the head of a page
+	Pics  []*px.Canvas
 }
 
 const filmTicks = 4 // from one picture to the next
@@ -84,7 +85,7 @@ func titleFilm(abroad bool) Film {
 	defer func(a, b bool, v string) { Abroad, Version = a, v; SetEnglish(b) }(Abroad, english, Version)
 	Abroad, Version = abroad, "" // it will be looked at for longer than a version lasts
 	SetEnglish(abroad)
-	f := Film{Name: "title", Wait: 7}
+	f := Film{Name: "title", Wait: 7, Twice: true}
 	if abroad {
 		f.Name = "title_en"
 	}
