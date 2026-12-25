@@ -44,6 +44,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: bash tools/movie.sh $([ "$LANGUAGE_ASKED" = English ] && echo english) $([ "$ONLY_SOUND" = true ] && echo sound)
       - name: The video, as it is and not zipped
+        id: video
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
         with:
@@ -53,4 +54,8 @@ jobs:
         if: always()
         env:
           TOKEN: ${{ github.token }}
-        run: bash tools/publish_report.sh movie-report movie-report
+          LINK: ${{ steps.video.outputs.artifact-url }}
+          PRINT: ${{ steps.video.outputs.artifact-digest }}
+        run: |
+          [ -z "$LINK" ] || echo "     to fetch it, signed in: $LINK  sha256 $PRINT" >> movie-report/summary.txt
+          bash tools/publish_report.sh movie-report movie-report
