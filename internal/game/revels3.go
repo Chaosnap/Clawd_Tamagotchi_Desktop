@@ -1161,14 +1161,16 @@ func costumes(s *S) int {
 	n, spot, rest, flash := 0, 0, 40, 0
 	b = &bout{Name: pick("In the spotlight", "聚光灯下"), of: 3 * poses, Help: []string{g.keyName(KA), pick("strike a pose while the light is on you", "灯光照到你时摆个姿势")}}
 	moves := []string{"peace", "flip", "heartarms", "proud", "spin", "wink", "bow", "robodance"}
-	b.Draw = func(g *Game) {
-		v := g.view
-		x, y := v.SX(spot)*2, v.SY(line+6)*2
-		for j := 0; j < y; j += 2 { // the cone
-			hw := 10 + j*46/max(1, y)
-			g.C.Glaze(x-hw, j, 2*hw, 2, px.RGB(255, 244, 200), 26+b2i(flash > 0)*60)
-		}
+	light := w.bring("y_lamp", w.here, 180, line-5, 0) // it hangs too high to be seen; what one sees is mist without an edge, and him
+	light.Alpha = 255
+	light.Then = func(v *View) {
+		x, y := v.SX(spot), v.SY(line-5)
+		v.Light(Glow{X: spot, Y: line - 5, R: 48, Col: px.RGB(255, 236, 190), A: 150 + flash*10, H: 44}, true, nil)
+		v.later = append(v.later, func() {
+			v.S.Shaft(x-6, -10, 12, 26+flash*5, x-30, y+10, 60, 76+flash*9, px.RGB(255, 240, 204), v.T, 9999)
+		})
 	}
+	defer w.dismiss(light)
 	phase := r.N(256)
 	ok := s.bout(b, func(t int) bool {
 		phase += 2 + n/3
@@ -1229,6 +1231,7 @@ func costumes(s *S) int {
 	if !ok {
 		return -1
 	}
+	spot, _ = s.A.Px()
 	// the jury
 	jury := []string{"hoot", "lumi", "kernel"}
 	marks := [3]int{}

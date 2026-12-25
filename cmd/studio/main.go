@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/Chaosnap/Clawd_Tamagotchi_Desktop/internal/game"
@@ -32,7 +33,14 @@ func main() {
 	case "films":
 		films(dir)
 	case "show":
-		reel(dir, len(os.Args) > 3 && os.Args[3] == "english")
+		l := os.Args[min(3, len(os.Args)):]
+		if abroad := slices.Contains(l, "english"); slices.Contains(l, "1") {
+			reel(dir, abroad, 1)
+		} else if slices.Contains(l, "2") {
+			reel(dir, abroad, 2)
+		} else {
+			halves(dir, abroad)
+		}
 	case "play":
 		play()
 	case "saves": // two worlds as this version writes them, see game.Samples

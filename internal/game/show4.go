@@ -39,6 +39,7 @@ func showFolk(d *show) {
 		late          time.Duration
 		kind, more, n int
 	}{{"spring", 0, turnTea, 330, 150}, {"dragon", 0, turnTilt, 260, 150}, {"qixi", 0, turnPage, 330, 130}, {"summer", 0, turnSweep, 330, 130}, {"halloween", 2, turnPush, 360, 130}, {"xmaseve", 3, turnTea, 400, 160}} {
+		var tree *Thing
 		d.cut(q.kind, i&1 == 1, func() {
 			w = d.feast(q.id, q.late*time.Hour)
 			if q.id == "xmaseve" { // it snows on the lamps of the tree
@@ -49,8 +50,13 @@ func showFolk(d *show) {
 			if !d.ahead(1500, func() bool { return w.board != nil }) {
 				d.Miss = append(d.Miss, "folk: nobody plays at "+q.id)
 			}
-			d.ahead(q.more, nil)
+			if tree = w.here.called("y_fairtree"); tree != nil { // the last notes, and then all of it is alight
+				d.ahead(3000, func() bool { return tree.Data > treeLamps*4/5 })
+			} else {
+				d.ahead(q.more, nil)
+			}
 		})
+		d.wait(26)
 		d.tag = feastByID(q.id).Name.String()
 		switch i {
 		case 0:
@@ -58,7 +64,10 @@ func showFolk(d *show) {
 		case 3:
 			d.tell(T("Each of them has a game of its own.", "每个节日都有自己的玩法。"))
 		}
-		d.wait(q.n)
+		if tree != nil {
+			d.want(700, "the tree stays dark", func() bool { return tree.Data > treeLamps })
+		}
+		d.wait(q.n - 26)
 	}
 	d.hush()
 	d.high = false

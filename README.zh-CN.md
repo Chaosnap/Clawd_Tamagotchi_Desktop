@@ -107,6 +107,7 @@
 * [`AGENTS.md`](AGENTS.md)：接手前先看这个，人和 AI 都适用
 * [`docs/STATUS.md`](docs/STATUS.md)：做到哪了
 * [`docs/DESIGN.md`](docs/DESIGN.md) · [`docs/TECH.md`](docs/TECH.md) · [`docs/ART.md`](docs/ART.md)：玩法、技术、美术
+* [`demo/README.md`](demo/README.md)：自己演八分钟的演示程序，带字幕，录视频用
 
 ## 版权
 

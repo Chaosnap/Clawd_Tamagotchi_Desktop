@@ -1,6 +1,7 @@
 package game
 
 import (
+	"slices"
 	"strings"
 	"testing"
 )
@@ -13,7 +14,7 @@ func TestShow(t *testing.T) {
 		var g *Game
 		ticks := 0
 		seen := map[string]int{}
-		log, miss := Reel(nil, true, abroad, func(q *Game, chapter string, n int) {
+		log, miss := Reel(nil, true, abroad, 0, func(q *Game, chapter string, n int) {
 			g, ticks = q, n
 			seen[chapter]++
 			if d := q.show; d != nil && d.lineT == 0 && len(d.lines) > 2 {
@@ -67,12 +68,24 @@ func TestShowKeys(t *testing.T) {
 	}
 	g.press(KLeft)
 	at(0)
+	g.Blind = false
+	g.wait(110)
 	g.press(KA)
 	was := d.T
 	g.wait(50)
 	if d.T != was {
 		t.Error("the picture does not stand still")
 	}
+	with := slices.Clone(g.C.P)
+	g.press(KPeek)
+	if len(d.lines) == 0 || slices.Equal(with, g.C.P) || !slices.Equal(d.clean, g.C.P) {
+		t.Error("the words do not go while the picture is held")
+	}
+	g.press(KPeek)
+	if !slices.Equal(with, g.C.P) {
+		t.Error("the words do not come back")
+	}
+	g.Blind = true
 	g.press(KA)
 	g.wait(50)
 	if d.T == was {

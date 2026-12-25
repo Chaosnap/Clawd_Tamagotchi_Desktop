@@ -204,6 +204,12 @@ func (d *show) lead(in *Input) *Input {
 			d.start(d.at + 1)
 		case in.Press(KPeek):
 			d.mute = !d.mute
+			if d.pause && !d.g.Blind { // the picture stands still: only the words go or come
+				copy(d.g.C.P, d.clean)
+				if !d.mute {
+					d.write()
+				}
+			}
 		}
 	}
 	if d.pause {
@@ -594,8 +600,9 @@ func (d *show) drift(n int, to Air) {
 
 // ---- for the check
 
-// Reel plays the whole show without a window: see is called after every tick. It gives what was written when, and what went wrong.
-func Reel(snd Speaker, blind, abroad bool, see func(g *Game, chapter string, t int)) (log, miss []string) {
+// Reel plays the show without a window, all of it or the first or the second half: see is called after every tick. It gives what was
+// written when, and what went wrong.
+func Reel(snd Speaker, blind, abroad bool, half int, see func(g *Game, chapter string, t int)) (log, miss []string) {
 	Abroad = abroad
 	if snd == nil {
 		snd = noSpeaker{}
@@ -608,18 +615,31 @@ func Reel(snd Speaker, blind, abroad bool, see func(g *Game, chapter string, t i
 	g.Blind = blind
 	still := &Input{Now: showDay, MX: -1, MY: -1}
 	for range 160 { // the title
-		g.Tick(still)
-		see(g, "title", g.T)
+		if g.Tick(still); half < 2 {
+			see(g, "title", g.T)
+		}
 	}
 	g.Tick(&Input{Now: showDay, MX: -1, MY: -1, Held: 1 << KA, Hit: 1 << KA})
 	var d *show
 	for i := 0; i < 20*3600; i++ {
-		if g.Tick(&Input{Now: showDay, MX: -1, MY: -1}); g.show != nil {
-			d = g.show
-			see(g, d.parts[d.at].ID, d.T)
-		} else if d != nil {
+		g.Tick(&Input{Now: showDay, MX: -1, MY: -1})
+		if g.show == nil {
+			if d != nil {
+				break
+			}
+			continue
+		}
+		if d == nil {
+			if d = g.show; half == 2 {
+				d.Log, d.T = nil, 0
+				d.start(halfway)
+			}
+		}
+		if half == 1 && d.at == halfway {
+			d.over()
 			break
 		}
+		see(g, d.parts[d.at].ID, d.T)
 	}
 	if d == nil {
 		return nil, []string{"it did not begin"}
@@ -628,6 +648,17 @@ func Reel(snd Speaker, blind, abroad bool, see func(g *Game, chapter string, t i
 		d.Miss = append(d.Miss, "it does not end")
 	}
 	return d.Log, d.Miss
+}
+
+// halfway is the chapter with which the second half of the reel begins.
+const halfway = 8
+
+// Chapters lists the names of all chapters.
+func Chapters() (l []string) {
+	for _, p := range showParts() {
+		l = append(l, p.ID)
+	}
+	return
 }
 
 // Words is the line that is written below at the moment.

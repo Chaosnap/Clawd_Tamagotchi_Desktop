@@ -109,6 +109,7 @@ It is written in Go; the program computes every pixel and every sample itself. T
 * [`AGENTS.md`](AGENTS.md): read this first if you want to work on it, whether you are a person or an AI (Chinese)
 * [`docs/STATUS.md`](docs/STATUS.md): how far it is
 * [`docs/DESIGN.md`](docs/DESIGN.md) · [`docs/TECH.md`](docs/TECH.md) · [`docs/ART.md`](docs/ART.md): the game, the technique, the art
+* [`demo/README.md`](demo/README.md): a program that plays the game by itself for eight minutes, with subtitles, for making videos
 
 ## Rights
 
