@@ -21,6 +21,7 @@ tools/ci.sh          # 等当前提交的检查跑完，把报告取到 .ci/（�
 tools/ci.sh build    # 等三个平台的包打好，把日志和窗口截图取到 .build/
 tools/ci.sh look     # 提交标题以“(look 册名 …)”结尾时：只拍那几本截图册，取到 .look/，几分钟就有
 tools/ci.sh demo     # 演示程序：逐段的截图、字幕表、耗时，取到 .demo/
+tools/ci.sh movie    # 提交标题以“(movie)”结尾时：把演示渲染成 1080p60 的成片，关于它的一切（不含视频）取到 .movie/
 ```
 
 每份报告有几十兆，旧的会留在 `.git/` 里；占地方了就跑一次 `git gc --prune=now`。

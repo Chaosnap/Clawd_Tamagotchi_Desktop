@@ -87,10 +87,7 @@ func movie(dir string, abroad bool) {
 		}
 	}
 	fmt.Fprintf(os.Stderr, "ticks %d\nbegin %d\n", n, begin)
-	for _, m := range miss {
+	for _, m := range miss { // tools/movie.sh speaks of it, but there is a video all the same
 		fmt.Fprintln(os.Stderr, "MISSED", m)
-	}
-	if len(miss) > 0 {
-		os.Exit(1)
 	}
 }

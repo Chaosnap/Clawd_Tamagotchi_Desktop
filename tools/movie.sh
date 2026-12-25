@@ -22,8 +22,9 @@ go build -o /tmp/studio ./cmd/studio > "$rep/build.txt" 2>&1 && row "ok  " build
     -vf "scale=1920:1080:flags=neighbor,format=gbrp,scale=out_color_matrix=bt709:out_range=tv:flags=bicubic+accurate_rnd+full_chroma_inp,format=yuv420p" \
     -c:v libx264 -profile:v high -preset medium -crf 17 -x264-params "deblock=-1,-1:aq-mode=3:keyint=120" \
     -colorspace bt709 -color_primaries bt709 -color_trc bt709 -color_range tv "$reel/video.mp4" 2> "$rep/video.txt" &&
-  row "ok  " picture "$(grep -v MISSED "$rep/studio.txt" | tr '\n' ' ')" || { row FAIL picture "$(tail -3 "$rep/studio.txt" "$rep/video.txt" | tr '\n' ' ')"; exit 1; }
+  row "ok  " picture "$(grep -v MISSED "$rep/studio.txt" | tr '\n' ' ')" || { row FAIL picture "$(cat "$rep/studio.txt" "$rep/video.txt" | tail -n 6 | tr '\n' ' ')"; exit 1; }
 cp "$reel"/*.txt "$rep/"
+! grep MISSED "$rep/studio.txt" >> "$rep/summary.txt" || row FAIL show "something did not happen that should have"
 
 # the sound: as loud as other videos are, if there is room for it; nothing is squeezed
 ff "${sound[@]}" -af ebur128=peak=true:framelog=quiet -f null - 2> "$rep/loud.txt"

@@ -1,6 +1,6 @@
 一只橘色的方块螃蟹，和它的一整座小镇。你可以带它种田、钓鱼、下矿、做菜、布置房间、交朋友，也可以什么都不按，看它自己过日子。
 
-<img src="https://raw.githubusercontent.com/Chaosnap/Clawd_Tamagotchi_Desktop/COMMIT/docs/img/farm.png" width="640" alt="">
+<img src="https://raw.githubusercontent.com/Chaosnap/Clawd_Tamagotchi_Desktop/COMMIT/docs/img/fields.png" width="640" alt="">
 
 **1.2 里的新东西**
 
