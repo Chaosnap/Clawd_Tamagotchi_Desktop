@@ -608,6 +608,7 @@ func lightTree(s *S) int {
 		tree.Data = treeLamps
 		return n
 	}
+	w.board = nil // the last note is gone: now the tree has the picture to itself
 	tree.Data = treeLamps
 	s.A.Dir = Right
 	s.Wait(30)

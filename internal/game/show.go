@@ -50,8 +50,10 @@ type show struct {
 	lines []string // what is written below
 	lineT int      // for how long it has been there
 	need  int      // and how long it takes to read
-	high  bool     // it stands at the upper edge, because something else is below
-	mid   int      // the middle of the line, if that is not the middle of the window
+	axis  int      // its middle
+	above bool     // and whether it stands at the upper edge
+	high  bool     // the next line stands at the upper edge, because something else is below
+	mid   int      // its middle, if that is not the middle of the window
 	tag   string   // what this picture is called, in the corner below
 	nameT int      // ticks since the name of the chapter appeared; negative: it is still to come
 	tune  string
@@ -261,11 +263,11 @@ func (d *show) write() {
 	c := d.g.C
 	if len(d.lines) > 0 && d.lineT < d.need+100 {
 		y := H - 18 - 28*len(d.lines)
-		if d.high {
+		if d.above {
 			y = 16
 		}
 		for i, s := range d.lines {
-			lettered(c, d.mid-px.Text12.Width(s), y+i*28, s, px.Wood[8])
+			lettered(c, d.axis-px.Text12.Width(s), y+i*28, s, px.Wood[8])
 		}
 	}
 	if d.tag != "" {
@@ -328,7 +330,7 @@ func (d *show) tell(t Tx) {
 		d.wait(1)
 	}
 	s := t.String()
-	d.lines, d.lineT = px.Text12.Wrap(s, min(296, min(d.mid, W-d.mid)-10)), 0
+	d.lines, d.lineT, d.axis, d.above = px.Text12.Wrap(s, min(296, min(d.mid, W-d.mid)-10)), 0, d.mid, d.high
 	d.need = 48 + 11*len([]rune(s))
 	if english {
 		d.need = 56 + 7*len(s)/2

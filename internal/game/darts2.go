@@ -484,7 +484,11 @@ func (m *darting) instruments(on bool) {
 		if m.callT > 64 && m.callT&2 != 0 && m.phase != dpOver {
 			n = 4
 		}
-		g.huge(m.call, W/2, 274, n, m.callCol)
+		x, y := W/2, 274
+		if g.show != nil { // the words of the show stand there
+			x, y = 540, 222
+		}
+		g.huge(m.call, x, y, n, m.callCol)
 	}
 	party := m.mode == dartParty && m.party.over == 0
 	if on && (party || m.phase == dpAim && m.loosed < 3 && !m.void[0] && m.mode != dartParty) {

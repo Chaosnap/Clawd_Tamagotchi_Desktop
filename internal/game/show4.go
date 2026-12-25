@@ -38,7 +38,7 @@ func showFolk(d *show) {
 		id            string
 		late          time.Duration
 		kind, more, n int
-	}{{"spring", 0, turnTea, 330, 150}, {"dragon", 0, turnTilt, 260, 150}, {"qixi", 0, turnPage, 330, 130}, {"summer", 0, turnSweep, 330, 130}, {"halloween", 2, turnPush, 360, 130}, {"xmaseve", 3, turnTea, 400, 160}} {
+	}{{"spring", 0, turnTea, 330, 150}, {"dragon", 0, turnTilt, 260, 150}, {"qixi", 0, turnPage, 330, 130}, {"summer", 0, turnSweep, 330, 130}, {"halloween", 2, turnPush, 360, 130}, {"xmaseve", 3, turnTea, 400, 220}} {
 		var tree *Thing
 		d.cut(q.kind, i&1 == 1, func() {
 			w = d.feast(q.id, q.late*time.Hour)
@@ -294,10 +294,16 @@ func showAlone(d *show) {
 	d.wait(40)
 	d.tell(T("Leave him alone, and he lives by himself.", "你不动手，他就自己过日子。"))
 	d.wait(500)
-	d.cut(turnPush, false, func() {
-		d.ahead(2000, func() bool { x, _ := moss.Px(); return x >= from+54 || moss.signT > 0 && moss.sign == "stars" })
-	})
-	d.wait(250)
+	d.tag = "×6" // a snail takes its time
+	for range 270 {
+		if x, _ := moss.Px(); x >= from+54 || moss.signT > 0 && moss.sign == "stars" {
+			break
+		}
+		d.ahead(5, nil)
+		d.wait(1)
+	}
+	d.tag = ""
+	d.wait(270)
 
 	live(turnTilt, false, 0, 640, Sunny, "farmer", "pasture", 0, 10, func() {
 		idea("sheep", 1500, func() bool { return h().set == "count" })
