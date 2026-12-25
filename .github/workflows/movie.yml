@@ -28,9 +28,12 @@ jobs:
       cancel-in-progress: true
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    env:
+      ONLY_SOUND: ${{ inputs.sound || contains(github.event.head_commit.message, '(movie sound)') }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v7
+        if: env.ONLY_SOUND != 'true'
         with:
           go-version: "1.27.x"
           cache-dependency-path: go.mod
@@ -38,7 +41,6 @@ jobs:
       - name: Play, paint, listen, look again
         env:
           LANGUAGE_ASKED: ${{ inputs.language }}
-          ONLY_SOUND: ${{ inputs.sound || contains(github.event.head_commit.message, '(movie sound)') }}
           GH_TOKEN: ${{ github.token }}
         run: bash tools/movie.sh $([ "$LANGUAGE_ASKED" = English ] && echo english) $([ "$ONLY_SOUND" = true ] && echo sound)
       - name: The video, as it is and not zipped
