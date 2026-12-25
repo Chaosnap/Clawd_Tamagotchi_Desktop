@@ -77,19 +77,22 @@ func (s *Stage) Shaft(x0, y0, w0, a0, x1, y1, w1, a1 int, col uint32, t, base in
 	if high <= 0 {
 		return
 	}
+	m0, m1 := (2*x0+w0)<<8, (2*x1+w1)<<8 // its middle, and half its width: 1/256 of a pixel of F, or one would see its rows
+	h0, h1 := w0*3<<7, w1*3<<7
 	for y := max(0, 2*y0); y < min(f.H, 2*y1); y++ {
 		k := (y - 2*y0) * 256 / high
-		half := (2*w0 + 2*(w1-w0)*k>>8) * 3 / 4 * (208 + wave(y*3-t/3, 31)*96>>8) >> 8
-		mid := 2*x0 + w0 + (2*x1+w1-2*x0-w0)*k>>8 + (wave(y*2+t/4, 32)-128)*half>>9
-		e := (a0 + (a1-a0)*k>>8) * ease(k*4) >> 8 * ease((256-k)*4) >> 8 * (180 + wave(y*4-t/2, 33)*76>>8) >> 8
-		if e <= 0 || half <= 0 {
+		at := func(a, b int) int { return a + (b-a)*(y-2*y0)/high }
+		half := at(h0, h1) * (208<<8 + wave(y*3-t/3, 31)*96) >> 16
+		mid := at(m0, m1) + (wave(y*2+t/4, 32)-128)*(half>>9)
+		e := at(a0<<8, a1<<8) >> 4 * ease(k*4) >> 8 * ease((256-k)*4) >> 8 * (180 + wave(y*4-t/2, 33)*76>>8) >> 8 // 4096: 1
+		if e <= 0 || half < 256 {
 			continue
 		}
 		row := f.P[y*f.W : (y+1)*f.W]
-		for x := max(0, mid-half); x <= min(f.W-1, mid+half); x++ {
-			q := (x - mid) * 256 / half
+		for x := max(0, (mid-half)>>8); x <= min(f.W-1, (mid+half)>>8); x++ {
+			q := (x<<8 - mid) * 256 / half
 			q = 256 - q*q>>8
-			if n := q * q >> 8 * e >> 8; n > 0 && !s.Hidden(x, y, base) {
+			if n := q * q >> 4 * e >> 16; q > 0 && n > 0 && !s.Hidden(x, y, base) {
 				row[x] = more(row[x], col, n)
 			}
 		}
@@ -128,7 +131,7 @@ func (s *Stage) Bow(cx, cy, r, w, y0, y1, a, t int) {
 		for x := max(0, xa); x <= min(f.W-1, xb); x++ {
 			dx := float64(x - 2*cx)
 			d := int((math.Sqrt(dx*dx+dy*dy) - R) * 256 / W) // from the middle of it, 128 is its edge
-			n, u := e, 128-d*5/4
+			n, u := e, 128-d*3/2
 			if d > 150 { // the second one
 				n, u, d = e*56>>8, 128+(d-358)*3/4, (d-358)*5/8
 			}
@@ -138,7 +141,7 @@ func (s *Stage) Bow(cx, cy, r, w, y0, y1, a, t int) {
 			}
 			n = n * q >> 8 * q >> 8
 			col := spectrum[min(max(u, 0), 255)]
-			row[x] = more(Mix(row[x], col, n*150>>8)&0xFFFFFF, col, n*84>>8)
+			row[x] = more(Mix(row[x], col, n*200>>8)&0xFFFFFF, col, n*40>>8)
 		}
 	}
 }

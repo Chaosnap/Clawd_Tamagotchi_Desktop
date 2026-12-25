@@ -1175,13 +1175,14 @@ func (s *Stage) hues() {
 	s.leaf.sun = [3]int{u[0] + (min(m, u[0])-u[0])*k>>8, u[1] + (max(m, u[1])-u[1])*k>>8, u[2]}
 	for _, q := range []*[3]int{&s.wood.amb, &s.wood.sun} {
 		if q[0] > q[1] {
-			q[1] += (q[0] - q[1]) * 90 >> 8
+			q[1] += (q[0] - q[1]) * 120 >> 8
 		}
 		if q[2] > q[1] {
 			q[2] -= (q[2] - q[1]) * 110 >> 8
 		}
 	}
 	s.stone.amb[1] += max(a[2]-a[1], 0) * 26 >> 8
+	s.stone.amb[2] -= max(u[0]-u[2], 0) * max(a[2]-a[1], 0) >> 8 // a red sun under a blue sky: rose, but no magenta
 	s.stone.sun[1] += max(u[0]-u[1], 0) * 80 >> 8
 }
 
@@ -1194,6 +1195,9 @@ func (s *Stage) own(r, g, b int) (a, u [3]int) {
 	leaf := 0
 	if g > b {
 		leaf = min((g-b)*256/70, 256) * min(max((g-r-4)*256/14, 0), 256) >> 8 // the yellow grass of autumn is not green
+	}
+	if k := min(g, b) - r - 24; k > 0 { // the sea stays the sea; in red light it would be grey
+		leaf = max(leaf, min(k*256/60, 256))
 	}
 	wood := 0
 	if r > b {

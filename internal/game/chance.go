@@ -574,7 +574,7 @@ func saucer(s *S) {
 		v.Light(Glow{X: q.X, Y: q.Y, R: 50 + beam/4, Col: px.RGB(140, 240, 220), A: 60 + beam, H: 30}, false, nil)
 		if beam > 0 {
 			x, y0, y1, a := v.SX(q.X), v.SY(q.Y-q.Z), v.SY(q.Y), beam
-			v.later = append(v.later, func() { v.S.Shaft(x-5, y0-2, 10, a*5>>2, x-17, y1+6, 34, a/2, px.RGB(170, 255, 230), v.T, 9999) })
+			v.later = append(v.later, func() { v.S.Shaft(x-5, y0-2, 10, a, x-17, y1+8, 34, a*3/4, px.RGB(150, 250, 226), v.T, 9999) })
 		}
 	}
 	w.soundAt("ufo", hx, hy)
@@ -783,7 +783,7 @@ func bowEnds(s *S) {
 	q.Then = func(v *View) {
 		x0, y0 := v.SX(q.X), v.SY(q.Y)
 		v.lamps = append(v.lamps, px.Lamp{X: x0, Y: y0, H: 8, R: 46, Col: px.RGB(255, 236, 210), A: a / 2, Sky: true}) // the grass shines where it stands
-		v.later = append(v.later, func() { v.S.Bow(x0+236, y0+26, 236, 30, y0-170, y0+3, a, v.T) })
+		v.later = append(v.later, func() { v.S.Bow(x0+236, y0+26, 236, 38, y0-170, y0+3, a, v.T) })
 	}
 	t := w.lay("z_mark", "bow", x, y)
 	t.Lift = 0

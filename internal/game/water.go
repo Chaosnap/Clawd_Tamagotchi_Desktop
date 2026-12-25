@@ -306,7 +306,7 @@ func (v *View) sunBelow(c *cut, sun, t int) {
 	}
 	if c.hole[1] > 0 {
 		x, wide, deep := v.SX(c.hole[0]), v.Len(c.hole[1]-c.hole[0]), v.Len(c.Deep)
-		v.S.Shaft(x, line-3, wide, sun*150>>8, x-wide/3-lean*deep>>9, line+deep*7/8, wide*5/3, sun*16>>8, col, t, 9999)
+		v.S.Shaft(x, line-3, wide, sun*105>>8, x-wide/3-lean*deep>>9, line+deep*7/8, wide*5/3, sun*16>>8, col, t, 9999)
 		return
 	}
 	v.S.Veil(func(x, y int) int {

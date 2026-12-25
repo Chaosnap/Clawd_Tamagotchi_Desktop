@@ -115,7 +115,7 @@ func (v *View) wood(p *Place, s *Scene, skew, flat int) {
 					n = n * d >> 8
 				}
 			}
-			st.Dim(x, y, 4, 4, n*96>>8*v.sunlit>>8)
+			st.Dim(x, y, 4, 4, n*150>>8*v.sunlit>>8)
 		}
 	}
 	if !v.Fancy {
@@ -124,10 +124,10 @@ func (v *View) wood(p *Place, s *Scene, skew, flat int) {
 	col := v.sunCol()
 	skew = clamp(skew, -150, 150)
 	for _, k := range l {
-		v.lamps = append(v.lamps, px.Lamp{X: k.x, Y: k.y, H: k.r / 2, R: k.r * 2, Col: col, A: k.a * 104 >> 8, Sky: true})
+		v.lamps = append(v.lamps, px.Lamp{X: k.x, Y: k.y, H: k.r / 2, R: k.r * 9 / 4, Col: col, A: k.a * 170 >> 8, Sky: true})
 		v.later = append(v.later, func() {
 			long, wide, base := v.Len(74)+k.r, k.r*3/2, k.y+2
-			st.Shaft(k.x+long*skew>>8-wide/3, k.y-long*(256-flat)>>8, wide*2/3, 0, k.x-wide/2, k.y+k.r/3, wide, k.a*62>>8, col, v.T+k.seed*999, base)
+			st.Shaft(k.x+long*skew>>8-wide/3, k.y-long*(256-flat)>>8, wide*2/3, 0, k.x-wide/2, k.y+k.r/3, wide, k.a*88>>8, col, v.T+k.seed*999, base)
 			for j := range 6 { // what floats in it is seen for a moment
 				h := hash(j, k.seed, 403)
 				up := 6 + (h>>4+v.T/(5+j&1))%60
