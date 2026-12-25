@@ -15,7 +15,7 @@ import (
 
 func main() {
 	if len(os.Args) < 2 {
-		fmt.Println("studio sheets|shots|films|play|saves|show|movie folder [album [english]]")
+		fmt.Println("studio sheets|shots|films|play|saves|show|movie folder [album or film [english]]")
 		os.Exit(2)
 	}
 	dir := "."
@@ -31,7 +31,7 @@ func main() {
 		}
 		shots(dir, strings.Join(os.Args[min(3, len(os.Args)):], ""))
 	case "films":
-		films(dir)
+		films(dir, os.Args[min(3, len(os.Args)):])
 	case "show":
 		l := os.Args[min(3, len(os.Args)):]
 		if abroad := slices.Contains(l, "english"); slices.Contains(l, "1") {

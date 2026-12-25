@@ -14,9 +14,35 @@ import (
 	"github.com/Chaosnap/Clawd_Tamagotchi_Desktop/internal/px"
 )
 
-// films writes the moving pictures of the read-me.
-func films(dir string) {
-	for _, f := range append(game.Films(), dressFilm()) {
+// films writes the moving pictures of the read-me, those that are named or all of them.
+func films(dir string, only []string) {
+	l := game.Films(only...)
+	if len(only) == 0 || slices.Contains(only, "dress") {
+		l = append(l, dressFilm())
+	}
+	for _, f := range l {
+		if f.Name == "title" { // TRIAL
+			for _, q := range []struct{ loose, every, zoom int }{{7, 1, 1}, {9, 1, 1}, {12, 1, 1}, {7, 2, 1}, {7, 1, 2}, {12, 1, 2}} {
+				loose = q.loose
+				v := game.Film{Name: f.Name, Wait: f.Wait * q.every}
+				for i := 0; i < len(f.Pics); i += q.every {
+					p := f.Pics[i]
+					if q.zoom > 1 {
+						b := px.NewCanvas(p.W*q.zoom, p.H*q.zoom)
+						for y := range b.H {
+							for x := range b.W {
+								b.P[y*b.W+x] = p.P[y/q.zoom*p.W+x/q.zoom]
+							}
+						}
+						p = b
+					}
+					v.Pics = append(v.Pics, p)
+				}
+				n, _ := film(filepath.Join(dir, fmt.Sprintf("trial_%d_%d_%d.gif", q.loose, q.every, q.zoom)), v)
+				fmt.Printf("trial loose %d every %d zoom %d: %d KB\n", q.loose, q.every, q.zoom, n/1024)
+			}
+			loose = 5
+		}
 		n, err := film(filepath.Join(dir, f.Name+".gif"), f)
 		if err != nil {
 			panic(err)
@@ -90,10 +116,12 @@ func film(name string, f game.Film) (int64, error) {
 	return w.Seek(0, 1)
 }
 
+var loose = 5
+
 // near: nobody sees the difference between two colours.
 func near(a, b uint32) bool {
 	for k := 0; k < 24; k += 8 {
-		if d := int(a>>k&255) - int(b>>k&255); d > 5 || d < -5 {
+		if d := int(a>>k&255) - int(b>>k&255); d > loose || d < -loose {
 			return false
 		}
 	}

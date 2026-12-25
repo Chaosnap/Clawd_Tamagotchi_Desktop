@@ -118,8 +118,11 @@ func (t *title) small(g *Game) {
 	if w.Clock.Civ = civil(g.In.Now); w.airMin != w.Clock.Civ {
 		w.setAir()
 	}
-	f := px.Text10
-	f.Ink(g.C, 12, H-15, "v"+Version+pick("   fan work, not official; Clawd belongs to Anthropic", "   非官方同人作品，Clawd 属于 Anthropic"), wordCream, wordNight, 0, a)
+	f, what := px.Text10, pick("fan work, not official; Clawd belongs to Anthropic", "非官方同人作品，Clawd 属于 Anthropic")
+	if Version != "" {
+		what = "v" + Version + "   " + what
+	}
+	f.Ink(g.C, 12, H-15, what, wordCream, wordNight, 0, a)
 	s := w.airTo.Name().String() + " " + num(w.airTo.Temp) + "°   " + w.Clock.Wall().String() + "  " + clockText(w.Clock.Min())
 	f.Ink(g.C, W-12-f.Width(s), H-15, s, wordCream, wordNight, 0, a)
 }

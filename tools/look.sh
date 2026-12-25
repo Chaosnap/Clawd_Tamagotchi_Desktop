@@ -1,7 +1,7 @@
 #!/bin/bash
 # A quick look: builds the core and takes some albums of pictures, nothing else. The workflow "look" runs it when the subject of a commit
 # ends with "(look title)", "(look title games)"...; the names are those in cmd/studio/shots.go. "test:Name" runs tests by that name,
-# "bench:Name" measures. Fetch the result with tools/ci.sh look. Meant for GitHub Actions.
+# "bench:Name" measures, "film:title" takes a moving picture of the read-me. Fetch the result with tools/ci.sh look. Meant for GitHub Actions.
 cd "$(dirname "$0")/.." || exit 1
 rm -rf look /tmp/look && mkdir look /tmp/look
 asked=$(git log -1 --format=%s | sed -n 's/.*(look \(.*\))$/\1/p')
@@ -20,6 +20,8 @@ one() {
     bench:*) go test -run XXX -bench "${a#*:}" -benchtime 100x ./internal/game > "$at.log" 2>&1 || r=1
       grep '^Bench' "$at.log" > "$at.sum"
       [ $r = 0 ] || head -40 "$at.log" > "$at.bad" ;;
+    film:*) /tmp/studio films look "${a#*:}" > "$at.log" 2>&1 || r=1
+      sed 's/^/     /' "$at.log" | head -20 > "$at.sum" ;;
     *) /tmp/studio shots look "$a" > "look/$a.log" 2>&1 || r=1 ;;
   esac
   if [ $r = 0 ]; then echo "ok   $a"; else echo "FAIL $a"; fi >> "$at.sum"

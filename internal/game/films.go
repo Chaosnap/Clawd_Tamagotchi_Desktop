@@ -1,6 +1,7 @@
 package game
 
 import (
+	"slices"
 	"time"
 
 	"github.com/Chaosnap/Clawd_Tamagotchi_Desktop/internal/px"
@@ -24,8 +25,130 @@ func (f *Film) roll(g *Game, ticks int, keys ...Btn) {
 	}
 }
 
-// Films takes them all.
-func Films() []Film { return []Film{doorFilm(), fishFilm(), dayFilm()} }
+// Films takes those that are named, or all of them.
+func Films(only ...string) (l []Film) {
+	for _, f := range []struct {
+		name string
+		take func() Film
+	}{{"title", func() Film { return titleFilm(false) }}, {"title_en", func() Film { return titleFilm(true) }}, {"door", doorFilm}, {"fish", fishFilm}, {"day", dayFilm}} {
+		if len(only) == 0 || slices.Contains(only, f.name) {
+			l = append(l, f.take())
+		}
+	}
+	return
+}
+
+// seamless lets the last n pictures pass slowly into the first n, which are taken away: after the end it goes on as if nothing were.
+func (f *Film) seamless(n int) {
+	long := len(f.Pics) - n
+	for i := range n {
+		a, b := f.Pics[long+i], f.Pics[i]
+		for k := range a.P {
+			a.P[k] = px.Mix(a.P[k], b.P[k], (i+1)*256/(n+1))
+		}
+	}
+	f.Pics = f.Pics[n:]
+}
+
+// roundTicks is how long the film of the title takes: all that has a rhythm there, the fire, the guitar and those who breathe, is at its end
+// where it was at its beginning.
+const roundTicks = 672
+
+// filmCue: from a tick of the round on somebody has another look, and something flies up from him.
+type filmCue struct {
+	at        int
+	look, fly string
+}
+
+// follows lets somebody do the same in every round.
+func (m *mime) follows(from int, l ...filmCue) {
+	m.does(func(s *S) {
+		for i := 0; ; i++ {
+			c := l[i%len(l)]
+			for s.Wait(1); (m.q.t-from)%roundTicks != c.at; {
+				s.Wait(1)
+			}
+			if m.look = c.look; c.look == "laugh" {
+				m.hop = 16
+			}
+			if c.fly != "" {
+				m.q.fly(&m.Actor, c.fly)
+			}
+		}
+	})
+}
+
+// titleFilm: the camp fire of the title, without a beginning and without an end. He plays, the frog sings along, the otter drinks its tea;
+// a star falls, he points at it and plays on.
+func titleFilm(abroad bool) Film {
+	defer func(a, b bool, v string) { Abroad, Version = a, v; SetEnglish(b) }(Abroad, english, Version)
+	Abroad, Version = abroad, "" // it will be looked at for longer than a version lasts
+	SetEnglish(abroad)
+	f := Film{Name: "title", Wait: 7}
+	if abroad {
+		f.Name = "title_en"
+	}
+	files, night := memStore{}, time.Date(2026, 4, 12, 21, 40, 0, 0, time.UTC)
+	g := New(files, noSpeaker{}, night)
+	w := richWorld(g, pick("Clawd", "小克"), 0, 3, 640)
+	w.Wear = LookOf("beanie").Outfit
+	w.save(g, 1)
+	w.leave()
+	g.Set.Told, g.Set.English, g.Set.Last, g.Set.Stage = true, abroad, 1, 1
+	g.SaveSettings()
+	g = New(files, noSpeaker{}, night)
+	g.wait(260) // the fire burns, the word and the menu are there
+	t := g.stack[0].(*title)
+	q := t.q
+	from, otto, fern, hoot, kernel, moss := q.t, q.cast[1], q.cast[2], q.cast[3], q.cast[4], q.cast[5]
+	till := func(s *S, at int) {
+		for s.Wait(1); (q.t-from)%roundTicks != at; {
+			s.Wait(1)
+		}
+	}
+	q.hero.does(func(s *S) {
+		for s.Look(Front); ; {
+			s.Set("guitar")
+			till(s, 352)
+			q.star = [3]int{starTicks, 405, 4}
+			till(s, 364)
+			s.Do("pointup")
+			till(s, 436)
+		}
+	})
+	for _, m := range q.cast {
+		if m.beat > 0 {
+			m.beat = roundTicks / 4
+		}
+	}
+	otto.follows(from, filmCue{at: 30, look: "mug"}, filmCue{at: 190, look: "sip"}, filmCue{at: 244, look: "mug"}, filmCue{at: 330}, filmCue{at: 480, look: "laugh"}, filmCue{at: 566})
+	hoot.follows(from, filmCue{at: 70, look: "left"}, filmCue{at: 190}, filmCue{at: 356, look: "right"}, filmCue{at: 460})
+	kernel.follows(from, filmCue{at: 2, look: "in"}, filmCue{at: 80}, filmCue{at: 170, look: "in"}, filmCue{at: 248, fly: "zz"}, filmCue{at: 338, look: "in"}, filmCue{at: 416},
+		filmCue{at: 506, look: "in"}, filmCue{at: 584}, filmCue{at: 620, look: "ear"}, filmCue{at: 627}, filmCue{at: 636, look: "ear"}, filmCue{at: 643})
+	var sings []filmCue
+	for i := range roundTicks / 48 {
+		if i != 7 && i != 8 { // he does not play then
+			sings = append(sings, filmCue{i*48 + 1, "sing", [3]string{"note", "", ""}[i%3]}, filmCue{at: i*48 + 29})
+		}
+	}
+	fern.follows(from, sings...)
+	at := moss.X
+	moss.does(func(s *S) { // a little way there, and back
+		for {
+			k := (q.t - from) % roundTicks
+			if moss.X, moss.Dir = at+int(320*swell(k, roundTicks)), Right; k > roundTicks/4 && k < roundTicks*3/4 {
+				moss.Dir = Left
+			}
+			s.Wait(1)
+		}
+	})
+	g.idle(roundTicks)
+	t.word.t = 1400 // the eyes in the word look the same way at the beginning and at the end
+	const soft = 8
+	f.roll(g, roundTicks+soft*filmTicks)
+	f.seamless(soft)
+	return f
+}
 
 // doorFilm: home in the evening, from above; in through the door, once around, and out again.
 func doorFilm() Film {
