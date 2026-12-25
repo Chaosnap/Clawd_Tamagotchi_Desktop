@@ -39,8 +39,8 @@ func TestHours(t *testing.T) {
 			t.Errorf("minute %d: shadows of %v change sides", m, h.sun)
 		}
 	}
-	if a, b := at(1050, 3, 14), at(1050, 1, 14); a.darkness() <= b.darkness() {
-		t.Errorf("half past five: winter %d is not darker than summer %d", a.darkness(), b.darkness())
+	if a, b := at(1080, 3, 14), at(1080, 1, 14); a.darkness() < 60 || b.darkness() != 0 {
+		t.Errorf("six o'clock: winter has %d, summer %d", a.darkness(), b.darkness())
 	}
 	for season := range Season(4) { // the light of noon and of midnight is the same all year
 		if solar(720, season) < 700 || solar(720, season) > 760 || solar(0, season) != 0 {

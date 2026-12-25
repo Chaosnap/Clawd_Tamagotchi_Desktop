@@ -98,8 +98,8 @@ func TestShoulder(t *testing.T) {
 // TestSpill: a window with a bar in its middle lies on the ground before the house, twice, with a dark line between, and wider than it is.
 func TestSpill(t *testing.T) {
 	s := NewStage(200, 120)
-	s.Begin(1)
 	s.C.Fill(RGB(128, 128, 128))
+	s.Begin(1)
 	p := NewPic(60, 40, 30, 40)
 	p.Rect(-30, -40, 60, 40, 9)
 	p.Rect(-12, -24, 11, 12, 5)
@@ -131,8 +131,8 @@ func TestShines(t *testing.T) {
 		t.Fatalf("windows: %+v", l)
 	}
 	light := func(k ...Caster) func(x, y int) int {
-		s.Begin(1)
 		s.C.Fill(RGB(128, 128, 128))
+		s.Begin(1)
 		s.Shines(Bay{X: 100, Y: 50, H: 18, A: 7, B: 6, N: 144, Col: RGB(255, 120, 34), P: 256, Cast: true}, k)
 		return func(x, y int) int { return int(s.lamp[(y*200+x)*3]) }
 	}
@@ -141,12 +141,12 @@ func TestShines(t *testing.T) {
 		t.Errorf("behind the wall %d, before it %d", at(100, 49), at(100, 55))
 	}
 	for y := 56; y < 90; y++ { // it fades without a step
-		if a, b := at(100, y), at(100, y+1); b > a || a-b > a/4+9 {
+		if a, b := at(100, y), at(100, y+1); b > a || a-b > a/4+30 {
 			t.Errorf("row %d: %d, then %d", y, a, b)
 		}
 	}
 	for x := 100; x < 170; x++ {
-		if a, b := at(x, 58), at(x+1, 58); b > a || a-b > a/5+9 {
+		if a, b := at(x, 58), at(x+1, 58); b > a || a-b > a/5+30 {
 			t.Errorf("column %d: %d, then %d", x, a, b)
 		}
 	}

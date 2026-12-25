@@ -1202,7 +1202,7 @@ func (s *Stage) row(y int) {
 			}
 			if j := f + s.Ask; sunny && j >= 0 && j < h { // in the shadow if the ground before it is, but higher up less so
 				k := min(255, int(s.near[(2*j*w+x)*2])+int(s.far[j*w+x]))
-				v0 = 256 - k*max(0, 220-up*40/s.Zoom*4)>>8
+				v0 = 256 - k*min(max(0, 220-up*40/s.Zoom*4), 220)>>8
 				v1, v2, v3 = v0, v0, v0
 			}
 		}
