@@ -22,7 +22,6 @@ type Diorama struct {
 	Cast  []*Card // who moves
 	Back  *Canvas // what is seen behind the ground, 640 wide
 	G     *Canvas // the picture before its light spreads, 640 x 360
-	Cam   float32 // the eye stands so far to the right
 	Fade  int     // 0: black .. 256
 	Plain bool    // without shadows of what moves, and without glow
 	Veil  uint32  // the colour that lies behind words
@@ -51,9 +50,8 @@ const (
 	eyeRow     = 77.0
 	eyeUp      = 36.0
 	eyeFar     = 240.0 // so far away a pixel of a picture is a pixel of the grid
-	margin     = 16    // columns of the ground beyond the picture, for an eye that moves
-	soilW      = boxW + 2*margin
-	hem        = 8 // room round a silhouette, for its softness
+	soilW      = boxW  // points of the ground in a row
+	hem        = 8     // room round a silhouette, for its softness
 )
 
 // Beam is light from far away. (X, Y, Z) points to where it comes from and has the length 1.
@@ -173,11 +171,8 @@ func Place(col, row float32) (x, z float32) {
 
 // Seen is the opposite of Place: where on the picture, 640 wide, a point is that lies y above the ground.
 func (d *Diorama) Seen(x, y, z float32) (sx, sy int) {
-	return int(math.Round(float64(boxW+x*2*eyeFar/z))) + d.Shift(z), int(math.Round(float64(2 * (eyeRow + eyeFar*(eyeUp-y)/z))))
+	return int(math.Round(float64(boxW + x*2*eyeFar/z))), int(math.Round(float64(2 * (eyeRow + eyeFar*(eyeUp-y)/z))))
 }
-
-// Shift tells how far the moving eye pushes something at the distance z to the side, in pixels of the screen.
-func (d *Diorama) Shift(z float32) int { return -int(math.Round(float64(2 * d.Cam * eyeFar / z))) }
 
 // Ground asks for the colour of every point of the ground, for how smooth it is, 0..255, and for a light that it has of itself.
 func (d *Diorama) Ground(f func(x, z, k float32) (col uint32, gloss int, own uint32)) {
@@ -186,7 +181,7 @@ func (d *Diorama) Ground(f func(x, z, k float32) (col uint32, gloss int, own uin
 			k := scaleAt(r)
 			for g := range soilW {
 				i := (r-d.Edge)*soilW + g
-				c, s, o := f((float32(g)+.5-margin-boxW/2)/k, eyeFar/k, k)
+				c, s, o := f((float32(g)+.5-boxW/2)/k, eyeFar/k, k)
 				d.soil[i], d.gloss[i], d.own[i] = c, uint8(s), o
 			}
 		}
@@ -200,7 +195,7 @@ func (d *Diorama) Own(from, step int, f func(x, z, k float32, was uint32) uint32
 		row := d.own[(r-d.Edge)*soilW : (r-d.Edge+1)*soilW]
 		for g := range row {
 			if row[g] != 0 {
-				row[g] = f((float32(g)+.5-margin-boxW/2)/k, eyeFar/k, k, row[g])
+				row[g] = f((float32(g)+.5-boxW/2)/k, eyeFar/k, k, row[g])
 			}
 		}
 	}
@@ -407,7 +402,7 @@ func (d *Diorama) throw(c *Card, l light, o []float32, box *[4]int) {
 			continue
 		}
 		step := y.q / k
-		at := (.5-margin-boxW/2)*step + y.ox - c.X + float32(s.ax)
+		at := (.5-boxW/2)*step + y.ox - c.X + float32(s.ax)
 		a, b := max(0, up((-hem-at)/step)), min(soilW, up((float32(s.w+hem)-at)/step))
 		if a >= b {
 			continue
@@ -447,13 +442,13 @@ func (d *Diorama) beside(c *Card, f *Flame, o []float32, box *[4]int) {
 		if x0 > x1 {
 			x0, x1 = x1, x0
 		}
-		g0, g1 := max(0, up(max(x0*k, -boxW)+margin+boxW/2-.5)), min(soilW, up(min(x1*k, boxW)+margin+boxW/2-.5))
+		g0, g1 := max(0, up(max(x0*k, -boxW)+boxW/2-.5)), min(soilW, up(min(x1*k, boxW)+boxW/2-.5))
 		if g0 >= g1 {
 			continue
 		}
 		row := o[(r-d.Edge)*soilW : (r-d.Edge+1)*soilW]
 		for g := g0; g < g1; g++ {
-			t := dx / ((float32(g)+.5-margin-boxW/2)/k - f.X)
+			t := dx / ((float32(g)+.5-boxW/2)/k - f.X)
 			p, e, y := f.Size*(1-t)+.6, t*z-dz, f.Y*(1-t)
 			s := within((deep-max(e, -e))/p+.5, 0, 1) * within((high-y)/p+.5, 0, 1)
 			if c.Lift > 2 {
@@ -612,13 +607,13 @@ func (d *Diorama) lean(c *Card, o []float32, box *[4]int) {
 			continue
 		}
 		half := root(1.7-z*z) * wide
-		a, b := max(0, up((c.X-half)*k+margin+boxW/2-.5)), min(soilW, up((c.X+half)*k+margin+boxW/2-.5))
+		a, b := max(0, up((c.X-half)*k+boxW/2-.5)), min(soilW, up((c.X+half)*k+boxW/2-.5))
 		if a >= b {
 			continue
 		}
 		row := o[(r-d.Edge)*soilW : (r-d.Edge+1)*soilW]
 		for g := a; g < b; g++ {
-			x := ((float32(g)+.5-margin-boxW/2)/k - c.X) / wide
+			x := ((float32(g)+.5-boxW/2)/k - c.X) / wide
 			row[g] *= 1 - .46*within(1.25-(x*x+z*z)*.75, 0, 1)
 		}
 		grow(box, a, r-d.Edge, b, r-d.Edge+1)
@@ -699,7 +694,7 @@ func (d *Diorama) floor(f *Flame, n int) {
 			k := scaleAt(r)
 			lz := f.Z - eyeFar/k
 			for g := range soilW {
-				lx := f.X - (float32(g)+.5-margin-boxW/2)/k
+				lx := f.X - (float32(g)+.5-boxW/2)/k
 				t := root(lx*lx + f.Y*f.Y + lz*lz)
 				if a := f.arrive(t); a > .004 {
 					i := (r-d.Edge)*soilW + g
@@ -729,7 +724,7 @@ func (d *Diorama) mirror(from func(x, z float32) (lx, ly, lz, a float32), sharp 
 			k := scaleAt(r)
 			z := eyeFar / k
 			for g := range soilW {
-				x := (float32(g) + .5 - margin - boxW/2) / k
+				x := (float32(g) + .5 - boxW/2) / k
 				lx, ly, lz, a := from(x, z)
 				if a < .004 {
 					continue
@@ -876,12 +871,10 @@ func (d *Diorama) shadows() {
 	}
 }
 
-// row lights a row of the ground and writes it down, twice as fine and moved by the eye.
+// row lights a row of the ground and writes it down, twice as fine.
 func (d *Diorama) row(r int) {
 	at := (r - d.Edge) * soilW
 	var line [soilW]uint32
-	k := scaleAt(r)
-	off := margin*2 + int(math.Round(float64(2*d.Cam*k)))
 	for g := range line {
 		i := at + g
 		l := d.Amb
@@ -915,7 +908,7 @@ func (d *Diorama) row(r int) {
 	}
 	p, q := d.G.P[4*r*boxW:4*r*boxW+2*boxW], d.G.P[4*r*boxW+2*boxW:4*r*boxW+4*boxW]
 	for x := range p {
-		p[x] = line[min(max((x+off)>>1, 0), soilW-1)]
+		p[x] = line[x>>1]
 	}
 	copy(q, p)
 }

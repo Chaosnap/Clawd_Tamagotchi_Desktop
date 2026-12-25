@@ -106,8 +106,12 @@ func (w *World) aim() {
 	if w.camTo != nil {
 		x, y = w.camTo[0], w.camTo[1]
 	}
-	if w.quake > 0 && w.g.Set.Shake {
-		x += w.T/2&1*2 - 1
+	at := [2]int{x << 4, y << 4}
+	if w.fine[0]>>4 == x && w.fine[1]>>4 == y {
+		at = w.fine
 	}
-	v.Aim(w.here, x<<4, y<<4)
+	if w.quake > 0 && w.g.Set.Shake {
+		at[0] += (w.T/2&1*2 - 1) << 4
+	}
+	v.Aim(w.here, at[0], at[1])
 }

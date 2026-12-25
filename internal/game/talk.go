@@ -293,10 +293,9 @@ func (w *World) overlay(g *Game, busy bool) {
 	}
 	say := func(a *Actor, tall int) {
 		if a.bubbleT > 0 && a.Place == w.here {
-			x, y := at(a.Px())
-			y -= (tall + a.Z) * 2 * z
-			if a.pin != nil {
-				x, y = at(a.pin[0], a.pin[1]-a.pin[2])
+			x, y := g.over(a)
+			if a.pin == nil {
+				y -= (tall + a.Z) * 2 * z
 			}
 			g.bubble(x, y-10, a.bubble, a.bubbleT)
 		}
@@ -319,14 +318,13 @@ func (w *World) overlay(g *Game, busy bool) {
 		h.sat = 0
 	}
 	if h := w.hero; h.labelT > 0 && h.bubbleT == 0 && w.talk == nil {
-		x, y := at(h.Px())
+		x, y := g.over(&h.Actor)
 		top := 20
 		if h.pic != nil {
 			top = max(top, h.top)
 		}
-		y -= (top + h.Z) * 2 * z
-		if h.pin != nil {
-			x, y = at(h.pin[0], h.pin[1]-h.pin[2])
+		if h.pin == nil {
+			y -= (top + h.Z) * 2 * z
 		}
 		g.label(x, y-16, h.label, h.labelT)
 	}
@@ -356,7 +354,8 @@ func (w *World) names(g *Game) {
 	}
 	slices.SortStableFunc(near, func(a, b one) int { return a.d - b.d })
 	for i, q := range near {
-		x, y, s := v.SX(q.x)*2, v.SY(q.y)*2, q.f.def.Name.String()
+		s := q.f.def.Name.String()
+		x, y := g.over(&q.f.Actor)
 		wd := px.Text10.Width(s)
 		b := box{x - wd/2 - 4, y + 2, x + wd/2 + 4, y + 16}
 		if i > 0 && slices.ContainsFunc(faces, func(o box) bool { return b.x0 < o.x1 && o.x0 < b.x1 && b.y0 < o.y1 && o.y0 < b.y1 }) {

@@ -65,9 +65,10 @@ type angling struct {
 	held       int // ticks that the key has been held
 	twitch     int
 	nudged     int
-	next       int // ticks until another fish comes
-	luck       int // makes a great one more likely
-	cam        [2]int
+	next       int    // ticks until another fish comes
+	luck       int    // makes a great one more likely
+	cam        [2]int // where the camera looks, 1/256 of a pixel
+	glides     [2]int
 	bubs       []bubble
 	msg        string
 	msgT       int
@@ -1072,13 +1073,10 @@ func (a *angling) look() {
 	vw, vh := 160, 90
 	x, y = clamp(x, vw/2, c.W-vw/2), clamp(y, vh/2, a.place.H-vh/2)
 	for i, t := range [2]int{x << 8, y << 8} {
-		d := t - a.cam[i]
-		if a.cam[i] += d / 14; abs(d) < 500 {
-			a.cam[i] += sgn(d) * min(abs(d), 30)
-		}
+		glide(&a.cam[i], &a.glides[i], t, 12)
 	}
 	w.camTo = &[2]int{a.cam[0] >> 8, a.cam[1] >> 8}
-	w.camX, w.camY = w.camTo[0], w.camTo[1]
+	w.camX, w.camY, w.fine = w.camTo[0], w.camTo[1], [2]int{a.cam[0] >> 4, a.cam[1] >> 4}
 }
 
 func (a *angling) bubbles(x, y, n int) {

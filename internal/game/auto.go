@@ -131,7 +131,7 @@ func (s *S) stroll(spot string, r int) bool {
 	}
 	for range 8 {
 		x, y := q[0]+w.rnd.In(-r, r), q[1]+w.rnd.In(-r/2, r/2)
-		if w.land.Free(x, y, 14) && s.Walk(x, y) {
+		if hx, hy := s.A.Px(); w.land.Free(x, y, 14) && w.land.joined(hx, hy, x, y) && s.Walk(x, y) {
 			return true
 		}
 	}

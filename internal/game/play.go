@@ -125,60 +125,61 @@ func (g *Game) sparing(always bool, paint func()) {
 	g.backAt = g.T
 }
 
-// camera follows him; he stays exactly in his place on the screen while he walks, so that nothing trembles.
+// camera keeps him in the middle: while he walks he stays exactly in his place on the screen and the land glides by under him, and when he
+// stops, it stops with him. By itself it moves only if there is something else to see, and then it does not dawdle.
 func (w *World) camera() {
-	h := w.hero
-	hx, hy := h.Px()
+	h, up, grid := w.hero, 10, 256
+	at := [2]int{h.X, h.Y}
 	if h.pin != nil {
-		hx, hy = h.pin[0], h.pin[1]
+		at = [2]int{h.pin[0]<<8 + 128, h.pin[1]<<8 + 128}
 	}
-	up := 10
 	if w.here.Side() != nil {
-		up = 28
+		if up = 28; !w.afar { // one looks from closer there, so half a pixel can be seen
+			grid = 128
+		}
 	}
-	if w.camAt == w.here { // when a script puts him somewhere else, the picture does not jump
-		if d := hx - w.camWas[0]; abs(d) > 5 {
-			w.lead[0] -= d
-		}
-		if d := hy - w.camWas[1]; abs(d) > 5 {
-			w.lead[1] -= d
-		}
+	if w.camAt != w.here {
+		w.lead, w.glides = [2]int{}, [2]int{}
 	} else {
-		w.lead = [2]int{}
-	}
-	w.camAt, w.camWas = w.here, [2]int{hx, hy}
-	tx, ty := 0, 0
-	if h.moved > 0 && w.steered() {
-		switch h.Dir {
-		case Right:
-			tx = 14
-		case Left:
-			tx = -14
-		case Away:
-			ty = -8
-		default:
-			ty = 8
+		for i, v := range at {
+			if d := v - w.camWas[i]; abs(d) > 5<<8 { // when a script puts him somewhere else, the picture does not jump
+				w.lead[i] -= d
+			}
 		}
 	}
-	if w.camTo != nil {
-		tx, ty = w.camTo[0]-hx, w.camTo[1]-hy+up
+	w.camAt, w.camWas = w.here, at
+	if q := w.camTo; q != nil { // from there it comes back to him later
+		w.lead, w.glides = [2]int{q[0]<<8 + 128 - at[0], (q[1]+up)<<8 + 128 - at[1]}, [2]int{}
+		w.camX, w.camY = q[0], q[1]
+		return
 	}
+	to := [2]int{}
 	if f := w.talkingTo; f != nil && f.Place == w.here {
-		fx, fy := f.Px()
-		tx, ty = (fx-hx)/2, (fy-hy)/2+16
+		to = [2]int{(f.X - h.X) / 2, (f.Y-h.Y)/2 + 16<<8}
 	} else if w.talk != nil && w.here.Side() != nil { // he stands above what is written
-		ty = 18
+		to[1] = 18 << 8
 	}
-	for i, t := range [2]int{tx, ty} {
-		d := t - w.lead[i]
-		switch {
-		case abs(d) > 24:
-			w.lead[i] += sgn(d) * (abs(d) / 12)
-		case w.T%3 == 0:
-			w.lead[i] += sgn(d)
-		}
+	for i, v := range at {
+		glide(&w.lead[i], &w.glides[i], to[i], 8)
+		w.fine[i] = ((v+grid-256)&^(grid-1) + (w.lead[i]+grid/2)&^(grid-1)) >> 4
 	}
-	w.camX, w.camY = hx+w.lead[0], hy-up+w.lead[1]
+	w.fine[1] -= up << 4
+	w.camX, w.camY = w.fine[0]>>4, w.fine[1]>>4
+}
+
+// glide brings a value to another one. It gains speed softly and loses it softly, but the last bit does not take long.
+func glide(at, speed *int, to, ease int) {
+	d := to - *at
+	if d*sgn(*speed) < 0 {
+		*speed = 0
+	}
+	v := min(max(abs(d)/ease, 96), abs(*speed)+96)
+	if v >= abs(d) {
+		*at, *speed = to, 0
+		return
+	}
+	*speed = sgn(d) * v
+	*at += *speed
 }
 
 // ---- instruments

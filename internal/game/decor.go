@@ -416,7 +416,7 @@ func (d *decor) Run(g *Game, on bool) {
 			*v += n/7 + sgn(n)
 		}
 	}
-	w.camX, w.camY = d.camX>>4, d.camY>>4
+	w.camX, w.camY, w.fine = d.camX>>4, d.camY>>4, [2]int{d.camX, d.camY}
 	w.paint(c)
 
 	if on {

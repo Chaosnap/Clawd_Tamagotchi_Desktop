@@ -72,7 +72,9 @@ type live struct {
 	zone       int    // the part of the land in which he is, counted from 1, see music.go
 	playing    int    // he sits at an instrument
 	freeKeys   bool   // and the player plays it
-	lead       [2]int // how far the camera is away from him
+	lead       [2]int // how far the camera is away from him, 1/256 of a pixel like his place
+	glides     [2]int // how fast that changes
+	fine       [2]int // where camX and camY are exactly, 1/16 of a pixel
 	camWas     [2]int
 	camAt      *Place
 	talkingTo  *Folk
@@ -193,7 +195,7 @@ func (g *Game) enter(w *World, slot int) {
 	for _, p := range w.Plots {
 		w.plotAt[p.key()] = p
 	}
-	w.hero = &Hero{Actor: Actor{ID: "hero", Wide: 14, Speed: 350, Dir: Front}, doll: NewDoll()}
+	w.hero = &Hero{Actor: Actor{ID: "hero", Wide: 14, Speed: 384, Dir: Front}, doll: NewDoll()}
 	p := w.places[w.At]
 	if p == nil {
 		p = w.land

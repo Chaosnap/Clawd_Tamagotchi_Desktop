@@ -31,9 +31,10 @@ type Actor struct {
 	from     Pose
 	pose     Pose
 	script   *co.C
-	soft     bool // the player may break off the script by walking away
-	way      [][2]int
-	stuck    int
+	soft     bool     // the player may break off the script by walking away
+	way      [][2]int // the points at which he turns, see way.go
+	stuck    int      // ticks for which something has been in the way
+	turns    int      // how often he has looked for another way because of that
 	bubble   string
 	bubbleT  int
 	sign     string
@@ -51,6 +52,26 @@ type Actor struct {
 
 // Px gives the place in pixels.
 func (a *Actor) Px() (int, int) { return a.X >> 8, a.Y >> 8 }
+
+// between tells how far to the left of that pixel, and above it, he really is: 0 or a half, in sixteenths.
+func (a *Actor) between() (dx, dy int) {
+	return b2i(a.X&255 < 128) * 8, b2i(a.Y&255 < 128) * 8
+}
+
+// over gives the point of the screen at which somebody stands, or the one at which his words belong.
+func (g *Game) over(a *Actor) (x, y int) {
+	v := g.view
+	if q := a.pin; q != nil {
+		return v.SX(q[0]) * 2, v.SY(q[1]-q[2]) * 2
+	}
+	x, y = a.Px()
+	x, y = v.SX(x)*2, v.SY(y)*2
+	if v.Zoom > Wide {
+		dx, dy := a.between()
+		x, y = x-dx>>2, y-dy>>2
+	}
+	return
+}
 
 // Feet is for the order of drawing.
 func (a *Actor) Feet() (int, int) { return a.Px() }
@@ -89,13 +110,12 @@ func (a *Actor) step(vx, vy int) bool {
 		a.Y += clamp(j<<8+128-a.Y, -n, n)
 		return true
 	}
-	a.stuck = 0
 	if vx != 0 && ok(a.X+vx, a.Y) {
 		a.X += vx
 	} else if vx != 0 && vy == 0 { // round a corner
 		for _, d := range [2]int{-1, 1} {
-			if ok(a.X+vx, a.Y+d*5<<8) && ok(a.X, a.Y+d*abs(vx)*2/3) {
-				a.Y += d * abs(vx) * 2 / 3
+			if n := share(abs(vx), 2, 3); ok(a.X+vx, a.Y+d*5<<8) && ok(a.X, a.Y+d*n) {
+				a.Y += d * n
 				break
 			}
 		}
@@ -104,8 +124,8 @@ func (a *Actor) step(vx, vy int) bool {
 		a.Y += vy
 	} else if vy != 0 && vx == 0 {
 		for _, d := range [2]int{-1, 1} {
-			if ok(a.X+d*7<<8, a.Y+vy) && ok(a.X+d*abs(vy)*2/3, a.Y) {
-				a.X += d * abs(vy) * 2 / 3
+			if n := share(abs(vy), 2, 3); ok(a.X+d*7<<8, a.Y+vy) && ok(a.X+d*n, a.Y) {
+				a.X += d * n
 				break
 			}
 		}
@@ -113,7 +133,7 @@ func (a *Actor) step(vx, vy int) bool {
 	return a.X != x || a.Y != y
 }
 
-// toward goes to a point in pixels; true when it is reached.
+// toward goes straight to a point in pixels, for somebody who runs after something; true when it is reached.
 func (a *Actor) toward(x, y, speed int) bool {
 	dx, dy := x<<8+128-a.X, y<<8+128-a.Y
 	if a.Place.ladderAt(a.Px()) != nil {
@@ -129,24 +149,13 @@ func (a *Actor) toward(x, y, speed int) bool {
 	vx, vy := dx*speed/d, dy*speed/d
 	a.face(dx, dy)
 	a.moved = speed
-	if !a.step(vx, vy) {
-		if a.stuck++; a.stuck > 40 {
-			a.stuck = 0
-			return true
-		}
-	}
-	return false
-}
-
-// follow goes along the way; true at the end.
-func (a *Actor) follow(speed int) bool {
-	if len(a.way) == 0 {
+	if a.step(vx, vy) {
+		a.stuck = 0
+	} else if a.stuck++; a.stuck > 40 {
+		a.stuck = 0
 		return true
 	}
-	if a.toward(a.way[0][0], a.way[0][1], speed) {
-		a.way = a.way[1:]
-	}
-	return len(a.way) == 0
+	return false
 }
 
 // play begins an action.
@@ -266,28 +275,6 @@ func (a *Actor) busy() bool { return !a.script.Done() }
 func (a *Actor) stop() {
 	a.script.Kill()
 	a.script, a.set, a.way, a.Z, a.pin = nil, "", nil, 0, nil
-}
-
-// Walk goes to a point in pixels and looks for a way; false if he could not come close.
-func (s *S) Walk(x, y int) bool {
-	a := s.A
-	a.set = ""
-	ax, ay := a.Px()
-	if dist(ax-x, ay-y) < 3 {
-		return true
-	}
-	if a.way = a.Place.Way(ax, ay, x, y); a.way == nil {
-		return false
-	}
-	sp := a.Speed
-	if len(a.way) > 0 && a == &s.W.hero.Actor && s.W.steered() && dist(ax-x, ay-y) > 60 {
-		sp = sp * 3 / 2
-	}
-	for !a.follow(sp) {
-		s.Wait(1)
-	}
-	ax, ay = a.Px()
-	return dist(ax-x, ay-y) < 24
 }
 
 // Look turns to a direction.

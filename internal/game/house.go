@@ -81,6 +81,7 @@ func (p *Place) blockAll() {
 			p.block[i] = 0
 		}
 	}
+	p.stale = true
 }
 
 // newHouse makes a place of rooms.

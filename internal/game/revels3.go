@@ -83,8 +83,8 @@ func (s *S) walkBy(dx, dy, speed int) {
 	if dx == 0 && dy == 0 {
 		return
 	}
-	if dx != 0 && dy != 0 {
-		speed = speed * 181 >> 8
+	if speed = even(speed); dx != 0 && dy != 0 {
+		speed = oblique(speed)
 	}
 	a.face(dx, dy)
 	if a.step(dx*speed, dy*speed) {

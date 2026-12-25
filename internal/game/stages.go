@@ -93,12 +93,10 @@ func (q *stage) close() {
 	}
 }
 
-// tick lets everything on it move.
+// tick lets everything on it move. The eye never does, and neither does what is built: whoever stands there breathes, looks about and
+// walks, and one sees it best against something that keeps still.
 func (q *stage) tick() {
 	q.t++
-	if q.d.Cam = 2.6 * swell(q.t, 2700); q.g.Set.Calm {
-		q.d.Cam = 0
-	}
 	for i, l := range q.lights {
 		l.Now = (l.low + (1-l.low)*q.on(l.at, l.n)) * (1 + l.wild*flicker(q.t+i*131))
 	}
@@ -209,7 +207,7 @@ func (q *stage) bulbs(z float32, ax, ay, bx, by, sag float64, n, at int) {
 	d := q.d
 	cols := [3]uint32{px.RGB(255, 206, 112), px.RGB(255, 164, 84), px.RGB(255, 226, 160)}
 	point := func(t float64) (int, int) {
-		return int((ax+(bx-ax)*t)*2) + d.Shift(z), int((ay + (by-ay)*t + sag*4*t*(1-t)) * 2)
+		return int((ax + (bx-ax)*t) * 2), int((ay + (by-ay)*t + sag*4*t*(1-t)) * 2)
 	}
 	d.Cast = append(d.Cast, &px.Card{Z: z, Draw: func() {
 		for i := range n*26 + 1 {
@@ -449,7 +447,7 @@ func (q *stage) noise(a *Actor, name string) {
 	if name == "step" {
 		name = q.step
 	}
-	q.hark(name, 26, int(q.d.Cam)+a.X>>8)
+	q.hark(name, 26, a.X>>8)
 }
 
 // hark plays a sound that comes from x.

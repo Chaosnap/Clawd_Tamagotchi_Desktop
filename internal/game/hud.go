@@ -327,8 +327,11 @@ func (p *play) instruments(g *Game, w *World, on bool) {
 		}
 	}
 	if g.Set.Hud == hudNone && w.hotT > 0 && p.in[gBelt] == 0 && w.talk == nil { // what he has taken in his claw, over his head
-		x, y := w.hero.Px()
-		x, y = g.view.SX(x)*2-16, g.view.SY(y-24-w.hero.Z)*2-36
+		x, y := g.over(&w.hero.Actor)
+		x, y = x-16, y-36
+		if w.hero.pin == nil {
+			y -= g.view.Len(24+w.hero.Z) * 2
+		}
 		g.block(x, y, 32, 32, px.Wood[2], 1)
 		g.C.Rect(x+2, y+2, 28, 28, px.Wood[8])
 		w.hotIcon(g, w.held(), x+2, y+2)

@@ -210,7 +210,7 @@ func (l *lens) see(g *Game) {
 	w, v, n := l.w, g.view, l.zoom
 	near := 1 + b2i(w.here.Side() != nil)
 	w.camTo = &[2]int{l.x >> 8, l.y>>8 + 10/near}
-	w.camX, w.camY = w.camTo[0], w.camTo[1]
+	w.camX, w.camY, w.fine = w.camTo[0], w.camTo[1], [2]int{}
 	if g.paintWorld(w); g.skip || g.Blind {
 		w.aim()
 	}
@@ -363,7 +363,7 @@ func (l *lens) close(g *Game) {
 	w := l.w
 	w.camTo = nil
 	hx, hy := w.hero.Px()
-	w.lead = [2]int{w.camX - hx, w.camY - hy + 10 + 18*b2i(w.here.Side() != nil)} // the camera comes back from where it is
+	w.lead = [2]int{(w.camX - hx) << 8, (w.camY - hy + 10 + 18*b2i(w.here.Side() != nil)) << 8} // the camera comes back from where it is
 	g.Pop()
 	g.Sound("back")
 }

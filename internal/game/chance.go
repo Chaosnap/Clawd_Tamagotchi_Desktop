@@ -87,7 +87,7 @@ func (w *World) clearing(near, far, wide int) (int, int, bool) {
 				continue
 			}
 		}
-		if !w.here.covered(x, y) && w.here.Way(hx, hy, x, y) != nil {
+		if !w.here.covered(x, y) && w.here.joined(hx, hy, x, y) {
 			return x, y, true
 		}
 	}
@@ -339,7 +339,7 @@ func crabPasses(s *S) {
 	from := func(d int) (int, int, bool) {
 		for i := range 30 {
 			x, y := clamp(hx+d*(170+i*2), 16, w.land.W-16), hy+r.In(-60, 60)
-			if x, y = w.land.Near(x, y, 14); abs(x-hx) > 150 && w.land.Way(x, y, hx, hy) != nil {
+			if x, y = w.land.Near(x, y, 14); abs(x-hx) > 150 && w.land.joined(x, y, hx, hy) {
 				return x, y, true
 			}
 		}

@@ -152,6 +152,20 @@ func (v *View) Body(p *px.Pic, x, y, foot int, o px.Opt) {
 	v.Put(p, x, y, o)
 }
 
+// figure draws somebody who walks about. Where a pixel of the place is two of the picture he may stand between two of them, so his steps are
+// as even there as those of the camera.
+func (v *View) figure(a Drawable) {
+	q, ok := a.(interface{ between() (dx, dy int) })
+	if !ok || v.Zoom <= Wide {
+		a.Draw(v)
+		return
+	}
+	dx, dy := q.between()
+	v.X, v.Y = v.X+dx, v.Y+dy
+	a.Draw(v)
+	v.X, v.Y = v.X-dx, v.Y-dy
+}
+
 // Dot fills a small rectangle.
 func (v *View) Dot(x, y, w, h int, c uint8) {
 	a, b := v.SX(x), v.SY(y)
@@ -168,7 +182,8 @@ func (v *View) Aim(p *Place, x, y int) {
 		return clamp(c-size<<3, 0, (all-size)<<4)
 	}
 	v.X, v.Y = fit(x, w, p.W), fit(y, h, p.H)
-	v.X, v.Y = v.X&^15, v.Y&^15 // whole pixels, so that nothing trembles
+	one := 256/v.Zoom - 1
+	v.X, v.Y = v.X&^one, v.Y&^one // whole pixels of the picture, so that nothing trembles
 }
 
 // At runs f when everything further back is drawn.
@@ -201,7 +216,9 @@ func (v *View) Shadow(p *px.Pic, x, y, lift, deep int, flip bool) {
 }
 
 // Blot darkens the ground right below somebody, rx and ry are the radii of the spot.
-func (v *View) Blot(x, y, rx, ry, a int) { v.blots = append(v.blots, [5]int{x, y, rx, ry, a}) }
+func (v *View) Blot(x, y, rx, ry, a int) {
+	v.blots = append(v.blots, [5]int{v.SX(x), v.SY(y), rx, ry, a})
+}
 
 var litGlass = map[int]*px.Map{}
 var dayGlass *px.Map                      // lamps that are off
@@ -312,7 +329,7 @@ func (v *View) Draw(s *Scene) {
 			if q, ok := a.(*prop); ok && q.Far {
 				y = -1000
 			}
-			v.At(y, func() { a.Draw(v) })
+			v.At(y, func() { v.figure(a) })
 		}
 	}
 	slices.SortStableFunc(v.draws, func(a, b drawn) int { return a.y - b.y })
@@ -417,7 +434,7 @@ func (v *View) shadows(p *Place, s *Scene) {
 		st.Ask = -8 * z
 	}
 	for _, b := range v.blots {
-		st.Contact(v.SX(b[0]), v.SY(b[1]), max(1, b[2]*z-3), b[3]*z/2, 6*z, min(b[4]*3, 200)) // close to his feet
+		st.Contact(b[0], b[1], max(1, b[2]*z-3), b[3]*z/2, 6*z, min(b[4]*3, 200)) // close to his feet
 	}
 	for i := range v.casters {
 		k := &v.casters[i]

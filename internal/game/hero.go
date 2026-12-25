@@ -27,6 +27,7 @@ type Hero struct {
 	food    string    // what he holds while he eats
 	board   bool      // stands on the skateboard
 	push    int       // how fast the player makes him go in this tick
+	slants  bool      // and that this is diagonally
 	sat     int       // ticks that he has been sitting or lying
 	mug     [2]string // eyes and mouth that he keeps for the camera
 	mugSign string
@@ -302,19 +303,22 @@ func (w *World) control(in *Input) {
 		h.mouse, h.goalT = false, 0
 		sp := h.Speed
 		if in.Is(KRun) {
-			sp = sp * 7 / 4
+			sp = sp * haste / 256
 		}
 		sp = sp * w.pace() / 100
 		rail := h.Place.ladderAt(h.Px())
 		if rail != nil {
 			sp = sp * 5 / 8
 		}
-		if dx != 0 && dy != 0 {
-			sp = sp * 181 >> 8
-		}
+		sp = even(sp)
 		h.push = sp
-		if dx != 0 && dy != 0 {
-			h.push = sp * 3 / 2
+		if slants := dx != 0 && dy != 0; slants {
+			if sp = oblique(sp); !h.slants { // rows and columns change together, so that he goes in a clean line
+				h.X, h.Y = h.X&^255+128, h.Y&^255+128
+			}
+			h.slants = true
+		} else {
+			h.slants = false
 		}
 		if dy == 0 || dx != 0 && (h.Dir == Right || h.Dir == Left) {
 			h.Dir = Left
@@ -423,8 +427,8 @@ func (w *World) mouseControl(in *Input) {
 			return
 		}
 		h.mouse = true
-		h.goal = [2]int{x, y}
-		w.run(&h.Actor, true, func(s *S) { s.Walk(x, y) })
+		h.goal = w.footing(x, y)
+		w.run(&h.Actor, true, (*S).led)
 		w.spit(fRing, x, y, 0, 0, 0, 0, 0, 14, px.Grey[7], 0)
 	}
 	if h.goalT > 0 {
@@ -440,14 +444,21 @@ func (w *World) mouseControl(in *Input) {
 		}
 		return
 	}
-	if h.mouse && in.MHeld&1 != 0 {
-		if w.T%12 == 0 && abs(x-h.goal[0])+abs(y-h.goal[1]) > 12 {
-			h.goal = [2]int{x, y}
-			w.run(&h.Actor, true, func(s *S) { s.Walk(x, y) })
+	if h.mouse = h.mouse && in.MHeld&1 != 0 && h.busy(); h.mouse {
+		if q := w.footing(x, y); abs(q[0]-h.goal[0])+abs(q[1]-h.goal[1]) > 6 {
+			h.goal = q
 		}
-	} else {
-		h.mouse = false
 	}
+}
+
+// footing is the point of the floor that belongs to one of the wall above it: whoever clicks on the wallpaper means this room.
+func (w *World) footing(x, y int) [2]int {
+	if c := w.here.CellAt(x, y); c != nil && !c.Shut {
+		y = clamp(y, c.Floorline()+5, c.front()-3)
+	} else if q := w.here.Spot; q != nil {
+		y = clamp(y, q.Line+3, q.Line+q.Deep-2)
+	}
+	return [2]int{x, y}
 }
 
 // carryMouse: he hangs at the claw of the player.
@@ -772,10 +783,7 @@ func (s *S) WalkTo(t *target) bool {
 	p := a.Place
 	hx, hy := a.Px()
 	try := func(x, y int) bool {
-		if !p.Free(x, y, a.Wide) {
-			return false
-		}
-		return s.Walk(x, y)
+		return p.Free(x, y, a.Wide) && p.joined(hx, hy, x, y) && s.Walk(x, y)
 	}
 	switch {
 	case t.out || t.rail != nil: // they go by themselves

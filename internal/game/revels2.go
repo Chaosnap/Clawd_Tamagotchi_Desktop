@@ -857,8 +857,8 @@ func catchHearts(s *S) int {
 		v := g.view
 		dx, _ := w.guide(v.SX(hx)*2, 0, v.SX(bx)*2, 0)
 		if x := hx + dx*2; dx != 0 && x > 104 && x < 256 {
-			s.A.X += dx * 480
-			s.A.moved, s.A.Dir = 480, b2i(dx < 0)
+			s.A.X += dx * 512
+			s.A.moved, s.A.Dir = 512, b2i(dx < 0)
 		} else {
 			s.A.Dir = Front
 		}
