@@ -1,0 +1,2 @@
+freeze_start: 457.95
+freeze_duration: 1.8

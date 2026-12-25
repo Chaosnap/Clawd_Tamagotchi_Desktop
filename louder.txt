@@ -1,0 +1,29 @@
+[f32le @ 0x5607f6f49000] Estimating duration from bitrate, this may be inaccurate
+[aist#0:0/pcm_f32le @ 0x5607f70e8a40] Guessed Channel Layout: stereo
+Input #0, f32le, from '/tmp/tmp.o4Iq3dU3pg/sound.f32':
+  Duration: 00:08:24.90, bitrate: 3072 kb/s
+  Stream #0:0: Audio: pcm_f32le, 48000 Hz, stereo, flt, 3072 kb/s
+Stream mapping:
+  Stream #0:0 -> #0:0 (pcm_f32le (native) -> pcm_s16le (native))
+Output #0, null, to 'pipe:':
+  Metadata:
+    encoder         : Lavf62.3.100
+  Stream #0:0: Audio: pcm_s16le, 48000 Hz, stereo, s16, 1536 kb/s
+    Metadata:
+      encoder         : Lavc62.11.100 pcm_s16le
+[Parsed_ebur128_4 @ 0x7f9f6002d140] Summary:
+
+  Integrated loudness:
+    I:         -16.2 LUFS
+    Threshold: -26.4 LUFS
+
+  Loudness range:
+    LRA:         8.3 LU
+    Threshold: -36.4 LUFS
+    LRA low:   -21.2 LUFS
+    LRA high:  -12.9 LUFS
+
+  True peak:
+    Peak:       -2.3 dBFS
+[out#0/null @ 0x5607f70e8d00] video:0KiB audio:94668KiB subtitle:0KiB other streams:0KiB global headers:0KiB muxing overhead: unknown
+size=N/A time=00:08:24.89 bitrate=N/A speed= 100x elapsed=0:00:05.02    

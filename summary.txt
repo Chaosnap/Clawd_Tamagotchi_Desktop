@@ -1,0 +1,6 @@
+ok   old          15 s  the pictures of the video 17866527667
+ok   sound        27 s  -22.5 LUFS, loudest -1.1 dB; made louder by 7.3 dB: -16.2 LUFS, loudest -2.3 dB
+ok   together     46 s  Clawd_Tamagotchi_1.2.0_demo_1080p60.mp4, 244 MB
+ok   length       46 s  30293 pictures
+ok   alike        50 s  the pictures are those of the old video, bit by bit
+ok   watched      50 s  -16.3 LUFS, loudest -1.2 dB, black, frozen or silent: 1 times
