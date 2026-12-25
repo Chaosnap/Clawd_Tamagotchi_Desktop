@@ -15,7 +15,7 @@ import (
 
 func main() {
 	if len(os.Args) < 2 {
-		fmt.Println("studio sheets|shots|films|play|saves|show folder [album [english]]")
+		fmt.Println("studio sheets|shots|films|play|saves|show|movie folder [album [english]]")
 		os.Exit(2)
 	}
 	dir := "."
@@ -41,6 +41,8 @@ func main() {
 		} else {
 			halves(dir, abroad)
 		}
+	case "movie":
+		movie(dir, slices.Contains(os.Args, "english"))
 	case "play":
 		play()
 	case "saves": // two worlds as this version writes them, see game.Samples

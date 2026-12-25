@@ -1,8 +1,10 @@
 package game
 
 import (
+	"cmp"
 	"encoding/json"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -648,6 +650,49 @@ func Reel(snd Speaker, blind, abroad bool, half int, see func(g *Game, chapter s
 	}
 	if g.show != nil {
 		d.Miss = append(d.Miss, "it does not end")
+	}
+	return d.Log, d.Miss
+}
+
+// Movie plays the show for a video that nobody has to record: the title for some seconds, all chapters, the title again, and then picture
+// and sound go out. see is called after every tick with the name of the chapter ("": the title); left says how much there is still to be
+// seen and heard, 256: all.
+func Movie(snd Speaker, abroad bool, see func(g *Game, chapter string, left int)) (log, miss []string) {
+	const before, after, out = 8 * 60, 8 * 60, 100
+	Abroad = abroad
+	files := memStore{}
+	g := New(files, snd, showDay)
+	g.Set.Told, g.Set.English = true, abroad
+	g.SaveSettings()
+	g = OpenShow(files, snd, showDay)
+	g.Set.Stage = 1 + slices.Index(stageIDs, "camp")
+	var d *show
+	tick := func(key uint32, left int) {
+		g.Tick(&Input{Now: showDay, MX: -1, MY: -1, Held: key, Hit: key})
+		name := ""
+		if d = cmp.Or(d, g.show); g.show != nil {
+			name = d.parts[d.at].Name.String()
+			if d.ending {
+				g.Set.Stage = 1 + slices.Index(stageIDs, "pier") // the lanterns say goodbye
+			}
+		}
+		see(g, name, left)
+	}
+	for range before {
+		tick(0, 256)
+	}
+	tick(1<<KA, 256)
+	for i := 0; i < 20*3600 && (d == nil || g.show != nil); i++ {
+		tick(0, 256)
+	}
+	if d == nil {
+		return nil, []string{"it did not begin"}
+	}
+	if g.show != nil {
+		d.Miss = append(d.Miss, "it does not end")
+	}
+	for i := after; i > 0; i-- {
+		tick(0, min(256, i*256/out))
 	}
 	return d.Log, d.Miss
 }

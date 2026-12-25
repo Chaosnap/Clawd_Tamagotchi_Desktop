@@ -12,11 +12,11 @@ type landmark struct {
 	Spot string
 	Name Tx
 	Big  bool // the name can always be read
-	Down int  // and stands so many tiles lower, because there is something in its way
+	Down int  // and stands so many tiles lower or higher, because there is something in its way
 }
 
 var landmarks = []landmark{
-	{"door:home", T("Home", "家"), true, 0}, {"farm", T("Farm", "农田"), true, 0}, {"pasture", T("Meadow", "牧场"), true, 0}, {"door:barn", T("Barn", "牛棚"), false, 0}, {"door:coop", T("Coop", "鸡舍"), false, 0}, {"door:greenhouse", T("Greenhouse", "温室"), false, 0}, {"door:seedhouse", T("Seed house", "种子屋"), false, 0}, {"windmill", T("Windmill", "风车"), false, 0},
+	{"door:home", T("Home", "家"), true, 0}, {"farm", T("Farm", "农田"), true, -8}, {"pasture", T("Meadow", "牧场"), true, 0}, {"door:barn", T("Barn", "牛棚"), false, 0}, {"door:coop", T("Coop", "鸡舍"), false, 0}, {"door:greenhouse", T("Greenhouse", "温室"), false, 0}, {"door:seedhouse", T("Seed house", "种子屋"), false, 0}, {"windmill", T("Windmill", "风车"), false, 0},
 	{"plaza", T("Square", "广场"), true, 5}, {"door:shop", T("Pagu's shop", "帕古的店"), false, 0}, {"door:post", T("Post office", "邮局"), false, 0}, {"door:tailor", T("Tailor", "裁缝铺"), false, 0}, {"door:teahouse", T("Teahouse", "茶馆"), false, 0}, {"door:workshop", T("Workshop", "工坊"), false, 0}, {"door:library", T("Library", "图书馆"), false, 0}, {"door:moss", T("Moss's cottage", "小苔的小屋"), false, 0}, {"stall", T("Night stall", "夜宵摊"), false, 0},
 	{"glade", T("Wishing tree", "许愿树"), true, 0}, {"owl", T("Old oak", "老橡树"), false, 0}, {"camp", T("Camp", "营地"), false, 0}, {"graves", T("Quiet corner", "安静的角落"), false, 0}, {"door:herbs", T("Herb hut", "草药屋"), false, 0},
 	{"door:mine", T("Mine", "矿洞"), true, 0}, {"lookout", T("Lookout", "观星台"), true, 0}, {"spring", T("Hot spring", "温泉"), true, 0},
@@ -149,7 +149,7 @@ func (w *World) paintMini() *px.Canvas {
 			w.signs = append(w.signs, [4]int{x - p.AX, y - p.AY, p.W, p.H})
 			for i := 0; snow && i < p.W; i++ { // it lies on every roof
 				for j := range p.H {
-					if p.P[j*p.W+i] != 0 {
+					if p.P[j*p.Stride+i] != 0 {
 						dot(x-p.AX+i, y-p.AY+j, px.Grey[7])
 						break
 					}
@@ -415,16 +415,12 @@ func (a *atlas) Run(g *Game, on bool) {
 		k := 9 * 256 / max(s.W, s.H)
 		c.Draw(&q, x, y+4, px.Opt{W: max(4, s.W*k>>8), H: max(4, s.H*k>>8)})
 	}
-	x, y := at(w.onLand()) // himself
-	bob := px.Sin(g.T*5) * 2 >> 14 &^ 1
-	pose := Pose{}
-	pic := g.faceDoll().Draw(&pose, &w.Wear, g.T)
-	c.Glaze(x-8, y-1, 16, 3, 0, 90)
-	c.Draw(pic, x, y+bob, px.Opt{})
+	x, y := at(w.onLand()) // himself, on a piece of paper, because the roof of his house has the colour that he has
+	w.pin(g, x, y)
 	if w.feast != nil {
 		if p, ok := w.land.Spots["stage"]; ok {
 			x, y := at(p[0], p[1])
-			g.iconAt("firework", x, y-16+bob, 1, px.Opt{})
+			g.iconAt("firework", x, y-16+px.Sin(g.T*5)*2>>14&^1, 1, px.Opt{})
 		}
 	}
 	for _, f := range names {
@@ -434,13 +430,17 @@ func (a *atlas) Run(g *Game, on bool) {
 		if l.Spot == hot {
 			g.markBox(spot)
 			x, y := spot[0]+spot[2]/2, spot[1]+spot[3]
+			if l.Down > 0 {
+				_, y = at(0, w.land.Spots[l.Spot][1])
+				y += l.Down*2 - 6
+			}
 			s := l.Name.String()
 			if n := ready[map[string]string{"farm": "land", "door:greenhouse": "greenhouse"}[hot]]; n > 0 {
 				s += pick(": "+num(n)+" ready", "："+num(n)+" 棵可以收了")
 			}
 			n := px.Text12.Width(s) + 16
 			bx, by := clamp(x-n/2, 4, W-n-4), y+10
-			if by > H-30 {
+			if by > H-30 || l.Down < 0 {
 				by = spot[1] - 32
 			}
 			g.box(bx, by, n, 22, cPaper)

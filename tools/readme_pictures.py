@@ -17,10 +17,11 @@ PICTURES = {
     "title": "t05_camp_900", "rain": "06_plaza_night_rain", "home": "14_living_night", "farm": "210_garden",
     "kitchen": "953_heat_steam_baozi", "feast": "628_play_spring", "wardrobe": "914_page_wardrobe", "mine": "748_mine_level28b",
     "stall": "972_stall_full", "tank": "877_tank_volcano", "easel": "1010_easel_page_done", "wire": "846_wire_job25", "run": "792_run_beach_evening",
-    "hunt": "819_hunt_twelve", "darts": "923_darts_180",
+    "hunt": "819_hunt_twelve", "darts": "923_darts_180", "map": "942_map_square",
 }
 SHEETS = {  # four pictures in one, not enlarged
     "titles": ("81_title_room", "82_title_stall", "83_title_spring", "84_title_pier"),
+    "fields": ("200_field_spring", "201_field_summer", "202_field_autumn", "203_field_winter"),
     "hours": ("1124_light_day_354", "1127_light_day_720", "1130_light_day_1094", "1133_light_day_1160"),
 }
 GAP = 6

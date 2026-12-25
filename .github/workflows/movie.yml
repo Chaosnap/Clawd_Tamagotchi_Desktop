@@ -1,0 +1,48 @@
+# The finished video of the show, see tools/movie.sh. It runs only when somebody asks for it: by hand (Actions, movie, Run workflow), or
+# with a commit whose message ends with "(movie)". The video is an artifact of this workflow (at the bottom of the page of the run); it
+# does not go into the repository, nor into a release.
+name: movie
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      language:
+        description: Words in the picture
+        type: choice
+        options: [中文, English]
+
+concurrency:
+  group: movie
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  movie:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '(movie)')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version: "1.27.x"
+          cache-dependency-path: go.mod
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - name: Play, paint, listen, look again
+        env:
+          LANGUAGE_ASKED: ${{ inputs.language }}
+        run: bash tools/movie.sh $([ "$LANGUAGE_ASKED" = English ] && echo english)
+      - name: The video, as it is and not zipped
+        uses: actions/upload-artifact@v7
+        with:
+          path: movie/*
+          archive: false
+      - name: Publish what is to be known about it
+        if: always()
+        env:
+          TOKEN: ${{ github.token }}
+        run: bash tools/publish_report.sh movie-report movie-report

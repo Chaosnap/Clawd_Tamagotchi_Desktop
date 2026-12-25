@@ -12,14 +12,16 @@ By default the town keeps the time of your computer. When it is dark outside, it
 
 <p align="center"><img src="docs/img/dress.gif" width="644" alt="Fourteen Clawds keep changing their clothes and do what goes with them"></p>
 
-## New in 1.1
+## New in 1.2
 
-<p align="center"><img src="docs/img/titles.png" width="640" alt="Four more titles: a snowy evening at home, the night stall under the stars, the hot spring in the snow, the pier with floating lanterns"></p>
+<p align="center"><img src="docs/img/fields.png" width="640" alt="The same fields in spring, on a summer evening, in the autumn rain and in the snow"></p>
 
-* **A new title.** Five small living scenes in which Clawd and the neighbours spend their evening. Every start shows another one, or the one that you pick in the settings.
-* **Light made anew.** Windows throw a soft glow on the ground. In the wood the sun falls through gaps in the leaves, and morning mist holds the light without an edge. Shadows follow the lamps and the sun, firm at the feet and faint far away.
-* **More colour in a day.** Rose at dawn, gold in the evening with glints on the water, lilac after sunset, then deep blue, while lamps and windows come on one by one. Night falls early in winter and late in summer.
-* Houses with a way in of their own show it every time. And there is a new icon.
+* **The farm is laid out anew.** Eleven patches of different sizes, with grass and paths between them, and every plant has a bed of its own. Dry earth is light and watered earth is dark, so you see from afar which bed is thirsty.
+* **A map worth reading.** The fountain, the market and the night stall on the square, every house as it looks, and what grows in the fields and is ready. Click a place, and Clawd walks there.
+* **Walking and the camera.** Clawd looks for the whole way before it sets out, goes round whatever is in the way and no longer gets stuck. The camera keeps it in the middle and stops when it stops.
+* **You decide when to let go.** After a minute without you, Clawd lives by itself. Make that ten seconds, half an hour, or never; `V` lets go at once.
+
+<p align="center"><img src="docs/img/map.png" width="640" alt="The map of the valley: the square with its fountain and four stalls in the middle, the patches of the farm in the east"></p>
 
 ## Download
 
@@ -49,11 +51,15 @@ At a door the world itself turns over: the garden seen from above folds into a r
 
 The same corner at dawn, at noon, before sunset and at night.
 
+<p align="center"><img src="docs/img/titles.png" width="640" alt="Four more titles: a snowy evening at home, the night stall under the stars, the hot spring in the snow, the pier with floating lanterns"></p>
+
+The title is one of five small living scenes in which Clawd and the neighbours spend their evening. Every start shows another one, or the one that you pick in the settings.
+
 | | |
 |---|---|
 | <img src="docs/img/day.gif" width="410" alt="A day on the plaza: sunrise, noon, a shower, evening, lamps at night"> | <img src="docs/img/rain.png" width="410" alt="The plaza on a rainy night, lamps mirrored in the wet stones"> |
 | **A day on the plaza.** Shadows turn with the sun, lamps go on one by one at dusk, wet stones reflect them. | **A rainy night.** Sun, rain, snow, fog, wind, thunder, northern lights: each of them can be heard, too. |
-| <img src="docs/img/farm.png" width="410" alt="The farm in spring, every bed planted"> | <img src="docs/img/fish.gif" width="410" alt="Clawd casts, the camera dives, a pike bites"> |
+| <img src="docs/img/farm.png" width="410" alt="The farm in spring, all of its patches planted"> | <img src="docs/img/fish.gif" width="410" alt="Clawd casts, the camera dives, a pike bites"> |
 | **The farm.** 30 crops, seeds to keep and to cross, compost, sprinklers, a greenhouse, and animals. | **Fishing.** The water is cut open, so you see who comes to the bait. 9 waters, 51 kinds. |
 | <img src="docs/img/home.png" width="410" alt="The living room at night, a fire in the fireplace"> | <img src="docs/img/kitchen.png" width="410" alt="Clawd in a chef's hat watches a steamer"> |
 | **Home.** 176 pieces of furniture that you pick up and put down. Hang your own photographs and paintings. | **The kitchen.** 82 dishes to cut, fry, steam and bake. Mind the heat. |
