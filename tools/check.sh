@@ -34,7 +34,7 @@ if then_ build go build -gcflags='github.com/Chaosnap/...=-e' -o /tmp/studio ./c
   also vet go vet ./internal/... ./assets ./cmd/studio
   also test tests
   also sheets /tmp/studio sheets report/sheets
-  for a in land title places farm menus work shops moves lens alone water doors folk story chance feasts games; do also "$a" /tmp/studio shots report/shots "$a"; done
+  for a in land title light places farm menus work shops moves lens alone water doors folk story chance feasts games; do also "$a" /tmp/studio shots report/shots "$a"; done
   # large things are only made when somebody asks for them in the message of the commit:
   # "film": the moving pictures of the read-me; "everything": all that can be done, and all that he thinks of when he is alone; "english": pages, shops and talk in English
   asked=$(git log -1 --format=%s)

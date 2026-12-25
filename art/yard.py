@@ -37,7 +37,7 @@ fence("fence_white", grey[7], grey[6], grey[5])
 fence("fence_stone", stone[4], stone[3], stone[2])
 
 for n, col in (("lamp", G_YELLOW), ("lamp_red", G_RED)):
-    @new(n, 14, 38, foot=[-2, -2, 4, 3], light=[[0, -28, 40, 2 if n == "lamp" else 0, 200]])
+    @new(n, 14, 38, foot=[-2, -2, 4, 3], light=[[0, -28, 40, 2 if n == "lamp" else 0, 210, 1]])
     def _(c, col=col):
         c.rect(-1, -26, 2, 26, ink[2]).rect(-3, -2, 6, 2, ink[2]).rect(-3, -24, 6, 1, ink[1])
         if col == G_RED:

@@ -52,6 +52,7 @@ type View struct {
 	Fancy   bool     // all of the light, or only the simple part
 	later   []func() // beams that are drawn after the light
 	panes   []px.Pane
+	spills  []px.Pane // windows of houses at night, light falls out of them
 	blots   [][5]int
 	air     Air
 	sunlit  int                                  // how much sun there is, 0..256
@@ -94,6 +95,7 @@ type Glow struct {
 	Col     uint32
 	A       int
 	H       int
+	Cone    int // what its shade does, see px.Lamp
 }
 
 // Drawable is somebody who walks about between the things.
@@ -181,7 +183,7 @@ func (v *View) Flatly(f func()) {
 
 // Light adds a lamp at a point of the place.
 func (v *View) Light(g Glow, cast bool, room *Cell) {
-	l := px.Lamp{X: v.SX(g.X), Y: v.SY(g.Y), H: v.Len(g.H), R: v.Len(g.R), Col: g.Col, A: g.A, Cast: cast && v.Fancy}
+	l := px.Lamp{X: v.SX(g.X), Y: v.SY(g.Y), H: v.Len(g.H), R: v.Len(g.R), Col: g.Col, A: g.A, Cone: g.Cone, Cast: cast && v.Fancy}
 	if room != nil {
 		l.Wall = v.SY(room.Floorline())
 		l.Box = [4]int{v.SX(room.X), v.SY(room.Y), v.SX(room.X + room.W), v.SY(room.Y + room.H)}
@@ -209,7 +211,8 @@ var lengthwise = map[*px.Sprite]*px.Pic{} // fences that run away from the viewe
 
 func init() {
 	dayGlass = px.Swap(px.Glow[:5], []uint8{px.Wood[6], px.Wood[7], px.Gold[5], px.Gold[6], px.Wood[8]})
-	for i, l := range [][]uint8{{px.Glow[1], px.Glow[2], px.Glow[3]}, {px.Glow[2], px.Glow[2], px.Glow[3]}} {
+	warm := px.Ramps["pane"]
+	for i, l := range [][]uint8{warm, {warm[1], warm[1], warm[2]}} {
 		litGlass[i] = px.Swap(px.Ramps["glass"], l)
 	}
 	for _, n := range px.Names("n_") {
@@ -241,7 +244,7 @@ func (v *View) Draw(s *Scene) {
 	h := &v.Hour
 	h.moonlight(s.Phase)
 	v.Dark = h.darkness()
-	v.draws, v.casters, v.lamps, v.later, v.panes, v.blots = v.draws[:0], v.casters[:0], v.lamps[:0], v.later[:0], v.panes[:0], v.blots[:0]
+	v.draws, v.casters, v.lamps, v.later, v.panes, v.spills, v.blots = v.draws[:0], v.casters[:0], v.lamps[:0], v.later[:0], v.panes[:0], v.spills[:0], v.blots[:0]
 	side := p.Side() != nil
 	sx, sy, day := heaven(s.Minute, ViewH)
 	st.Zoom, st.Flat, st.Before, st.Plain, st.Hues = v.Zoom, 27, 16, !v.Fancy, p.House == nil
@@ -345,6 +348,9 @@ func (v *View) Draw(s *Scene) {
 	}
 	for _, q := range v.panes {
 		st.Window(q)
+	}
+	for _, q := range v.spills {
+		st.Spill(q, v.Len(36), v.Len(17), v.Len(46))
 	}
 	st.Light()
 	if p.House == nil && v.Fancy {
@@ -504,17 +510,21 @@ func (v *View) thing(t *Thing, s *Scene) {
 	if s.Season == 2 && o.Map == nil && t.Phase&3 != 0 && sp.Sway > 0 && pic.H > 30 {
 		o.Map = redLeaves[t.Phase&3-1]
 	}
-	if len(sp.Light) > 0 && len(sp.Light[0]) > 3 && sp.Light[0][3] > 1 { // lamps: off by day, and windows that are lit at night
-		switch q := t.Piece; {
-		case q == nil && v.Dark < 70:
+	lamp := len(sp.Light) > 0 && len(sp.Light[0]) > 3 && sp.Light[0][3] > 1
+	home := v.Dark >= 70 && t.houses(sp) && (t.Phase%16 != 3 || sp.Clear > 0) // somebody is in
+	switch q := t.Piece; {                                                    // lamps are off by day, and at night windows are lit
+	case lamp && q == nil && v.Dark < 70:
+		o.Map = dayGlass
+	case (home || lamp && q == nil && t.Phase%16 != 3 && sp.Foot != nil) && sp.Clear == 0:
+		o.Map = litGlass[t.Phase&1]
+	case lamp && q != nil && sp.Use == "lamp":
+		if c := s.Place.CellAt(t.X, t.Y); q.Off || c != nil && c.Off {
 			o.Map = dayGlass
-		case q == nil && t.Phase%16 != 3 && sp.Foot != nil:
-			o.Map = litGlass[t.Phase&1]
-		case q != nil && sp.Use == "lamp":
-			if c := s.Place.CellAt(t.X, t.Y); q.Off || c != nil && c.Off {
-				o.Map = dayGlass
-			}
 		}
+	}
+	if home && v.Fancy {
+		glass := px.Ramps["glass"]
+		v.spills = append(v.spills, px.Pane{P: pic, X: v.SX(t.X), Y: v.SY(y), Flip: t.Flip, G0: glass[0], G1: glass[len(glass)-1], Line: v.SY(t.Y), Col: px.RGB(255, 186, 108), A: v.Dark * (150 - 60*b2i(sp.Clear > 0)) >> 8})
 	}
 	k := px.Caster{P: pic, X: v.SX(t.X), Y: v.SY(t.Y), Flip: t.Flip, Deep: 4, Leafy: leafy[sp]}
 	if len(sp.Foot) == 4 {
@@ -553,7 +563,18 @@ func (v *View) thing(t *Thing, s *Scene) {
 		}
 		v.bend(pic, x, y, o, lean>>6)
 	}
+	if sp.Clear > 0 && home { // bulbs hang between the plants
+		for _, l := range sp.Light {
+			v.Dot(x+l[0], y+l[1]-6, 1, 5, px.Ink[2])
+			v.Dot(x+l[0]-1, y+l[1]-1, 3, 2, px.Glow[2])
+		}
+	}
 	v.thingLamps(t, sp, s)
+}
+
+// houses tells whether it is a house in which somebody lives or works.
+func (t *Thing) houses(sp *px.Sprite) bool {
+	return t.Piece == nil && len(sp.Foot) == 4 && sp.Foot[2] > 30 && len(sp.Light) > 0
 }
 
 // bend draws a picture that the wind moves: its rows go to the side, the higher the further, like a branch. top: the way of the
@@ -648,9 +669,12 @@ func (v *View) thingLamps(t *Thing, sp *px.Sprite, s *Scene) {
 	if d < 20 {
 		return
 	}
-	deep := 3
-	if t.Piece == nil && len(sp.Foot) == 4 && sp.Foot[2] > 30 {
-		deep = 7 // before the wall of a house
+	deep, share := 3, 256
+	if t.houses(sp) && sp.Clear == 0 {
+		deep, share = 7, 170 // before the wall of a house; the rest comes out of its windows
+	}
+	if room == nil && s.Season == 3 && v.air.White > 90 {
+		share = share * 190 >> 8 // snow is bright enough
 	}
 	for i, l := range sp.Light {
 		if len(l) < 5 {
@@ -660,7 +684,10 @@ func (v *View) thingLamps(t *Thing, sp *px.Sprite, s *Scene) {
 		if t.Flip {
 			lx = -lx
 		}
-		a, jx := l[4], 0
+		a, jx, cone := l[4]*share>>8, 0, 0
+		if len(l) > 5 {
+			cone = l[5]
+		}
 		if l[3] <= 1 { // fire flickers
 			a = a * (226 + noise(v.T, t.Phase*9+i, 5, 1)/9) >> 8
 			jx = noise(v.T, t.Phase*7+i, 7, 2)*3>>8 - 1
@@ -669,7 +696,10 @@ func (v *View) thingLamps(t *Thing, sp *px.Sprite, s *Scene) {
 		if s.Place.G != nil { // out in the night they reach further
 			a, r = a*3/2, l[2]*3
 		}
-		v.Light(Glow{X: t.X + lx + jx, Y: t.Y + deep, R: r, Col: px.Mix(px.Pal[px.Glow[l[3]]]&0xFFFFFF, px.RGB(255, 170, 84), 70), A: a * d * 6 >> 10, H: high + t.Lift}, l[2] > 15, room)
+		if sp.Use == "fire" {
+			a, r = a*5/4, r*9/8
+		}
+		v.Light(Glow{X: t.X + lx + jx, Y: t.Y + deep, R: r, Col: px.Mix(px.Pal[px.Glow[l[3]]]&0xFFFFFF, px.RGB(255, 170, 84), 70), A: a * d * 6 >> 10, H: high + t.Lift, Cone: cone}, l[2] > 15, room)
 	}
 }
 

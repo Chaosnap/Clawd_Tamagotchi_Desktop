@@ -319,7 +319,7 @@ func (s *S) Set(name string) { s.A.set = name }
 
 // fire lights something up for a moment.
 func (w *World) fire(x, y, r int, col uint32, a, ticks int) {
-	w.fires = append(w.fires, fireLight{Glow{x, y, r, col, a, 12}, ticks})
+	w.fires = append(w.fires, fireLight{Glow{X: x, Y: y, R: r, Col: col, A: a, H: 12}, ticks})
 }
 
 type fireLight struct {

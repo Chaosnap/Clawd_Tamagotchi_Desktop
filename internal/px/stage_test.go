@@ -41,13 +41,63 @@ func TestProfile(t *testing.T) {
 	s := NewStage(32, 32)
 	p := NewPic(5, 4, 2, 7)
 	p.Rect(-1, -7, 3, 4, 9)
-	l := s.profile(p, false)
-	if len(l) != 7 {
-		t.Fatalf("%d rows instead of 7", len(l))
+	o := s.profile(p, false)
+	if len(o.at) != 8 {
+		t.Fatalf("%d rows instead of 7", len(o.at)-1)
 	}
-	for h, q := range l {
-		if empty := q.a > q.b; empty != (h < 3) || !empty && (q.a != -1 || q.b != 1) {
-			t.Errorf("row %d: %d to %d", h, q.a, q.b)
+	for h := range 7 {
+		q := o.all[o.at[h]:o.at[h+1]]
+		if len(q) != b2n(h >= 3) || len(q) == 1 && q[0] != (run{-1, 1}) {
+			t.Errorf("row %d: %v", h, q)
 		}
+	}
+}
+
+func b2n(b bool) int {
+	if b {
+		return 1
+	}
+	return 0
+}
+
+// TestLampShadow: a table stands beside a lamp. Light comes through between its legs, close to it its shadow has a clear edge, and far from
+// it a soft one.
+func TestLampShadow(t *testing.T) {
+	s := NewStage(160, 100)
+	s.Begin(1)
+	s.C.Fill(RGB(200, 200, 200))
+	p := NewPic(20, 14, 10, 14)
+	p.Rect(-10, -14, 20, 3, 9)
+	p.Rect(-10, -11, 2, 11, 9)
+	p.Rect(8, -11, 2, 11, 9)
+	s.Shine(Lamp{X: 80, Y: 80, H: 40, R: 160, Col: RGB(255, 200, 150), A: 256, Cast: true}, []Caster{{P: p, X: 80, Y: 60, Deep: 3}})
+	at := func(x, y int) int { return int(s.lamp[(y*160+x)*3]) }
+	// the lamp is 40 high and 20 rows in front of it: the foot stays where it is, and what is 11 high falls 7 rows behind it
+	if leg, gap := at(70, 57), at(80, 57); leg*3 > gap*2 {
+		t.Errorf("behind a leg there is %d, between the legs %d", leg, gap)
+	}
+	if top, free := at(80, 49), at(80, 40); top*3 > free*2 {
+		t.Errorf("behind the top there is %d, further away %d", top, free)
+	}
+	for _, v := range s.cast {
+		for _, k := range v.m {
+			if k != 0 {
+				t.Fatal("the next lamp would see these shadows")
+			}
+		}
+	}
+}
+
+// TestShoulder: however bright the light is, a colour stays below white and keeps its hue, and more light is never darker.
+func TestShoulder(t *testing.T) {
+	s := NewStage(8, 8)
+	was := 0
+	for l := 0; l < 2000; l += 7 {
+		p, _ := s.under(230, 190, 120, l, l, l)
+		r, g, b := int(p&255), int(p>>8&255), int(p>>16&255)
+		if r < was-1 || r > 254 || l > 200 && (r-g < 8 || g-b < 12) {
+			t.Fatalf("light %d: %d %d %d after %d", l, r, g, b, was)
+		}
+		was = r
 	}
 }

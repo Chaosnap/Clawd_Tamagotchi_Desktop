@@ -161,7 +161,7 @@ func roundDoor(s *S, t *Thing) {
 			a := w.rnd.N(256)
 			w.spit(fMagic, t.X+24*px.Cos(a)>>14, t.Y+3, 24+24*px.Sin(a)>>14, -px.Cos(a)*70>>14, 0, -px.Sin(a)*70>>14, 0, 60, One(w.rnd, []uint8{px.Glow[4], px.Glow[5], px.Glow[7], px.Glow[1]}), 0)
 		}
-		w.fires = append(w.fires, fireLight{Glow{t.X, t.Y + 6, 40 + i/2, px.RGB(110, 236, 170), 40 + i, 24}, 2})
+		w.fires = append(w.fires, fireLight{Glow{X: t.X, Y: t.Y + 6, R: 40 + i/2, Col: px.RGB(110, 236, 170), A: 40 + i, H: 24}, 2})
 		s.Wait(1)
 	}
 	w.g.flash = 200

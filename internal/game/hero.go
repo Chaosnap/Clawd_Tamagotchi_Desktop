@@ -167,7 +167,7 @@ func (h *Hero) Draw(v *View) {
 		h.drawMorph(v, x, y-h.Z)
 		return
 	}
-	v.Body(h.pic, x+h.px, y+h.py-h.Z+low, y, px.Opt{Flip: h.flip, Alpha: h.Ghostly, Lit: 160}) // he can always be seen
+	v.Body(h.pic, x+h.px, y+h.py-h.Z+low, y, px.Opt{Flip: h.flip, Alpha: h.Ghostly, Lit: 142}) // he can always be seen
 	if h.Ghostly == 0 && !climbs {
 		v.Shadow(h.pic, x+h.px, y, h.Z-h.py-low, 6, h.flip)
 	}

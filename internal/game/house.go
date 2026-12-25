@@ -287,7 +287,7 @@ func (v *View) house(p *Place, s *Scene) {
 	d := v.Dark
 	n := 256 - d
 	st := v.S
-	st.Amb = [3]int{98 + n*66>>8, 94 + n*64>>8, 116 + n*52>>8}
+	st.Amb = [3]int{70 + n*94>>8, 64 + n*94>>8, 90 + n*78>>8} // at night lamps and the fire have to do it
 	st.Sun = [3]int{}
 	for _, q := range h.Cells {
 		if q.Off || q.Lamp < 0 {
@@ -297,9 +297,9 @@ func (v *View) house(p *Place, s *Scene) {
 		if x == 0 {
 			x = q.W / 2
 		}
-		a := 60 + d*190>>8
+		a := 60 + d*180>>8
 		line := q.Floorline()
-		v.Light(Glow{X: q.X + x, Y: line + 10, R: 150, Col: px.Mix(px.Pal[px.Glow[q.Lamp]]&0xFFFFFF, px.RGB(255, 216, 160), 130), A: a * 5 / 4, H: line + 10 - q.Y - 17}, true, q)
+		v.Light(Glow{X: q.X + x, Y: line + 10, R: 150, Col: px.Mix(px.Pal[px.Glow[q.Lamp]]&0xFFFFFF, px.RGB(255, 216, 160), 130), A: a * 5 / 4, H: line + 10 - q.Y - 17, Cone: 1}, true, q)
 	}
 	v.bloom = 170
 }

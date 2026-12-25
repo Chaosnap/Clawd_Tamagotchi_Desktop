@@ -514,7 +514,7 @@ rows("printer3d", """
 new("washer", 30, 34, foot=(24, 10))(lambda c: c.rect(-12, -28, 24, 28, grey[6]).rect(-12, -28, 24, 6, grey[7]).rect(-12, -22, 24, 1, grey[4]).disc(0, -11, 8, grey[4]).disc(0, -11, 6, glass[0]).disc(-1, -10, 4, glass[1], 3).rect(6, -26, 3, 2, red[3]).rect(-9, -26, 8, 2, grey[4]))
 
 # ---- light
-new("lamp", 20, 44, foot=(8, 5), use="lamp", light=[[0, -33, 42, 2, 190]])(lambda c: c.rect(-1, -30, 2, 28, wood[3]).rect(-5, -3, 10, 3, wood[2]).rect(-4, -40, 8, 3, wood[7]).rect(-6, -37, 12, 4, gold[5]).rect(-7, -33, 14, 4, G_YELLOW))
+new("lamp", 20, 44, foot=(8, 5), use="lamp", light=[[0, -33, 42, 2, 190, 2]])(lambda c: c.rect(-1, -30, 2, 28, wood[3]).rect(-5, -3, 10, 3, wood[2]).rect(-4, -40, 8, 3, wood[7]).rect(-6, -37, 12, 4, gold[5]).rect(-7, -33, 14, 4, G_YELLOW))
 rows("lamp_desk", """
 ...TTT..
 ..TTTTT.
@@ -523,7 +523,7 @@ rows("lamp_desk", """
 ......e.
 .....e..
 ....ee..
-...eeee.""", on="table", use="lamp", light=[[-2, -4, 30, 2, 170]])
+...eeee.""", on="table", use="lamp", light=[[-2, -4, 30, 2, 170, 1]])
 rows("lamp_lava", """
 .444.
 .%%%.

@@ -32,6 +32,8 @@ RAMPS = {
     "water": "1f4a62 2a5f78 36748a 4a8e9e 6fb0b4 a6d6d0",
     # these shine in the dark: red orange yellow white green cyan blue violet pink bright
     "glow": "ff5a48 ff9a3c ffd45c fff3c4 6be08a 62d8f0 5a8cff c77dff ff7ab8 ffffff",
+    # panes with light behind them; the engine puts them in the place of "glass"
+    "pane": "c8682f f0a24e ffd07c",
 }
 
 

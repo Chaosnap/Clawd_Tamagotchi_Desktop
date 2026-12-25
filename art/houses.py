@@ -1,5 +1,6 @@
 """Buildings (sheet "houses", names b2_...), seen from the front and a little from above. Anchor: middle of the lower edge of the wall.
-foot: ground that nobody can walk on; door: where one stands to go in; light: lamps x, y, radius, shade of glow, strength.
+foot: ground that nobody can walk on; door: where one stands to go in; light: lamps x, y, radius, shade of glow, strength, and 1 if a shade
+keeps the light from going up, 2 if it goes up and down; clear: a house of glass, one looks into it at night.
 Window panes use the ramp glass: in the evening the game puts warm light there."""
 from px import *
 from pix import grid
@@ -143,7 +144,7 @@ def _(c):
     c.rect(-4, -48, 8, 6, wood[5]).rect(-3, -47, 6, 4, grey[7]).set(-1, -46, red[3]).set(0, -46, gold[4])
 
 
-@new("greenhouse", 92, 62, foot=[-42, -26, 84, 27], door=[0, 4], light=[[0, -20, 44, 3, 90]])
+@new("greenhouse", 92, 62, foot=[-42, -26, 84, 27], door=[0, 4], clear=1, light=[[-24, -25, 21, 2, 150, 1], [24, -25, 21, 2, 150, 1], [0, -27, 15, 1, 110, 1]])
 def _(c):
     c.rect(-40, -30, 80, 30, glass[1]).rect(-40, -30, 80, 9, glass[2])
     for j in range(24):

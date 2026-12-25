@@ -25,7 +25,7 @@ type Sprite struct {
 	F     []*Pic
 	T     int
 	Foot  []int   `json:"foot"`  // x, y, w, h of the ground that it blocks, from the anchor
-	Light [][]int `json:"light"` // x, y, radius, colour number, strength
+	Light [][]int `json:"light"` // x, y, radius, colour number, strength, and what its shade does: 1 keeps it from going up, 2 lets it out above and below
 	Top   []int   `json:"top"`   // x, y, w, h of a surface that carries small things
 	Seat  []int   `json:"seat"`  // x, y where someone sits or lies
 	Sway  int     `json:"sway"`  // moves in the wind
@@ -35,7 +35,8 @@ type Sprite struct {
 	On    string  `json:"on"`    // furniture: wall, rug, table; empty: floor
 	Use   string  `json:"use"`   // furniture: what it is good for
 	Glass int     `json:"window"`
-	Lamp  []int   `json:"lamp"` // the turning light of a lighthouse
+	Clear int     `json:"clear"` // a house of glass: at night one looks into it
+	Lamp  []int   `json:"lamp"`  // the turning light of a lighthouse
 	Quilt int     `json:"blanket"`
 	Whole int     `json:"whole"` // clothes that take the place of the body; 2: they have holes, the body is behind them
 	Blind int     `json:"blind"` // something before the eyes; 2: only before the right one
@@ -94,6 +95,9 @@ func init() {
 			}
 		}
 		Ramps[n] = l
+	}
+	for _, i := range Ramps["pane"] { // they show their own colour, but shine only a little
+		Pal[i] |= 253 << 24
 	}
 	for n, p := range map[string]*[]uint8{"ink": &Ink, "wood": &Wood, "crab": &Crab, "red": &Red, "orange": &Orange, "gold": &Gold, "green": &Green, "sea": &Sea, "blue": &Blue, "purple": &Purple, "pink": &Pink, "mint": &Mint, "grey": &Grey,
 		"stone": &Stone, "brick": &Brick, "earth": &Earth, "sand": &Sand, "indigo": &Indigo, "grass": &Grass, "leaf": &Leaf, "pine": &Pine, "bloom": &Bloom, "water": &Water, "glow": &Glow} {
