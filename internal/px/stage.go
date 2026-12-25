@@ -1217,8 +1217,8 @@ func (s *Stage) row(y int) {
 			l0, l1, l2 := int(l[0]), int(l[1]), int(l[2])
 			if l0|l1|l2 != 0 {
 				// a surface throws back some of the light of a lamp in the colour of the lamp and not in its own
-				y := (r*77 + g*150 + b*29) * tint >> 8
-				k0, k1, k2 := min(256-tint+y*inv[r]>>16, 512), min(256-tint+y*inv[g]>>16, 512), min(256-tint+y*inv[b]>>16, 512)
+				lum := (r*77 + g*150 + b*29) * tint >> 8
+				k0, k1, k2 := min(256-tint+lum*inv[r]>>16, 512), min(256-tint+lum*inv[g]>>16, 512), min(256-tint+lum*inv[b]>>16, 512)
 				l0, l1, l2 = l0*k0>>8, l1*k1>>8, l2*k2>>8
 				a, b2, u, d := j, j, j, j
 				if x > 0 && int(z[x-1]) == f {

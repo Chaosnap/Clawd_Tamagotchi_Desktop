@@ -1,116 +1,108 @@
-"""The icon of the program: python3 art/icon.py [folder]. Small sizes are drawn on their own, large ones are whole multiples of 64 cells."""
-import os, sys
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from palette import RGB, blue, crab, gold, green, indigo, ink, orange, pink, water, wood  # noqa: E402
-import px  # noqa: E402
+"""The icon of the program: python3 art/icon.py [folder]. Clawd climbs out of a window of the computer: few flat colours, large pixels.
+The picture has 32 x 32 cells, the smallest sizes have one of 16 x 16 of their own. Large tiles have smooth round corners."""
+import os, struct, sys, zlib
 
-BODY = ["..CCCCCCCC..", "..CCkCCkCC..", "..CCkCCkCC..", "CCCCCCCCCCCC", "CCCCCCCCCCCC", "..CCCCCCCC..", "..C.C..C.C..", "..C.C..C.C.."]
+COL = {"v": "7d6fc4", "k": "17131f", "p": "f3c9d8", "c": "fbf1dc", "d": "f0dcc0", "o": "d97857", "y": "f2b84b", "g": "6fbf8b"}
+RGB = {k: tuple(int(v[i:i + 2], 16) for i in (0, 2, 4)) for k, v in COL.items()}
+BODY = ["..oooooooo..", "..oooooooo..", "oookooookooo", "oooooooooooo", "..oooooooo..", "..oooooooo..", "..o.o..o.o..", "..o.o..o.o.."]
 
 
-def draw(n, margin, k, cut):
-    """n cells, a tile with a margin, Clawd k times as large, corners cut in steps."""
-    a, b = margin, n - margin
-    p = [[0] * n for _ in range(n)]
-    t = b - a
-    bands = [(0, blue[2]), (.2, blue[3]), (.38, pink[3]), (.52, orange[4]), (.63, gold[4])]
-    ground = a + round(t * .72)
-    for y in range(a, b):
-        f = (y - a) / t
-        col = [c for q, c in bands if f >= q][-1]
-        for x in range(a, b):
-            p[y][x] = col
-    r = t * .27
-    sx, sy = a + t * .5, a + t * .5  # the sun stands behind him
-    for y in range(a, ground):
-        for x in range(a, b):
-            d = ((x + .5 - sx) ** 2 + (y + .5 - sy) ** 2) ** .5
-            if d < r:
-                p[y][x] = gold[5]
-            elif d < r * 1.28 and n > 16:
-                p[y][x] = gold[4]
-    for y in range(ground, b):
-        for x in range(a, b):
-            p[y][x] = green[3] if y < ground + max(1, t // 26) else green[2]
-    if n >= 32:  # hills and a few blades
-        import math
-        for x in range(a, b):
-            h = round(t * .07 * (1.7 + math.sin((x - a) / t * 9.4 + 2.2)))
-            for y in range(ground - h, ground):
-                p[y][x] = green[1]
-        for x in range(a + 2, b - 2, max(5, t // 7)):
-            p[min(b - 2, ground + t // 7 + (x * 7) % 3)][x] = green[4]
-    x0, y0 = (n - 12 * k) // 2, ground + max(1, t // 12) - 8 * k + (1 if n > 16 else 0)
-    if n > 16:
-        for x in range(x0 + k, x0 + 11 * k):
-            for y in range(y0 + 8 * k - 1, y0 + 8 * k + max(1, k // 2)):
-                p[y][x] = green[0]
+def grid(n, boxes, x0, y0, k):
+    """Boxes of colour, then Clawd with k cells for each of his own."""
+    p = [["v"] * n for _ in range(n)]
+    for x, y, w, h, c in boxes:
+        for j in range(y, y + h):
+            for i in range(x, x + w):
+                p[j][i] = c
     for j, row in enumerate(BODY):
-        for i, ch in enumerate(row):
-            if ch == ".":
-                continue
-            for y in range(y0 + j * k, y0 + j * k + k):
-                for x in range(x0 + i * k, x0 + i * k + k):
-                    p[y][x] = ink[0] if ch == "k" else crab[3]
-    for j, c in enumerate(cut):
-        for i in range(c):
-            for y, x in ((a + j, a + i), (a + j, b - 1 - i), (b - 1 - j, a + i), (b - 1 - j, b - 1 - i)):
-                p[y][x] = 0
+        for i, c in enumerate(row):
+            for y in range(k):
+                for x in range(k):
+                    if c != ".":
+                        p[y0 + j * k + y][x0 + i * k + x] = c
     return p
 
 
-def save(path, p, k):
-    n = len(p)
-    data = []
-    for y in range(n * k):
-        for x in range(n * k):
-            c = p[y // k][x // k]
-            data.append(tuple(RGB[c]) + (255,) if c else (0, 0, 0, 0))
-    raw = b"".join(b"\0" + bytes(v for q in data[y * n * k:(y + 1) * n * k] for v in q) for y in range(n * k))
-    import struct, zlib
+# the shadow of the window, its frame, the bar with three buttons, the page and the floor of the page; both claws hold the frame
+BIG = grid(32, [(5, 7, 24, 21, "k"), (3, 5, 24, 21, "k"), (4, 6, 22, 4, "p"), (4, 11, 22, 14, "c"), (4, 20, 22, 5, "d"),
+                (17, 7, 2, 2, "g"), (20, 7, 2, 2, "y"), (23, 7, 2, 2, "o")], 3, 13, 2)
+TINY = grid(16, [(3, 3, 12, 11, "k"), (2, 2, 12, 11, "k"), (3, 3, 10, 2, "p"), (3, 6, 10, 6, "c"), (3, 10, 10, 2, "d"),
+                 (8, 3, 1, 1, "g"), (10, 3, 1, 1, "y"), (12, 3, 1, 1, "o")], 2, 6, 1)
+
+
+def tile(p, size, side, corner=0):
+    """The grid as a square of so many pixels in the middle of the picture. corner: cells that are cut off in steps; 0: round corners."""
+    n, a, out = len(p), (size - side) / 2, []
+    q = 4  # points looked at in every direction
+    for y in range(size):
+        for x in range(size):
+            u, v = (x + .5 - a) * n / side, (y + .5 - a) * n / side
+            if not (0 <= u < n and 0 <= v < n):
+                out.append((0, 0, 0, 0))
+                continue
+            if corner:
+                i, j = min(int(u), n - 1 - int(u)), min(int(v), n - 1 - int(v))
+                out.append((0, 0, 0, 0) if i + j < corner else RGB[p[int(v)][int(u)]] + (255,))
+                continue
+            s, c = 0, [0, 0, 0]
+            for j in range(q):
+                for i in range(q):
+                    fx, fy = (x + (i + .5) / q - a) / side * 2 - 1, (y + (j + .5) / q - a) / side * 2 - 1
+                    if abs(fx) < 1 and abs(fy) < 1 and abs(fx) ** 5 + abs(fy) ** 5 < 1:
+                        s += 1
+                        for k, w in enumerate(RGB[p[int((fy + 1) / 2 * n)][int((fx + 1) / 2 * n)]]):
+                            c[k] += w
+            out.append(tuple(round(w / s) for w in c) + (round(255 * s / q / q),) if s else (0, 0, 0, 0))
+    return out
+
+
+def inner(p, m):
+    """The grid without its outermost cells."""
+    return [row[m:-m] for row in p[m:-m]]
+
+
+def png(size, data):
+    raw = b"".join(b"\0" + bytes(v for q in data[y * size:(y + 1) * size] for v in q) for y in range(size))
+
     def chunk(t, d):
         return struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d))
-    with open(path, "wb") as f:
-        f.write(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", n * k, n * k, 8, 6, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(raw, 9)) + chunk(b"IEND", b""))
+    return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", size, size, 8, 6, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(raw, 9)) + chunk(b"IEND", b"")
 
 
-def ico(path, l):
+def ico(l):
     """An icon file of Windows: small sizes as plain bitmaps, large ones as PNG."""
-    import struct
     head, body = struct.pack("<HHH", 0, 1, len(l)), b""
-    for s, p in l:
-        n, k = len(p), s // len(p)
+    for s, data in l:
         if s > 64:
-            save(path + ".tmp", p, k)
-            d = open(path + ".tmp", "rb").read()
-            os.remove(path + ".tmp")
+            d = png(s, data)
         else:
             d = struct.pack("<IiiHHIIiiII", 40, s, s * 2, 1, 32, 0, 0, 0, 0, 0, 0)
             for y in reversed(range(s)):
-                for x in range(s):
-                    c = p[y // k][x // k]
-                    r, g, b = RGB[c] if c else (0, 0, 0)
-                    d += bytes((b, g, r, 255 if c else 0))
+                for r, g, b, a in data[y * s:(y + 1) * s]:
+                    d += bytes((b, g, r, a))
             for y in reversed(range(s)):
                 row = bytearray((s + 31) // 32 * 4)
                 for x in range(s):
-                    if not p[y // k][x // k]:
+                    if data[y * s + x][3] < 128:
                         row[x // 8] |= 128 >> x % 8
                 d += bytes(row)
         head += struct.pack("<BBBBHHII", s & 255, s & 255, 0, 0, 1, 32, len(d), 6 + 16 * len(l) + len(body))
         body += d
-    with open(path, "wb") as f:
-        f.write(head + body)
+    return head + body
 
 
 def main(d):
     os.makedirs(d, exist_ok=True)
-    big, mac = draw(64, 1, 4, [6, 4, 3, 2, 1, 1]), draw(64, 6, 3, [7, 5, 4, 3, 2, 1, 1])
-    small, macsmall, tiny = draw(32, 0, 2, [3, 2, 1]), draw(32, 2, 2, [3, 2, 1]), draw(16, 0, 1, [1])
-    for s, p in ((16, tiny), (32, small), (48, tiny), (64, big), (128, big), (256, big), (512, big)):
-        save(os.path.join(d, f"icon{s}.png"), p, s // len(p))
-    ico(os.path.join(d, "icon.ico"), [(16, tiny), (32, small), (48, tiny), (64, big), (128, big), (256, big)])
-    for s, p in ((16, tiny), (32, macsmall), (64, mac), (128, mac), (256, mac), (512, mac), (1024, mac)):
-        save(os.path.join(d, f"mac{s}.png"), p, s // len(p))
+    done = {16: tile(TINY, 16, 16, 1), 32: tile(BIG, 32, 32, 3), 48: tile(TINY, 48, 48, 1)}
+    for s in (64, 128, 256, 512):
+        done[s] = tile(BIG, s, s)
+    for s, data in done.items():
+        open(os.path.join(d, f"icon{s}.png"), "wb").write(png(s, data))
+    open(os.path.join(d, "icon.ico"), "wb").write(ico([(s, done[s]) for s in (16, 32, 48, 64, 128, 256)]))
+    # a tile of the Mac has a margin; in the small ones a cell is a whole pixel, or two
+    mac = {16: done[16], 32: tile(inner(BIG, 2), 32, 28, 3), 64: tile(inner(BIG, 2), 64, 56, 3), 128: tile(BIG, 128, 104), 256: tile(BIG, 256, 208), 512: tile(BIG, 512, 416), 1024: tile(BIG, 1024, 832)}
+    for s, data in mac.items():
+        open(os.path.join(d, f"mac{s}.png"), "wb").write(png(s, data))
 
 
 if __name__ == "__main__":
