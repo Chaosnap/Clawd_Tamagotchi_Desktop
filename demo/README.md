@@ -5,7 +5,7 @@
 ## 拿到它
 
 1. 登录 GitHub，打开 <https://github.com/Chaosnap/Clawd_Tamagotchi_Desktop/actions/workflows/demo.yml>，点最上面那次打绿勾的运行。
-2. 拉到那一页的最底下，在 Artifacts 里下载自己系统的那一个：`mac`、`windows_x64` 或 `linux_x64`。
+2. 拉到那一页的最底下，在 Artifacts 里下载自己系统的那一个：`Clawd_Tamagotchi_demo_mac.zip`、`…_windows_x64.zip` 或 `…_linux_x64.tar.gz`。名字以 `report-` 开头的是检查报告，不用管。
 3. 解压，打开。程序没有买签名，第一次打开会被系统拦一下：
    * macOS：双击一次，再到“系统设置 → 隐私与安全性”最下面点“仍要打开”。
    * Windows：点“更多信息 → 仍要运行”。
@@ -65,6 +65,6 @@ F12 的图片存在 `photos` 文件夹里：
 
 A program for making videos: "continue" on the title begins a show in which the game plays itself, with words, music and sound, and comes back to the title at the end. The words are English when the language in the settings is English.
 
-* Get it: sign in to GitHub, open the newest green run of the workflow `demo` (the link above), Artifacts at the bottom of the page. It is not part of any release, and it neither reads nor writes your worlds.
+* Get it: sign in to GitHub, open the newest green run of the workflow `demo` (the link above), Artifacts at the bottom of the page, `Clawd_Tamagotchi_demo_…` (not `report-…`). It is not part of any release, and it neither reads nor writes your worlds.
 * Record 60 pictures a second at a whole multiple of 640×360 (1920×1080, 2560×1440), and switch on the sound of the system in the recorder (OBS on a Mac: the source “macOS Screen Capture” takes it along).
 * Space holds the picture, → next chapter, ← this chapter again (at its beginning: the one before), H words, N sound, F12 (on a Mac with fn) a picture of this moment (folder `photos`, see above), Esc back to the title.
