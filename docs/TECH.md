@@ -159,7 +159,7 @@ Fusion Pixel 的 BDF ──(CI)──▶ assets/font/*.bin ───────
 | `check` | 每次推送。四台机器同时跑（`tools/check.sh`）：`tests` 是 `go vet` 和全部测试，`pictures`、`games` 是素材总表和 18 本截图册（窗口那部分的 `go vet` 也在 `pictures`），`sound` 是无界面试玩、样本存档、录全部曲子，最后单独测速；每台都先从源码转字体、画美术、编译。最后一个任务把结果合成一份，写进 `ci-report` 分支（只有一个提交，每次覆盖）。摘要里每一段开头是那台机器用了多久；哪台没跑完会写 `FAIL`。约 4 分钟 |
 | `look` | 只在提交标题以 `(look 册名 …)` 结尾时跑，用来快看一两本截图册，例如 `(look light title test:Lamp bench:Plaza)`：册名见 `cmd/studio/shots.go`，`test:名字` 跑那些测试，`bench:名字` 测速，`film:名字` 只录主页里的那张动图（`film:title film:title_en` 是头图，录完用 `python3 tools/readme_pictures.py .look` 放进 `docs/img/`）。3–5 分钟，用 `tools/ci.sh look` 取到 `.look/` |
 | `demo` | 每次推送：测试并打包 `demo/` 里的演示程序，结果是 Actions 页面上的附件，不进 Release。`tools/ci.sh demo` 取截图和字幕表到 `.demo/` |
-| `movie` | 只在提交标题以 `(movie)` 结尾、或者在 Actions 页面手动点的时候跑：把演示从标题到标题渲染成 1080p60 的 MP4（`tools/movie.sh`、`cmd/studio/movie.go`）。游戏一拍一拍地画，画完一张交一张给 ffmpeg，所以不会掉帧；像素正好放大三倍；声音由同一套合成器算出来，只整体调响，不压缩。视频是附件，不进仓库也不进 Release；`tools/ci.sh movie` 取回的是抽样图、逐张对比、响度和有没有黑屏、静音 |
+| `movie` | 只在提交标题以 `(movie)` 结尾、或者在 Actions 页面手动点的时候跑：把演示从标题到标题渲染成 1080p60 的 MP4（`tools/movie.sh`、`cmd/studio/movie.go`）。游戏一拍一拍地画，画完一张交一张给 ffmpeg，所以不会掉帧；像素正好放大三倍；声音由同一套合成器算出来，整体调到 −16 LUFS（和别的视频一样响），限幅器只压低那几下远高过音乐的音效。只想重做声音就以 `(movie sound)` 结尾：画面原样取自最新的成片，一分钟就好。视频是附件，不进仓库也不进 Release；`tools/ci.sh movie` 取回的是抽样图、逐张对比、响度和有没有黑屏、静音 |
 | `build` | 每次推送（只改文档除外）：macOS（通用二进制）、Windows（x64、arm64）、Linux（x64、arm64，在旧一点的 Ubuntu 上编译，好让更多系统能用）打包，再在真的窗口里走一趟，五种机器加上 Mac 的 Intel 那一半都走：选语言、建档、全屏、迷你窗口、走几步、拍照、退出，第二次打开接着玩；同时量系统取走了多少秒声音、有多响（Linux 还从声音服务器那头录回来核对；`windows-x64` 那台没有声卡，它的 0 秒是正常的，看 `windows-arm64`）。哪里不对就写一行 `PROBLEM`，这时不会发正式版。最后更新滚动预发布版 `nightly`。约 4 分钟 |
 
 * **不登录也能读结果**：`tools/ci.sh` 等当前提交的检查跑完，把报告取到 `.ci/`；`tools/ci.sh build` 取打包的结果到 `.build/`。

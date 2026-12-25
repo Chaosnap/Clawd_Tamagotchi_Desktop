@@ -1,6 +1,6 @@
 # The finished video of the show, see tools/movie.sh. It runs only when somebody asks for it: by hand (Actions, movie, Run workflow), or
-# with a commit whose message ends with "(movie)". The video is an artifact of this workflow (at the bottom of the page of the run); it
-# does not go into the repository, nor into a release.
+# with a commit whose message ends with "(movie)"; with "(movie sound)" the pictures of the newest video stay and only its sound is mixed anew.
+# The video is an artifact of this workflow (at the bottom of the page of the run); it does not go into the repository, nor into a release.
 name: movie
 
 on:
@@ -12,13 +12,17 @@ on:
         description: Words in the picture
         type: choice
         options: [中文, English]
+      sound:
+        description: Only the sound anew, the pictures of the newest video stay
+        type: boolean
 
 permissions:
   contents: write
+  actions: read # the newest video is fetched if only its sound is wanted anew
 
 jobs:
   movie:
-    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '(movie)')
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '(movie)') || contains(github.event.head_commit.message, '(movie sound)')
     concurrency: # of the job, not of the workflow: a push that does not ask for a video must not stop one that is being made
       group: movie-${{ inputs.language || '中文' }}
       cancel-in-progress: true
@@ -34,7 +38,9 @@ jobs:
       - name: Play, paint, listen, look again
         env:
           LANGUAGE_ASKED: ${{ inputs.language }}
-        run: bash tools/movie.sh $([ "$LANGUAGE_ASKED" = English ] && echo english)
+          ONLY_SOUND: ${{ inputs.sound || contains(github.event.head_commit.message, '(movie sound)') }}
+          GH_TOKEN: ${{ github.token }}
+        run: bash tools/movie.sh $([ "$LANGUAGE_ASKED" = English ] && echo english) $([ "$ONLY_SOUND" = true ] && echo sound)
       - name: The video, as it is and not zipped
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
