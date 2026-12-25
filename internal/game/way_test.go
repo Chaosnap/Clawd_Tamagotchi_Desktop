@@ -77,25 +77,6 @@ func TestWays(t *testing.T) {
 			}
 		}
 		t.Logf("%s: %d ways, %d apart, %d turns, %d crooked pieces; %v on the average, %v at most", id, n, apart, turns, odd, all/time.Duration(n), worst)
-		if p == w.land { // is it worth while to turn less often?
-			for _, toll := range []int32{3, 8, 14, 22} {
-				old, long, n := turnToll, 0, 0
-				turnToll = toll
-				r := NewRand(77)
-				for range 200 {
-					x, y := p.Near(r.N(p.W), r.N(p.H), feet)
-					u, v := p.Near(r.N(p.W), r.N(p.H), feet)
-					at := [2]int{x, y}
-					for _, q := range p.Way(x, y, u, v) {
-						long += dist(q[0]-at[0], q[1]-at[1])
-						at = q
-						n++
-					}
-				}
-				t.Logf("a turn costs %d: %d turns, %d px", toll, n, long)
-				turnToll = old
-			}
-		}
 		if odd > n/6 {
 			t.Errorf("%s: %d of %d ways have pieces in none of the eight directions", id, odd, n)
 		}

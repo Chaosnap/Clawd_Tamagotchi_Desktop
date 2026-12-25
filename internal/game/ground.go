@@ -234,21 +234,21 @@ func (g *Ground) pixel(x, y int, k []uint8, i, w int) uint8 {
 			}
 		}
 		return px.Earth[5]
-	case turned:
+	case turned: // darker than the ways, so that he stands out from it in the red light of the evening, too
 		if above(1) != turned || k[i+w] != turned {
-			return px.Earth[3]
+			return px.Earth[2]
 		}
 		cx, cy := fdiv(x, 9), fdiv(y, 6)
 		h := hash(cx, cy, 33)
 		if u, v := x-cx*9-h>>7%6, y-cy*6-h>>10%4; v == 0 && u >= 0 { // clods
 			if h%100 < 36 && u < 2+h>>12%3 {
-				return px.Earth[3]
+				return px.Earth[2]
 			}
 			if h%100 > 88 && u < 2 {
-				return px.Earth[5]
+				return px.Earth[4]
 			}
 		}
-		return px.Earth[4]
+		return px.Earth[3]
 	case sand:
 		if green(above(1)) || green(above(2)) {
 			return px.Sand[2]

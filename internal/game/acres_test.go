@@ -77,11 +77,15 @@ func TestAcres(t *testing.T) {
 
 // TestOldField brings farms from the time when the field was one piece into the game: nothing may be lost on the way, and it happens once.
 func TestOldField(t *testing.T) {
+	land, grass := newLand(), [2]int{2000, 860} // a place that is in nobody's way
+	for !land.Free(grass[0], grass[1], 20) || !green(land.G.At(grass[0]/T8, grass[1]/T8)) {
+		grass[0] += 8
+	}
 	for i, f := range [][4]int{{90, 40, 7, 3}, {90, 40, 10, 4}, {90, 40, 13, 5}, {90, 39, 13, 7}} {
 		g := New(memStore{}, noSpeaker{}, time.Date(2026, 5, 4, 12, 5, 0, 0, time.UTC))
 		w := newWorld("Clawd", [2]int{}, true, 5)
 		w.fill()
-		w.Fields = i + 1
+		w.Fields, w.LastDay = i+1, w.Clock.Day() // it is not the first morning, on which weeds come up
 		kinds := []string{"radish", "tomato", "", "corn", "wheat"}
 		had := map[Plot]int{}
 		for n := range f[2] * f[3] {
@@ -99,7 +103,7 @@ func TestOldField(t *testing.T) {
 			w.Sprinklers = append(w.Sprinklers, Drop{ID: "sprinkler", Place: "land", X: (f[0]+n*2%f[2])*16 + 8, Y: (f[1]+n/3%f[3])*16 + 9, Q: n & 1})
 		}
 		sprinklers := len(w.Sprinklers) + w.count("sprinkler")
-		for _, q := range [][2]int{{1300, 900}, {1430, 650}, {1492, 700}, {1540, 540}, {1692, 640}, {1700, 700}, {1705, 704}, {1900, 700}} {
+		for _, q := range [][2]int{grass, {1430, 650}, {1492, 700}, {1540, 540}, {1692, 640}, {1700, 700}, {1705, 704}, {1900, 700}} {
 			w.Planted = append(w.Planted, Drop{ID: "n_oak", Place: "land", X: q[0], Y: q[1]})
 		}
 		g.enter(w, 1)
@@ -137,7 +141,7 @@ func TestOldField(t *testing.T) {
 				t.Errorf("size %d: a tree at %d,%d", i+1, d.X, d.Y)
 			}
 		}
-		if d := w.Planted[0]; d.X != 1300 || d.Y != 900 {
+		if d := w.Planted[0]; d.X != grass[0] || d.Y != grass[1] {
 			t.Errorf("a tree that was in nobody's way has moved to %d,%d", d.X, d.Y)
 		}
 		w.leave()

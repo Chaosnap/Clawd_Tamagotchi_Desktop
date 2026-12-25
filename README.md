@@ -77,7 +77,7 @@ Eleven neighbours have their own hours, tastes and stories. The camera is always
 
 ## How to play
 
-Keyboard, mouse and gamepad all work; the settings show every key. If you touch nothing, Clawd lives by itself (this can be switched off).
+Keyboard, mouse and gamepad all work; the settings show every key. Leave them alone for a minute, and Clawd lives by itself; the settings change how long that takes, or switch it off.
 
 | Key | |
 |---|---|
@@ -88,6 +88,7 @@ Keyboard, mouse and gamepad all work; the settings show every key. If you touch 
 | `1`–`8` / `Q` `R` / wheel | choose what to hold |
 | `F` | use what you hold |
 | `H` | a look at Clawd's needs, the date and the small map |
+| `V` | let go at once and watch Clawd live by itself |
 | `F11` · `F12` · `N` | full screen · screenshot · mute |
 
 The window has six sizes. It can also shrink to a small one that stays on top and keeps you company in a corner.

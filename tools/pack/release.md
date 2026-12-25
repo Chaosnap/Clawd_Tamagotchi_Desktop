@@ -1,15 +1,17 @@
 一只橘色的方块螃蟹，和它的一整座小镇。你可以带它种田、钓鱼、下矿、做菜、布置房间、交朋友，也可以什么都不按，看它自己过日子。
 
-<img src="https://raw.githubusercontent.com/Chaosnap/Clawd_Tamagotchi_Desktop/COMMIT/docs/img/title.png" width="640" alt="">
+<img src="https://raw.githubusercontent.com/Chaosnap/Clawd_Tamagotchi_Desktop/COMMIT/docs/img/farm.png" width="640" alt="">
 
-**1.1 里的新东西**
+**1.2 里的新东西**
 
-* **标题画面**重做了：湖边的篝火、下雪天的家、星空下的夜宵摊、雪夜的温泉、放灯的码头，五个会动的场景轮流出现。喜欢哪一个，可以在设置里固定下来。
-* **光和影子**全部重新调过：窗户的光从墙根软软地铺开；一条条斜的光柱没有了，换成雾里的柔光，和树林里从叶缝落下来的光斑；人和东西的影子跟着灯和太阳走，脚边清楚，越远越淡；温室在夜里不再晃眼。
-* **一天里的光**变化更多：清晨是玫瑰色，傍晚从金色、淡紫走到深蓝，水面浮着碎金，路灯和窗户一盏一盏亮起来。冬天黑得早，夏天黑得晚。
-* 有特别转场的地方，现在**每次进门**都有，不只是第一次。
-* 新的**图标**：它从电脑的窗口里爬了出来。
-* 修好了一个会让游戏退出的毛病：夜里有灯照到刚发芽的小苗的时候。
+* **牧场重新排过了。** 田不再连成一整片：大小不一的十一块错开着放，中间是草地和小路，边上有水桶、草垛和稻草人。每棵庄稼各占一格，四周留着空土，30 种全部重画。还没开的地长着野草野花，付了钱，螺丝会来清干净。
+* **干土和湿土一眼就能分清**：干的浅，浇过的深，哪一格还渴着，站远了也看得出来。
+* **它自己走路不再卡住了。** 出发前先看好整条路，绕开挡路的东西，拐弯干脆，中途不停顿。
+* **镜头跟得更稳**：走路时它一直在画面正中，它停，镜头也停。
+* **它什么时候开始自己过日子，由你定。** 放手一分钟（设置里可以改成 10 秒到半小时，或者从不），它就自己去吃饭、出门、串门。想马上看，按 `V`。
+* 标题画面里的房子和树站稳了，只有小克、邻居、灯火和天空在动。
+
+老牧场会自己搬进新田块：种着的庄稼一棵不少，多出来的洒水器回到背包，挡在路上的树挪到旁边。
 
 | 系统 | 下载 |
 |---|---|
@@ -23,16 +25,16 @@
 * **Windows**：解压整个文件夹，出现蓝色窗口时点“更多信息 → 仍要运行”。
 * **Linux**：运行 `./clawd`，或用 `./install.sh` 装进应用菜单。
 
-存档不在程序旁边，换新版本不会丢，1.0 和预览版的存档都能接着用。
+存档不在程序旁边，换新版本不会丢，1.0、1.1 和预览版的存档都能接着用。
 
 ---
 
 An orange, square crab, and a whole small town for it to live in. Work the farm, go fishing, go down into the mine, cook, arrange the rooms and make friends; or press nothing at all and watch it live by itself. Chinese and English.
 
-**New in 1.1**: five living title pictures that take turns (or keep the one you like in the settings) · light and shadow made anew: windows throw a soft glow on the ground, slanting beams have given way to light that hangs softly in the mist and falls through the leaves, shadows follow the lamps and the sun, firm at the feet and faint far away · a day with more colours: rose at dawn, gold in the evening with glints on the water, lilac after sunset, then deep blue, while lamps and windows come on one by one, early in winter and late in summer · the special ways into a house play every time · a new icon · a crash is gone that came when a lamp shone on young plants at night.
+**New in 1.2**: the farm is laid out anew. Eleven patches of different sizes lie here and there, with grass and paths between them; every plant has a bed of its own with some earth round it, and all 30 crops are drawn again · dry earth is light, watered earth is dark, so you see from afar which bed is thirsty · Clawd looks for the whole way before it sets out, goes round whatever is in the way and no longer gets stuck · the camera keeps it in the middle and stops when it stops · you decide when it begins to live by itself: after a minute, after any time from ten seconds to half an hour, or never; press `V` to watch at once · on the title only Clawd, the neighbours, the lights and the sky move. Old farms move into the new patches by themselves, and nothing is lost.
 
 The packages are not signed, so your system stops the game the first time. macOS: double-click it once, then System Settings → Privacy & Security → “Open Anyway”. Windows: unpack the folder, then “More info” → “Run anyway”. Linux: run `./clawd`, or `./install.sh`.
-Worlds are kept apart from the program: they survive updates, and those of 1.0 and of the previews go on.
+Worlds are kept apart from the program: they survive updates, and those of 1.0, 1.1 and of the previews go on.
 
 非官方、非商业的同人作品，Clawd 属于 Anthropic。美术和声音保留所有权利。
 Unofficial, non-commercial fan work; Clawd belongs to Anthropic. Art and sound: all rights reserved.

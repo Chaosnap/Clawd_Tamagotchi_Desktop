@@ -41,14 +41,14 @@ Fusion Pixel 的 BDF ──(CI)──▶ assets/font/*.bin ───────
 | 文件 | 内容 |
 |---|---|
 | `game world play hero actor` | 主循环、世界、主画面、小克的走动和目标、会走动的人 |
-| `land ground season place` | 大地图：地形、物件、寻路、换季 |
+| `land ground season place way` | 大地图：地形、物件、换季；`way` 是寻路 |
 | `rooms house decor furniture piece style` | 屋子、摆家具、墙纸地板 |
 | `vista elements` `water shoal angling creel` | 侧视的风景；水下剖面、鱼群、钓鱼、鱼篓 |
 | `view scene light air sky dust fireworks` | 画一帧世界，天色、天气、粒子、烟花 |
 | `doll clip clips look gait morph swing` | 纸娃娃、动作语言、271 个动作、196 套衣服、走路和爬梯子、变身、秋千 |
 | `auto happen robot away chance` | 自己过日子、路上的小事、螺丝、你不在的几天、突发事件 |
 | `folk chat talk lines tales mail trade` | 邻居、聊天、对白、信、集市 |
-| `farm pets fauna items dishes kitchen` | 田、动物、鱼和虫的表、物品、菜、做菜 |
+| `farm acres pets fauna items dishes kitchen` | 种田的规则、田块的位置和画法、动物、鱼和虫的表、物品、菜、做菜 |
 | `feast fair revels*` `birthday` | 节日表、会场、每个节日的活动、生日 |
 | `story intro credits curtains doors` | 主线、开场、片尾、转场、进出门 |
 | `lens darkroom album` | 相机、滤镜相框、相册 |
@@ -96,6 +96,14 @@ Fusion Pixel 的 BDF ──(CI)──▶ assets/font/*.bin ───────
 一组连续的量：云、雨、雪、雾、雷、风、积水、积雪、霜、热浪、彩虹、极光、流星、气温。每天由种子决定一份计划，再逐分钟推算，所以同一个存档的天气可以预报，也会慢慢变化。
 全世界共用一片风场；雨落地有水花和涟漪，路面变深再慢慢干；闪电先亮、雷声后到。天气影响玩法：雨天不用浇水，热天土干得快，大风天没有蝴蝶，雷雨后海边有漂流瓶。
 设置里可以把光影改成“简单”，也可以让世界每秒只画 30 次。
+
+## 走路、镜头和农田
+
+* **寻路**（`way.go`）：出发前先在每格 8 像素的图上找好整条路，只走八个方向，拐弯也算成本，所以路线干净、很少折来折去。路上的每一点都查过，走起来不会撞到东西；半路有东西挡过来，当场换一条，没有路才停。`p.joined(…)` 说两点之间走不走得通，`p.Way(…)` 给出拐点，剧本里还是一句 `s.Walk(x, y)`。速度取半个像素的整数倍，画面因此匀速滑动，不会一顿一顿。
+* **镜头**（`play.go` 的 `camera`）：小克走路时钉在画面正中，他停镜头就停。只有要看别的地方时镜头才自己动，起步和收尾都是软的（`glide`）。
+* **他自己过日子**：`Settings.Alone` 是玩家多少秒不动手他就自己去生活（0 是一分钟，负数是从不）；`V` 键、手柄右摇杆按下、设置里的按钮是“现在就看”（`letGo`）。玩家一动手就接回来（`takeOver`）。
+* **田分成一块一块**（`acres.go` 的 `acres` 表：左上角的像素、第一格的编号、几格宽几格深、牧场几级时开出来）。块与块之间是草地和小路，一格 20×20 像素，只长一棵，四周留着空土；干的土浅，浇过的土深。还没开的地长着野草野花（标签 `wild`，开出来时藏起来），泥土的边由 `ground.go` 按噪声踩出来（`Ground.soils`）。存档里存的是编号，不是像素，所以挪动一块田只要改表。各块的编号互不相邻，锄头、水壶、洒水器和杂交都不会跨块。
+* **1.1 以前的田**是连成一片的（编号 y ≥ 39）。`resettle` 在进世界时把它们按作物搬进新田块：同一种作物还在一起；洒水器放不下的退回背包；挡在田里、路上的树挪到旁边的草地。测试是 `TestOldField`。
 
 ## 演示程序（`demo/`、`internal/game/show*.go`）
 

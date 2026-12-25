@@ -135,9 +135,9 @@ func (w *World) drawAcres(v *View) {
 	}
 }
 
-// mound paints the earth of one bed, light when it is dry, dark when it is wet. The middle of its lower edge is at (x, y).
+// mound paints the earth of one bed: dry it is lighter than the ground round it, wet it is darker. The middle of its lower edge is at (x, y).
 func mound(v *View, x, y int, wet bool) {
-	base, light, dark := px.Earth[3], px.Earth[4], px.Earth[2]
+	base, light, dark := px.Earth[4], px.Earth[5], px.Earth[3]
 	if wet {
 		base, light, dark = px.Earth[1], px.Earth[2], px.Earth[0]
 	}

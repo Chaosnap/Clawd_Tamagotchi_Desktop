@@ -583,11 +583,12 @@ func (w *World) drawPlots(v *View) {
 			v.At(y-1, func() {
 				v.Dot(x-8, y-7, 17, 7, px.Wood[3])
 				v.Dot(x-8, y-7, 17, 1, px.Wood[5])
-				c := px.Earth[3]
+				k := 4 // dry earth is light, wet earth is dark, like on the field
 				if p != nil && p.Wet > 0 {
-					c = px.Earth[2]
+					k = 1
 				}
-				v.Dot(x-7, y-6, 15, 2, c)
+				v.Dot(x-7, y-6, 15, 1, px.Earth[k+1])
+				v.Dot(x-7, y-5, 15, 2, px.Earth[k])
 			})
 			if p != nil {
 				w.drawCrop(v, p, x, y-4)

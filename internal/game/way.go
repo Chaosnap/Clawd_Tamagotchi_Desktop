@@ -247,7 +247,7 @@ func (q *ways) search(a, b int) []int {
 	return o
 }
 
-var turnToll int32 = 8 // what a turn costs; a tile of road costs 9
+const turnToll = 14 // what a turn costs; a tile of road costs 9
 
 // elbow goes from one tile to another with at most one turn: where that is, and what it costs; -1: something is in the way.
 func (q *ways) elbow(a, b int) (turn int, cost int32) {
