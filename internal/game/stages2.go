@@ -1084,7 +1084,11 @@ func (q *stage) water(x, z, k float32, _ uint32) uint32 {
 	r := 77 + 36*float64(k)
 	f := min(max((r-77)/70, 0), 1)
 	at := clamp(int(2*77-r+n*(5+34*f)), 0, skyRows-1)*ViewW + clamp(int(160+float64(x*k)+n*6), 0, ViewW-1)
-	c := px.Mix(px.RGB(12, 17, 46), q.sky.p[at], int((.80-.30*f)*256))
+	s := q.sky.p[at]
+	if side := q.sky.p[max(at-2, 0)]; f > .12 && s&255+s>>8&255+s>>16&255 > side&255+side>>8&255+side>>16&255 {
+		s = side // so close by a star would be a long line
+	}
+	c := px.Mix(px.RGB(12, 17, 46), s, int((.80-.30*f)*256))
 	if z < pierZ && x > -pierX-8 && x < pierX+8 { // the shadow of the pier
 		c = px.Mix(0, c, 115)
 	}

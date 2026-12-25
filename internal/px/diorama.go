@@ -420,6 +420,51 @@ func (d *Diorama) throw(c *Card, l light, o []float32, box *[4]int) {
 	}
 }
 
+// beside lays the shadow that comes from the thickness of a card: right beside a lamp its silhouette alone would throw but a thin line.
+func (d *Diorama) beside(c *Card, f *Flame, o []float32, box *[4]int) {
+	dx, dz := c.X-f.X, c.Z-f.Z
+	if f.Soft || max(dx, -dx) < 6 || c.Kind == CardWall {
+		return
+	}
+	deep, high := within(float32(c.s.w)*.1, 3, 7), float32(c.s.ay)+c.Lift
+	wide := deep + f.Size + 1
+	for r := d.Edge; r < boxH; r++ {
+		k := scaleAt(r)
+		z := eyeFar/k - f.Z
+		a, b := max(.02, 1-(high+f.Size+1)/f.Y), float32(.99) // the part of the way from the lamp to the ground at which it stands
+		switch lo, hi := (dz-wide)/z, (dz+wide)/z; {
+		case z > .01:
+			a, b = max(a, lo), min(b, hi)
+		case z < -.01:
+			a, b = max(a, hi), min(b, lo)
+		case max(dz, -dz) > wide:
+			continue
+		}
+		if a >= b {
+			continue
+		}
+		x0, x1 := f.X+dx/b, f.X+dx/a
+		if x0 > x1 {
+			x0, x1 = x1, x0
+		}
+		g0, g1 := max(0, up(max(x0*k, -boxW)+margin+boxW/2-.5)), min(soilW, up(min(x1*k, boxW)+margin+boxW/2-.5))
+		if g0 >= g1 {
+			continue
+		}
+		row := o[(r-d.Edge)*soilW : (r-d.Edge+1)*soilW]
+		for g := g0; g < g1; g++ {
+			t := dx / ((float32(g)+.5-margin-boxW/2)/k - f.X)
+			p, e, y := f.Size*(1-t)+.6, t*z-dz, f.Y*(1-t)
+			s := within((deep-max(e, -e))/p+.5, 0, 1) * within((high-y)/p+.5, 0, 1)
+			if c.Lift > 2 {
+				s *= within((y-c.Lift)/p+.5, 0, 1)
+			}
+			row[g] *= 1 - s*.94
+		}
+		grow(box, g0, r-d.Edge, g1, r-d.Edge+1)
+	}
+}
+
 // under lays the shadow of a card on another one that stands behind it.
 func (c *Card) under(by *Card, l light, o []float32, box *[4]int) {
 	y, ok := l.ray(by.Z, c.Z, false)
@@ -646,6 +691,7 @@ func (d *Diorama) floor(f *Flame, n int) {
 	for _, c := range d.Cards {
 		if c.throws() {
 			d.throw(c, f, f.vis, nil)
+			d.beside(c, f, f.vis, nil)
 		}
 	}
 	Bands(d.Edge, boxH, 1, func(ya, yb int) {
@@ -820,6 +866,7 @@ func (d *Diorama) shadows() {
 				continue
 			}
 			d.throw(c, f, f.vis, &f.box)
+			d.beside(c, f, f.vis, &f.box)
 			for _, q := range d.Cards {
 				if q.Draw == nil && q.vis[i] != nil {
 					q.under(c, f, q.vis[i], &q.boxes[i])
@@ -885,7 +932,7 @@ func calmed(r, g, b float32) uint32 {
 
 var calmTable = func() (l [1600][2]float32) {
 	for i := range l {
-		if i > 170 {
+		if i >= 170 {
 			v := float64(i)
 			n, t := 170+80*(1-math.Exp(-(v-170)/80)), .34*min(max((v-190)/170, 0), 1)
 			l[i] = [2]float32{float32(n / v * (1 - t)), float32(n * t)}
