@@ -27,7 +27,7 @@ func (q *stage) guest(name string, col, row float32, n int) *mime {
 	return q.friend(name, x, z, n)
 }
 
-// star is Clawd himself, in clothes that suit the place and in the colour that he has in the world of the player.
+// clad is what he wears: clothes that suit the place, and the colour that he has in the world of the player.
 func (q *stage) clad(look string) Outfit {
 	o := LookOf(look).Outfit
 	if h := q.g.heads(false)[clamp(q.g.Set.Last, 1, Slots)]; h != nil {

@@ -63,6 +63,7 @@ type Stage struct {
 	fill   []uint8
 	leaf   daylight
 	wood   daylight
+	stone  daylight
 }
 
 // figure is somebody who walks about. Light falls on all of him alike, as on a cut-out of paper: no edge of a shadow or of a room
@@ -1080,10 +1081,10 @@ type daylight struct{ amb, sun [3]int }
 
 // hues works out how things with a strong colour of their own look in the light of the hour. Violet light on green grass makes grey, and on
 // orange it makes red: true to nature, but muddy. So leaves stay green in the evening and turn to teal in shadows and at night, and
-// earth, wood and he himself stay orange.
+// earth, wood and he himself stay orange. Stone, snow and walls do take the colour, but no more of it than lilac: they do not turn pink.
 func (s *Stage) hues() {
 	a, u := s.Amb, s.Sun
-	s.leaf, s.wood = daylight{a, u}, daylight{a, u}
+	s.leaf, s.wood, s.stone = daylight{a, u}, daylight{a, u}, daylight{a, u}
 	if !s.Hues {
 		return
 	}
@@ -1102,12 +1103,14 @@ func (s *Stage) hues() {
 			q[2] -= (q[2] - q[1]) * 110 >> 8
 		}
 	}
+	s.stone.amb[1] += max(a[2]-a[1], 0) * 26 >> 8
+	s.stone.sun[1] += max(u[0]-u[1], 0) * 80 >> 8
 }
 
 // own gives the light of the hour for a colour.
 func (s *Stage) own(r, g, b int) (a, u [3]int) {
 	a, u = s.Amb, s.Sun
-	if !s.Hues || r <= b && g <= b {
+	if !s.Hues {
 		return
 	}
 	leaf := 0
@@ -1118,9 +1121,10 @@ func (s *Stage) own(r, g, b int) (a, u [3]int) {
 	if r > b {
 		wood = min((r-b)*256/90, 256) * (256 - leaf) >> 8
 	}
+	stone := 256 - leaf - wood
 	for k := range 3 {
-		a[k] += ((s.leaf.amb[k]-a[k])*leaf + (s.wood.amb[k]-a[k])*wood) >> 8
-		u[k] += ((s.leaf.sun[k]-u[k])*leaf + (s.wood.sun[k]-u[k])*wood) >> 8
+		a[k] = (s.leaf.amb[k]*leaf + s.wood.amb[k]*wood + s.stone.amb[k]*stone) >> 8
+		u[k] = (s.leaf.sun[k]*leaf + s.wood.sun[k]*wood + s.stone.sun[k]*stone) >> 8
 	}
 	return
 }

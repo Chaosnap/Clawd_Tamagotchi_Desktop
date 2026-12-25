@@ -45,7 +45,7 @@ Fusion Pixel 的 BDF ──(CI)──▶ assets/font/*.bin ───────
 | `rooms house decor furniture piece style` | 屋子、摆家具、墙纸地板 |
 | `vista elements` `water shoal angling creel` | 侧视的风景；水下剖面、鱼群、钓鱼、鱼篓 |
 | `view scene light air sky dust fireworks` | 画一帧世界，天色、天气、粒子、烟花 |
-| `doll clip clips look gait morph swing` | 纸娃娃、动作语言、269 个动作、196 套衣服、走路和爬梯子、变身、秋千 |
+| `doll clip clips look gait morph swing` | 纸娃娃、动作语言、271 个动作、196 套衣服、走路和爬梯子、变身、秋千 |
 | `auto happen robot away chance` | 自己过日子、路上的小事、螺丝、你不在的几天、突发事件 |
 | `folk chat talk lines tales mail trade` | 邻居、聊天、对白、信、集市 |
 | `farm pets fauna items dishes kitchen` | 田、动物、鱼和虫的表、物品、菜、做菜 |
@@ -54,7 +54,8 @@ Fusion Pixel 的 BDF ──(CI)──▶ assets/font/*.bin ───────
 | `lens darkroom album` | 相机、滤镜相框、相册 |
 | `games cabinet arena` | 小游戏的共同部分：榜单、奖章、街机柜、台面 |
 | `miner* runner* hunt* circuit* tank* darts* claw* stall* easel* doodle` | 九个小游戏和画画 |
-| `hud ui computer pages* settings title atlas shop* medals label` | 仪表、控件、小电脑和各页、开屏、地图、商店 |
+| `hud ui computer pages* settings atlas shop* medals label` | 仪表、控件、小电脑和各页、地图、商店 |
+| `title title_word stages stages2` | 开屏：菜单、标题字、五个会动的场景 |
 | `music` | 指挥：现在该响什么 |
 | `save clock setup lang` | 存档、时间、装表（避免初始化循环）、两种语言 |
 | `postcard*` | 截图册：CI 用来拍照的场面，也是“怎样摆出某个场面”的例子 |
@@ -72,12 +73,20 @@ Fusion Pixel 的 BDF ──(CI)──▶ assets/font/*.bin ───────
 
 一帧的顺序：场景按“这是什么颜色、站在哪一行、朝哪个方向”画进粗画布 → 收集影子和灯 → 逐像素打光，写进细画布 → 水面、雨雪、粒子、光束、雾 → 泛光、调色、虚化、暗角。
 
+* **一天的颜色是一张表**（`light.go` 的 `hours`，一行一个钟点）：天光、太阳光、天空三色、混进暗部和亮部的颜色、对比度。`solar(分钟, 季节)` 把钟点换算成“太阳的钟点”，冬天天亮晚黑得早，夏天相反；只有光照用它，作息和商店仍按钟点。`slant` 给出影子的方向和长短。`moonlight` 让日光的影子在月光的影子出来之前先消失，因为两者方向相反。
+* **灯和窗一盏一盏醒**（`view.go` 的 `wake`）：天色越暗，先是路灯，再是各家的窗，每盏有自己的时刻；后半夜大半熄掉。
 * **每个像素知道自己在哪**：粗画布旁边有一张“脚底行号”表和一张“朝向”表。地面、墙、立着的物体因此分别受光；树冠和石头有明暗面，**人物整个受同一份光**，不会半明半暗。
 * **影子有长短和软硬**：太阳的影子随时刻变向、变长，离地越高越散；树叶漏下光斑。每盏灯、每堆火各自投影，近墙时折到墙上。物体和地面接触处有一圈接触阴影。
 * **颜色鲜明的东西在色光里保住自己的颜色**（`Stage.hues`，只在室外）：紫色的暮光照在绿草上会变灰，照在橘色上会变红，合乎物理但很脏。所以草木傍晚仍是绿的，阴影里和夜里偏青；木头、泥土和小克一直是橘的；雪、石板、墙这些中性的颜色照常染上天色。
-* **灯按距离平方衰减**，暖光越远越红，强光压缩但不变白。窗格的形状落在地板上，随太阳移动，空气里有光柱和浮尘。
+* **灯按距离平方衰减**，暖光越远越红，强光压缩但不变白。屋里：窗格的形状落在地板上，随太阳移动，空气里有光柱和浮尘。
+* **窗外的光**（`Stage.Shines`，`Bay` 是一扇窗）：亮着的窗在墙根前铺开一片软光，离墙一步远的地方最亮，两侧和远处平滑地淡掉，用三张整数表算。人站在里面会挡住它；暖光染到冷色地面上时，`Stage.Tint` 决定保留多少暖色。
+* **人物不会整个变黑**：背光站着时，灯光的一半绕过来照到脚边（`gather`）。
 * **水面**倒映天空和岸边的东西，灯在水里拉成一条。
 * 小游戏里的矿洞另有一套随格子传播的光（`px/field.go`）。
+
+### 开屏的小舞台（`internal/px/diorama.go`）
+
+标题的五个场景不走大地图那一套，是一个有纵深的小舞台：远景、地面（带透视的行）、立着的纸片，各有自己的距离。灯是真的灯：每盏按三维距离照亮地面和人，投出影子，水面有倒影，远近按距离虚化，最后加一层暗角和颗粒感很轻的泛光。人物是游戏里同一个纸娃娃，用同样的动作语言。加一个场景：在 `stageIDs` 里加名字，写一个搭台子的函数，再在 `postcard25.go` 里加一张图。
 
 ### 天气（`air.go sky.go elements.go`）
 
@@ -123,7 +132,9 @@ Fusion Pixel 的 BDF ──(CI)──▶ assets/font/*.bin ───────
 
 | 工作流 | 做什么 |
 |---|---|
-| `check` | 每次推送：转字体、画美术、编译、`go vet`、测试、16 本截图册、无界面试玩、录全部曲子、测速，结果写进 `ci-report` 分支（只有一个提交，每次覆盖）。约 4 分钟 |
+| `check` | 每次推送：转字体、画美术、编译、`go vet`、测试、16 本截图册、无界面试玩、录全部曲子、测速，结果写进 `ci-report` 分支（只有一个提交，每次覆盖）。约 10 分钟 |
+| `look` | 只在提交标题以 `(look 册名 …)` 结尾时跑，用来快看一两本截图册，例如 `(look light title test:Lamp bench:Plaza)`：册名见 `cmd/studio/shots.go`，`test:名字` 跑那些测试，`bench:名字` 测速。3–5 分钟，用 `tools/ci.sh look` 取到 `.look/` |
+| `demo` | 每次推送：测试并打包 `demo/` 里的演示程序，结果是 Actions 页面上的附件，不进 Release。`tools/ci.sh demo` 取截图和字幕表到 `.demo/` |
 | `build` | 每次推送（只改文档除外）：macOS（通用二进制）、Windows（x64、arm64）、Linux（x64、arm64，在旧一点的 Ubuntu 上编译，好让更多系统能用）打包，再在真的窗口里走一趟，五种机器加上 Mac 的 Intel 那一半都走：选语言、建档、全屏、迷你窗口、走几步、拍照、退出，第二次打开接着玩；同时量系统取走了多少秒声音、有多响（Linux 还从声音服务器那头录回来核对；`windows-x64` 那台没有声卡，它的 0 秒是正常的，看 `windows-arm64`）。哪里不对就写一行 `PROBLEM`，这时不会发正式版。最后更新滚动预发布版 `nightly`。约 4 分钟 |
 
 * **不登录也能读结果**：`tools/ci.sh` 等当前提交的检查跑完，把报告取到 `.ci/`；`tools/ci.sh build` 取打包的结果到 `.build/`。

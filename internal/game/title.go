@@ -125,7 +125,7 @@ func (t *title) small(g *Game) {
 }
 
 // Version is set when a release is built.
-var Version = "1.0"
+var Version = "1.1"
 
 func (t *title) turn(g *Game, mode string) {
 	t.mode, t.m = mode, 0

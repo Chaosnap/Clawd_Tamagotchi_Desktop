@@ -14,11 +14,16 @@ import zlib
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PICTURES = {
-    "title": "82_title_autumn_evening", "rain": "06_plaza_night_rain", "home": "14_living_night", "farm": "210_garden",
+    "title": "t05_camp_900", "rain": "06_plaza_night_rain", "home": "14_living_night", "farm": "210_garden",
     "kitchen": "953_heat_steam_baozi", "feast": "627_fair_spring", "wardrobe": "914_page_wardrobe", "mine": "748_mine_level28b",
     "stall": "972_stall_full", "tank": "877_tank_volcano", "easel": "1010_easel_page_done", "wire": "846_wire_job25", "run": "791_run_stars_night",
     "hunt": "819_hunt_twelve", "darts": "923_darts_180",
 }
+SHEETS = {  # four pictures in one, not enlarged
+    "titles": ("81_title_room", "82_title_stall", "83_title_spring", "84_title_pier"),
+    "hours": ("1124_light_day_354", "1127_light_day_720", "1130_light_day_1094", "1133_light_day_1160"),
+}
+GAP = 6
 
 
 def load(path):
@@ -53,16 +58,24 @@ def load(path):
     return w, h, [[bytes(r[x * n:x * n + 3]) for x in range(w)] for r in rows]
 
 
-def save(path, w, h, rows):
-    """Every pixel 2 x 2; the second line of a pair is "the same as above"."""
+def save(path, w, h, rows, n=2):
+    """Every pixel n x n; the second line of a pair is "the same as above"."""
     def chunk(kind, body):
         return struct.pack(">I", len(body)) + kind + body + struct.pack(">I", zlib.crc32(kind + body))
-    raw, same = [], b"\2" + bytes(w * 6)
+    raw, same = [], b"\2" + bytes(w * 3 * n)
     for r in rows:
-        line = b"".join(p * 2 for p in r)
-        raw += [b"\1" + bytes((line[i] - (line[i - 3] if i > 2 else 0)) & 255 for i in range(len(line))), same]
+        line = b"".join(p * n for p in r)
+        raw += [b"\1" + bytes((line[i] - (line[i - 3] if i > 2 else 0)) & 255 for i in range(len(line)))] + [same] * (n - 1)
     with open(path, "wb") as f:
-        f.write(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w * 2, h * 2, 8, 2, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(b"".join(raw), 9)) + chunk(b"IEND", b""))
+        f.write(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w * n, h * n, 8, 2, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(b"".join(raw), 9)) + chunk(b"IEND", b""))
+
+
+def four(paths):
+    """Two and two beside each other with a thin white cross between them."""
+    a, b, c, d = (load(p) for p in paths)
+    white = [b"\xff\xff\xff"]
+    rows = [x + white * GAP + y for x, y in zip(a[2], b[2])] + [white * (a[0] * 2 + GAP)] * GAP + [x + white * GAP + y for x, y in zip(c[2], d[2])]
+    return len(rows[0]), len(rows), rows
 
 
 def main():
@@ -76,6 +89,14 @@ def main():
             continue
         out = os.path.join(to, name + ".png")
         save(out, *load(path))
+        print(f"{name:10} {os.path.getsize(out) // 1024:5} KB")
+    for name, shots in SHEETS.items():
+        paths = [os.path.join(report, "shots", s + ".png") for s in shots]
+        if not all(map(os.path.exists, paths)):
+            print("not in the report:", *shots)
+            continue
+        out = os.path.join(to, name + ".png")
+        save(out, *four(paths), n=1)
         print(f"{name:10} {os.path.getsize(out) // 1024:5} KB")
     for path in glob.glob(os.path.join(report, "films", "*.gif")):
         shutil.copy(path, to)

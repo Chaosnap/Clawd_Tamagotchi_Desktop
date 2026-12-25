@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/img/title.png" width="640" alt="The title: in the evening Clawd sits on the pier of the lake with a straw hat"></p>
+<p align="center"><img src="docs/img/title.png" width="640" alt="The title: a camp fire by the lake at night, Clawd naps on a log among the neighbours"></p>
 
 <h1 align="center">Clawd Tamagotchi</h1>
 
@@ -11,6 +11,15 @@ Clawd gets up, cooks, goes fishing and visits the neighbours without being told.
 By default the town keeps the time of your computer. When it is dark outside, it is dark there; when there is a feast today, there is one in town. If you stay away for some days, Clawd lives them alone and tells you about them afterwards.
 
 <p align="center"><img src="docs/img/dress.gif" width="644" alt="Fourteen Clawds keep changing their clothes and do what goes with them"></p>
+
+## New in 1.1
+
+<p align="center"><img src="docs/img/titles.png" width="640" alt="Four more titles: a snowy evening at home, the night stall under the stars, the hot spring in the snow, the pier with floating lanterns"></p>
+
+* **A new title.** Five small living scenes in which Clawd and the neighbours spend their evening. Every start shows another one, or the one that you pick in the settings.
+* **Light made anew.** Windows throw a soft glow on the ground. Shadows follow the lamps and the sun, firm at the feet and faint far away.
+* **More colour in a day.** Rose at dawn, gold in the evening, lilac after sunset, then deep blue, while lamps and windows come on one by one. Night falls early in winter and late in summer.
+* Houses with a way in of their own show it every time.
 
 ## Download
 
@@ -36,10 +45,14 @@ The language can be chosen on the first screen and in the settings. The pictures
 
 At a door the world itself turns over: the garden seen from above folds into a room seen from the side. The tailor's opens with a zip, the library with the turn of a page.
 
+<p align="center"><img src="docs/img/hours.png" width="640" alt="The same corner of the town at dawn, at noon, before sunset and at night"></p>
+
+The same corner at dawn, at noon, before sunset and at night.
+
 | | |
 |---|---|
 | <img src="docs/img/day.gif" width="410" alt="A day on the plaza: sunrise, noon, a shower, evening, lamps at night"> | <img src="docs/img/rain.png" width="410" alt="The plaza on a rainy night, lamps mirrored in the wet stones"> |
-| **A day on the plaza.** Shadows follow the sun, lamps go on at dusk, wet stones reflect them. | **A rainy night.** Sun, rain, snow, fog, wind, thunder, northern lights: each of them can be heard, too. |
+| **A day on the plaza.** Shadows turn with the sun, lamps go on one by one at dusk, wet stones reflect them. | **A rainy night.** Sun, rain, snow, fog, wind, thunder, northern lights: each of them can be heard, too. |
 | <img src="docs/img/farm.png" width="410" alt="The farm in spring, every bed planted"> | <img src="docs/img/fish.gif" width="410" alt="Clawd casts, the camera dives, a pike bites"> |
 | **The farm.** 30 crops, seeds to keep and to cross, compost, sprinklers, a greenhouse, and animals. | **Fishing.** The water is cut open, so you see who comes to the bait. 9 waters, 51 kinds. |
 | <img src="docs/img/home.png" width="410" alt="The living room at night, a fire in the fireplace"> | <img src="docs/img/kitchen.png" width="410" alt="Clawd in a chef's hat watches a steamer"> |
