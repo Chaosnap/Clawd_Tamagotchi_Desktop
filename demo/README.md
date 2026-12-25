@@ -15,9 +15,9 @@
 ## 录
 
 * **画面**：60 帧。游戏的画面是 640×360，录制的分辨率取它的整数倍，像素的边缘才锐利：1920×1080 是三倍，2560×1440 是四倍。
-  * 1080p、1440p 或 4K 的屏幕：按 F11 全屏，直接录整个屏幕。
+  * 1080p、1440p 或 4K 的屏幕：按 F11 全屏（Mac 用 Control+Command+F），直接录整个屏幕。
   * 笔记本屏幕：比例对不上，用窗口更好。标题页“设置”里的窗口大小都是整数倍，录窗口，再把标题栏裁掉。
-* **声音**：录屏软件里要打开“系统声音”（OBS 是“桌面音频”）。先录十秒听一下再正式录。
+* **声音**：录屏软件里要打开“系统声音”。OBS 在 Windows 上是“桌面音频”；在 Mac 上用来源“macOS 屏幕采集”，它连声音一起录（macOS 13 以上）。先录十秒听一下再正式录。
 * **过程**：标题页停几秒，按空格选“继续”，然后手离开鼠标和键盘，它自己会点。画面里出现的箭头也是它的。
 * 换别的窗口到前面，它也照样演、照样出声。
 
@@ -28,7 +28,7 @@
 * ← ：这一段从头来；刚开头时按，回到上一段
 * H：字幕收起来或放出来（想自己配字幕时用）
 * N：静音（想自己配乐时用）
-* F12：把这一刻存成图片，可以当封面。先按空格停住，再按 H 收起字幕，存出来最干净
+* F12（Mac 要连 fn 一起按）：把这一刻存成图片，可以当封面。先按空格停住，再按 H 收起字幕，存出来最干净
 * Esc：结束，回到标题页
 
 F12 的图片存在 `photos` 文件夹里：
@@ -41,7 +41,7 @@ F12 的图片存在 `photos` 文件夹里：
 
 ## 十五段
 
-从按下“继续”算起，一共 8:10（英文 8:05）：
+从按下“继续”算起，一共 8:12（英文 8:07）：
 
 | 段 | 开始 |
 |---|---|
@@ -56,15 +56,15 @@ F12 的图片存在 `photos` 文件夹里：
 | 夜宵摊 | 4:03 |
 | 衣柜 | 4:25 |
 | 邻居和节日 | 4:49 |
-| 生日 | 5:43 |
-| 拍照和画画 | 6:14 |
-| 你不在的时候 | 6:52 |
-| 晚安 | 7:37 |
+| 生日 | 5:44 |
+| 拍照和画画 | 6:15 |
+| 你不在的时候 | 6:53 |
+| 晚安 | 7:39 |
 
 ---
 
 A program for making videos: "continue" on the title begins a show in which the game plays itself, with words, music and sound, and comes back to the title at the end. The words are English when the language in the settings is English.
 
 * Get it: sign in to GitHub, open the newest green run of the workflow `demo` (the link above), Artifacts at the bottom of the page. It is not part of any release, and it neither reads nor writes your worlds.
-* Record 60 pictures a second at a whole multiple of 640×360 (1920×1080, 2560×1440), and switch on the sound of the system in the recorder.
-* Space holds the picture, → next chapter, ← this chapter again (at its beginning: the one before), H words, N sound, F12 a picture of this moment (folder `photos`, see above), Esc back to the title.
+* Record 60 pictures a second at a whole multiple of 640×360 (1920×1080, 2560×1440), and switch on the sound of the system in the recorder (OBS on a Mac: the source “macOS Screen Capture” takes it along).
+* Space holds the picture, → next chapter, ← this chapter again (at its beginning: the one before), H words, N sound, F12 (on a Mac with fn) a picture of this moment (folder `photos`, see above), Esc back to the title.
