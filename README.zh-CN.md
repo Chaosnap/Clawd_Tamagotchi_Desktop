@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/img/title.png" width="640" alt="标题画面：夜里的湖边，小克和邻居们围着篝火，它靠着木头打瞌睡"></p>
+<p align="center"><img src="docs/img/title.gif" width="640" alt="标题画面：夜里的湖边，小克围着篝火弹吉他，青蛙跟着唱，天上划过一颗流星"></p>
 
 <h1 align="center">Clawd Tamagotchi</h1>
 

@@ -3,7 +3,8 @@
 
     python3 tools/readme_pictures.py [folder with the report, default .ci]
 
-The moving pictures come from the same report if the message of the commit had the word "film" in it.
+The moving pictures come from the same report if the message of the commit had the word "film" in it. A quick look that was asked for only
+some of them, "(look film:title film:title_en)", will do as well: python3 tools/readme_pictures.py .look
 """
 import glob
 import os
@@ -14,7 +15,7 @@ import zlib
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PICTURES = {
-    "title": "t05_camp_900", "rain": "06_plaza_night_rain", "home": "14_living_night", "farm": "210_garden",
+    "rain": "06_plaza_night_rain", "home": "14_living_night", "farm": "210_garden",
     "kitchen": "953_heat_steam_baozi", "feast": "628_play_spring", "wardrobe": "914_page_wardrobe", "mine": "748_mine_level28b",
     "stall": "972_stall_full", "tank": "877_tank_volcano", "easel": "1010_easel_page_done", "wire": "846_wire_job25", "run": "792_run_beach_evening",
     "hunt": "819_hunt_twelve", "darts": "923_darts_180", "map": "942_map_square",
@@ -83,7 +84,8 @@ def main():
     report = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, ".ci")
     to = os.path.join(HERE, "docs", "img")
     os.makedirs(to, exist_ok=True)
-    for name, shot in PICTURES.items():
+    pictures, sheets = (PICTURES, SHEETS) if os.path.isdir(os.path.join(report, "shots")) else ({}, {})
+    for name, shot in pictures.items():
         path = os.path.join(report, "shots", shot + ".png")
         if not os.path.exists(path):
             print("not in the report:", shot)
@@ -91,7 +93,7 @@ def main():
         out = os.path.join(to, name + ".png")
         save(out, *load(path))
         print(f"{name:10} {os.path.getsize(out) // 1024:5} KB")
-    for name, shots in SHEETS.items():
+    for name, shots in sheets.items():
         paths = [os.path.join(report, "shots", s + ".png") for s in shots]
         if not all(map(os.path.exists, paths)):
             print("not in the report:", *shots)
@@ -99,7 +101,7 @@ def main():
         out = os.path.join(to, name + ".png")
         save(out, *four(paths), n=1)
         print(f"{name:10} {os.path.getsize(out) // 1024:5} KB")
-    for path in glob.glob(os.path.join(report, "films", "*.gif")):
+    for path in glob.glob(os.path.join(report, "films", "*.gif")) + glob.glob(os.path.join(report, "*.gif")):
         shutil.copy(path, to)
         print(os.path.basename(path), os.path.getsize(path) // 1024, "KB")
 

@@ -141,7 +141,7 @@ Fusion Pixel 的 BDF ──(CI)──▶ assets/font/*.bin ───────
 
 * **曲子是文字**（`tunes*.go`），写法见 `score.go` 开头：`song home 84 swing=58 …`，每条声部一行 `track`，段落用方括号，`ch` 是和弦，`!x..x` 是节奏型，最后一行 `> I / A A B` 是顺序。夜里可以换乐器（`night=box`）。
 * **音效也是文字**（`sounds.go`），写法见 `fx.go` 开头：`coin: tri f=1319 n=.05 v=.5 ; pul f=1760 at=.06 …`。
-* **响度用数字调**：`python3 tools/loud.py mix|gain|sounds [名字]` 会量每个乐器、每首曲子、每个音效有多响，再把系数写回去。数字后面带一个点（`v=.5.`）表示是人耳定的，工具不改。
+* **响度用数字调**：`python3 tools/loud.py mix|gain|sounds [名字]` 会量每个乐器、每首曲子、每个音效有多响，再把系数写回去。数字后面带一个点（`v=.5.`）表示是人耳定的，工具不改。低沉的声音人耳听着轻，但不能因此一直往上加：音效的峰值最高到 .85（`TORN`），再高喇叭就会破音，`TestEffects` 会拦住。
 * **指挥**（`internal/game/music.go`）决定此刻响什么：地方、时辰、天气、节日、剧情、小游戏，以及室内外、雨、风、海、鸟、虫、蛙、火、人声各多少。露天换曲子要等一会儿，免得在边界上来回跳；打开菜单时像隔着一堵墙。
 * 小克弹琴、吹口琴、打鼓时，**即兴声部**（`jam.go`）跟着正在放的和弦走。节日里的舞狮、鼓点和拍手跟着曲子的拍子（`w.beat`）。
 * 试听：`go run ./cmd/jukebox 文件夹 [曲名]` 写出 WAV 和一张音符图；`-sounds`、`-air`、`-jam` 是另外三类。`assets/music/` 和 `assets/sounds/` 里有录好的成品，双击就能听，游戏本身不需要它们；曲子真的改了再用 `python3 tools/record.py` 重录（要在 macOS 上，全部重录约半分钟，47 MB，别为小改动反复提交）。
@@ -157,13 +157,13 @@ Fusion Pixel 的 BDF ──(CI)──▶ assets/font/*.bin ───────
 | 工作流 | 做什么 |
 |---|---|
 | `check` | 每次推送。四台机器同时跑（`tools/check.sh`）：`tests` 是 `go vet` 和全部测试，`pictures`、`games` 是素材总表和 18 本截图册（窗口那部分的 `go vet` 也在 `pictures`），`sound` 是无界面试玩、样本存档、录全部曲子，最后单独测速；每台都先从源码转字体、画美术、编译。最后一个任务把结果合成一份，写进 `ci-report` 分支（只有一个提交，每次覆盖）。摘要里每一段开头是那台机器用了多久；哪台没跑完会写 `FAIL`。约 4 分钟 |
-| `look` | 只在提交标题以 `(look 册名 …)` 结尾时跑，用来快看一两本截图册，例如 `(look light title test:Lamp bench:Plaza)`：册名见 `cmd/studio/shots.go`，`test:名字` 跑那些测试，`bench:名字` 测速。3–5 分钟，用 `tools/ci.sh look` 取到 `.look/` |
+| `look` | 只在提交标题以 `(look 册名 …)` 结尾时跑，用来快看一两本截图册，例如 `(look light title test:Lamp bench:Plaza)`：册名见 `cmd/studio/shots.go`，`test:名字` 跑那些测试，`bench:名字` 测速，`film:名字` 只录主页里的那张动图（`film:title film:title_en` 是头图，录完用 `python3 tools/readme_pictures.py .look` 放进 `docs/img/`）。3–5 分钟，用 `tools/ci.sh look` 取到 `.look/` |
 | `demo` | 每次推送：测试并打包 `demo/` 里的演示程序，结果是 Actions 页面上的附件，不进 Release。`tools/ci.sh demo` 取截图和字幕表到 `.demo/` |
 | `movie` | 只在提交标题以 `(movie)` 结尾、或者在 Actions 页面手动点的时候跑：把演示从标题到标题渲染成 1080p60 的 MP4（`tools/movie.sh`、`cmd/studio/movie.go`）。游戏一拍一拍地画，画完一张交一张给 ffmpeg，所以不会掉帧；像素正好放大三倍；声音由同一套合成器算出来，只整体调响，不压缩。视频是附件，不进仓库也不进 Release；`tools/ci.sh movie` 取回的是抽样图、逐张对比、响度和有没有黑屏、静音 |
 | `build` | 每次推送（只改文档除外）：macOS（通用二进制）、Windows（x64、arm64）、Linux（x64、arm64，在旧一点的 Ubuntu 上编译，好让更多系统能用）打包，再在真的窗口里走一趟，五种机器加上 Mac 的 Intel 那一半都走：选语言、建档、全屏、迷你窗口、走几步、拍照、退出，第二次打开接着玩；同时量系统取走了多少秒声音、有多响（Linux 还从声音服务器那头录回来核对；`windows-x64` 那台没有声卡，它的 0 秒是正常的，看 `windows-arm64`）。哪里不对就写一行 `PROBLEM`，这时不会发正式版。最后更新滚动预发布版 `nightly`。约 4 分钟 |
 
 * **不登录也能读结果**：`tools/ci.sh` 等当前提交的检查跑完，把报告取到 `.ci/`；`tools/ci.sh build` 取打包的结果到 `.build/`。
-* **按需才做的大件**，看推送的最后一个提交的标题里有没有这个词（区分大小写）：`film` 拍主页用的动图，放在 `.ci/films/`（`internal/game/films.go`、`cmd/studio/films.go`）；`everything` 拍两本检查册，放在 `.ci/all/`：每样东西用起来的四个瞬间、22 种变身、小克独处时会做的每件事（`postcard24.go`）；`english` 把菜单、商店、剧情三本截图册再拍一遍英文版，放在 `.ci/english/`，看有没有字放不下。
+* **按需才做的大件**，看推送的最后一个提交的标题里有没有这个词（区分大小写）：`film` 拍主页用的动图，放在 `.ci/films/`（`internal/game/films.go`、`cmd/studio/films.go`；头图是一段 11 秒的循环，每个角色到结尾时都回到开头的样子）；`everything` 拍两本检查册，放在 `.ci/all/`：每样东西用起来的四个瞬间、22 种变身、小克独处时会做的每件事（`postcard24.go`）；`english` 把菜单、商店、剧情三本截图册再拍一遍英文版，放在 `.ci/english/`，看有没有字放不下。
 * **主页的图**：`python3 tools/readme_pictures.py` 从最近一次报告里挑出截图和动图，放大两倍存进 `docs/img/`。哪张用哪幅截图写在脚本开头。
 * **发正式版**：把 `VERSION` 改成更大的号（≥ `1.0.0`）再推送。`build` 成功、同一个提交的 `check` 也全绿之后，如果还没有 `v<VERSION>` 这个 Release，就自动创建并附上五个安装包和校验值。正式版的说明在 `tools/pack/release.md`，预览版的在 `tools/pack/nightly.md`。已经发出去的正式版不会被改动。
 * **测试**在 `internal/*/*_test.go`：每个动作都不割裂，每扇门都出得去，每个节日和突发事件都有始有终、不留东西，机器人能把每个小游戏玩到底，关几天再开世界接得上，独处的小克饿不着。

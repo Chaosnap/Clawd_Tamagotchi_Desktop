@@ -30,7 +30,7 @@ tools/ci.sh movie    # 提交标题以“(movie)”结尾时：把演示渲染�
 
 发正式版：改 `VERSION`（≥ 1.0.0），推送，`build` 和 `check` 都成功后会自动创建 `v<VERSION>` 的 Release，说明写在 `tools/pack/release.md`。这一版写出的两份样本存档也要收进 `internal/game/testdata/`，以后的版本就不会把它读坏（做法见 `docs/TECH.md` 里“旧存档的保险”）。
 
-主页默认是英文（`README.md`），中文是 `README.zh-CN.md`，改一份就改另一份。里面的图用 `python3 tools/readme_pictures.py` 从 `.ci/` 里取；动图只在提交标题里有 `film` 时才会拍。
+主页默认是英文（`README.md`），中文是 `README.zh-CN.md`，改一份就改另一份。里面的图用 `python3 tools/readme_pictures.py` 从 `.ci/` 里取；动图只在提交标题里有 `film` 时才会拍；只要头图就写 `(look film:title film:title_en)`，再用 `python3 tools/readme_pictures.py .look` 取。
 
 ## 目录
 

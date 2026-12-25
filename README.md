@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/img/title.png" width="640" alt="The title: a camp fire by the lake at night, Clawd naps on a log among the neighbours"></p>
+<p align="center"><img src="docs/img/title_en.gif" width="640" alt="The title: a camp fire by the lake at night. Clawd plays the guitar, the frog sings along, a star falls"></p>
 
 <h1 align="center">Clawd Tamagotchi</h1>
 
