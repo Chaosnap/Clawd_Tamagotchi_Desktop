@@ -34,7 +34,7 @@ func (p *play) Run(g *Game, on bool) {
 		}
 		if g.tilt == nil {
 			w.control(&in)
-		} else if auto && in.any == 0 {
+		} else if auto && in.fresh() {
 			w.takeOver()
 		}
 		w.tick()
@@ -43,7 +43,7 @@ func (p *play) Run(g *Game, on bool) {
 			busy = true
 		}
 	}
-	if !on && auto && g.In.any == 0 && g.Top() == Screen(p) { // also behind a curtain
+	if !on && auto && g.In.fresh() && g.Top() == Screen(p) { // also behind a curtain
 		w.takeOver()
 	}
 	g.paintWorld(w)
@@ -91,6 +91,10 @@ func (p *play) Run(g *Game, on bool) {
 	case in.Press(KMap):
 		g.Push(newAtlas(g))
 		g.Sound("page")
+	case in.Press(KWatch) && !auto:
+		if w.letGo() {
+			g.Sound("tab")
+		}
 	}
 }
 

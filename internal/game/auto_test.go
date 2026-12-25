@@ -155,3 +155,73 @@ func TestSwitch(t *testing.T) {
 		t.Error("the switch is not saved")
 	}
 }
+
+// When he begins to live by himself can be chosen, and whoever wants to watch does not have to wait.
+func TestLetGo(t *testing.T) {
+	now := time.Date(2026, 4, 12, 10, 0, 0, 0, time.UTC)
+	files := memStore{"settings.json": []byte(`{"AutoMin": 5}`)}
+	if g := New(files, noSpeaker{}, now); g.Set.patience() != 5*3600 {
+		t.Error("what was chosen before is forgotten:", g.Set.patience())
+	}
+	files = memStore{"settings.json": []byte(`{"AutoMin": 2}`)}
+	g := New(files, noSpeaker{}, now)
+	if g.Set.patience() != 3600 {
+		t.Error("he waits for", g.Set.patience(), "ticks")
+	}
+	w := newWorld("小克", [2]int{}, true, 11)
+	g.enter(w, 1)
+	g.Swap(&play{})
+	g.idle(4)
+	g.hold(3, KWatch)
+	if !w.auto {
+		t.Fatal("the key does not let him go")
+	}
+	g.hold(20, KWatch) // it is still down
+	g.idle(30)
+	if !w.auto {
+		t.Error("the same key takes the reins again")
+	}
+	g.hover(5, 200, 200)
+	if !w.auto {
+		t.Error("moving the mouse takes the reins")
+	}
+	g.press(KWatch)
+	if w.auto {
+		t.Error("the key does not take the reins")
+	}
+	for g.wipe != nil || g.tilt != nil {
+		g.idle(1)
+	}
+	// from the settings, with the mouse, whose button is let go late
+	pc := newComputer(g, "settings").(*computer)
+	pc.tab["set"] = 2
+	g.Push(pc)
+	g.idle(20)
+	g.ui.focus["pc:settings"] = "watch"
+	g.press(KA)
+	g.idle(30)
+	if !w.auto || len(g.stack) != 1 {
+		t.Errorf("the button in the settings does not let him go: %v, %d screens", w.auto, len(g.stack))
+	}
+	g.press(KA)
+	for g.wipe != nil || g.tilt != nil {
+		g.idle(1)
+	}
+	// he sits on a bench, and the player goes away
+	w.run(&w.hero.Actor, true, func(s *S) {
+		s.Set("sit")
+		for i := 0; i < 100 || w.steered(); i++ {
+			s.Wait(1)
+		}
+	})
+	g.Set.Alone = 10
+	w.idle = 0
+	g.idle(500)
+	if w.auto {
+		t.Error("ten seconds are not over yet")
+	}
+	g.idle(200)
+	if !w.auto || w.hero.set == "sit" {
+		t.Errorf("he goes on sitting: %v, %q", w.auto, w.hero.set)
+	}
+}

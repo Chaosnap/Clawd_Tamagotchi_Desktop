@@ -229,7 +229,7 @@ func (g *Game) enter(w *World, slot int) {
 	w.makePets()
 	w.setDay()
 	w.colours()
-	w.idle = max(0, g.Set.AutoMin*3600-4*60) // whoever only wants to look does not have to wait
+	w.idle = max(0, g.Set.patience()-4*60) // whoever only wants to look does not have to wait
 }
 
 // stow writes the live things back into the fields that are saved.

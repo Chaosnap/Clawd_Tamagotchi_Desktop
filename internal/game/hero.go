@@ -273,18 +273,14 @@ func (w *World) control(in *Input) {
 	h := w.hero
 	if in.any == 0 {
 		w.idle = 0
-		if w.auto {
+		if w.auto && in.fresh() {
 			w.takeOver()
 			if dx, dy := in.Dir(); dx == 0 && dy == 0 && in.MHit == 0 { // the first key only takes the reins
 				return
 			}
 		}
-	} else {
-		w.idle++
-		if m := w.g.Set.AutoMin; !w.Stay && m > 0 && w.idle > m*3600 && !w.auto && !h.busy() && !h.lifted && w.talk == nil {
-			w.auto, w.autoT = true, 0
-			w.near = nil
-		}
+	} else if w.idle++; !w.Stay && w.idle > w.g.Set.patience() && !w.auto && (!h.busy() || h.soft) && !h.lifted && w.talk == nil {
+		w.auto, w.autoT, w.near = true, 0, nil // what he has begun he finishes in his own time
 	}
 	if w.auto {
 		w.autoT++
@@ -529,6 +525,27 @@ func (w *World) day(key string) int { w.Daily[key]++; return w.Daily[key] }
 func (w *World) stat(key string) int {
 	w.Count[key]++
 	return w.Count[key]
+}
+
+// patience is how many ticks he waits for the player before he lives by himself.
+func (s *Settings) patience() int {
+	if s.Alone > 0 {
+		return s.Alone * 60
+	}
+	return 60 * 60
+}
+
+// letGo: the player wants to watch, so he lives by himself from now on. false: not in the middle of something.
+func (w *World) letGo() bool {
+	h := w.hero
+	if h.lifted || w.talk != nil || h.busy() && !h.soft {
+		return false
+	}
+	if h.busy() {
+		h.stop()
+	}
+	w.auto, w.autoT, w.near = true, 0, nil
+	return true
 }
 
 // takeOver: the player steers again.

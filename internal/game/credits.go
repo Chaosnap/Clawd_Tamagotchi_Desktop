@@ -63,7 +63,7 @@ type marcher struct {
 
 func newCredits(g *Game) Screen {
 	d := &Game{C: g.C, In: &Input{Now: g.In.Now}, Files: noStore{}, Snd: noSpeaker{}, Set: g.Set, view: g.view, Blind: g.Blind}
-	d.Set.Names, d.Set.Hints, d.Set.AutoMin = false, false, 0
+	d.Set.Names, d.Set.Hints = false, false
 	d.ui = UI{g: d, c: g.C, focus: map[string]string{}}
 	w := newWorld("", [2]int{}, true, 11)
 	d.enter(w, 0)

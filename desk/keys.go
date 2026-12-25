@@ -36,7 +36,7 @@ var board = []struct {
 	{game.K1, []ebiten.Key{ebiten.KeyDigit1, ebiten.KeyNumpad1}}, {game.K2, []ebiten.Key{ebiten.KeyDigit2, ebiten.KeyNumpad2}}, {game.K3, []ebiten.Key{ebiten.KeyDigit3, ebiten.KeyNumpad3}},
 	{game.K4, []ebiten.Key{ebiten.KeyDigit4, ebiten.KeyNumpad4}}, {game.K5, []ebiten.Key{ebiten.KeyDigit5, ebiten.KeyNumpad5}}, {game.K6, []ebiten.Key{ebiten.KeyDigit6, ebiten.KeyNumpad6}},
 	{game.K7, []ebiten.Key{ebiten.KeyDigit7, ebiten.KeyNumpad7}}, {game.K8, []ebiten.Key{ebiten.KeyDigit8, ebiten.KeyNumpad8}}, {game.K9, []ebiten.Key{ebiten.KeyDigit9, ebiten.KeyNumpad9}},
-	{game.KErase, []ebiten.Key{ebiten.KeyDelete}}, {game.KPeek, []ebiten.Key{ebiten.KeyH}},
+	{game.KErase, []ebiten.Key{ebiten.KeyDelete}}, {game.KPeek, []ebiten.Key{ebiten.KeyH}}, {game.KWatch, []ebiten.Key{ebiten.KeyV}},
 }
 
 // While a name is typed only these count.
@@ -53,7 +53,7 @@ var padKeys = []struct {
 }{
 	{game.KA, ebiten.StandardGamepadButtonRightBottom}, {game.KB, ebiten.StandardGamepadButtonRightRight}, {game.KTool, ebiten.StandardGamepadButtonRightLeft}, {game.KBag, ebiten.StandardGamepadButtonRightTop},
 	{game.KPrev, ebiten.StandardGamepadButtonFrontTopLeft}, {game.KNext, ebiten.StandardGamepadButtonFrontTopRight}, {game.KZ, ebiten.StandardGamepadButtonFrontBottomLeft}, {game.KC, ebiten.StandardGamepadButtonFrontBottomRight},
-	{game.KPeek, ebiten.StandardGamepadButtonLeftStick}, {game.KMenu, ebiten.StandardGamepadButtonCenterRight}, {game.KMap, ebiten.StandardGamepadButtonCenterLeft},
+	{game.KPeek, ebiten.StandardGamepadButtonLeftStick}, {game.KWatch, ebiten.StandardGamepadButtonRightStick}, {game.KMenu, ebiten.StandardGamepadButtonCenterRight}, {game.KMap, ebiten.StandardGamepadButtonCenterLeft},
 	{game.KUp, ebiten.StandardGamepadButtonLeftTop}, {game.KDown, ebiten.StandardGamepadButtonLeftBottom}, {game.KLeft, ebiten.StandardGamepadButtonLeftLeft}, {game.KRight, ebiten.StandardGamepadButtonLeftRight},
 }
 

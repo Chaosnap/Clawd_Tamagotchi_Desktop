@@ -337,8 +337,8 @@ var arrow = strings.Fields("k...... kk..... kwk.... kwwk... kwwwk.. kwwwwk. kwwk
 // ---- keys
 
 // The names of the keys on the keyboard and on a gamepad.
-var keyNames = map[Btn]string{KA: "E", KB: "X", KMenu: "Esc", KBag: "Tab", KTool: "F", KMap: "M", KPrev: "Q", KNext: "R", KZ: "Z", KC: "C", KPeek: "H"}
-var padNames = map[Btn]string{KA: "A", KB: "B", KMenu: "Start", KBag: "Y", KTool: "X", KMap: "Back", KPrev: "LB", KNext: "RB", KZ: "LT", KC: "RT", KPeek: "LS"}
+var keyNames = map[Btn]string{KA: "E", KB: "X", KMenu: "Esc", KBag: "Tab", KTool: "F", KMap: "M", KPrev: "Q", KNext: "R", KZ: "Z", KC: "C", KPeek: "H", KWatch: "V"}
+var padNames = map[Btn]string{KA: "A", KB: "B", KMenu: "Start", KBag: "Y", KTool: "X", KMap: "Back", KPrev: "LB", KNext: "RB", KZ: "LT", KC: "RT", KPeek: "LS", KWatch: "RS"}
 
 func (g *Game) keyName(k Btn) string {
 	if g.In.Pad {

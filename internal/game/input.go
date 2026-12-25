@@ -34,7 +34,8 @@ const (
 	KMute
 	KErase
 	KEnter
-	KPeek // shows the instruments for a moment
+	KPeek  // shows the instruments for a moment
+	KWatch // lets him live by himself at once
 	keys
 )
 
@@ -75,11 +76,15 @@ func (i *Input) tick(old *Input) {
 			i.rep[k] = 0
 		}
 	}
-	const looks = 1<<KPeek | 1<<KMute // whoever only looks does not steer
 	if (i.Held|i.Hit)&^looks != 0 || i.MHeld != 0 || i.MHit != 0 || i.Wheel != 0 || i.Text != "" {
 		i.any = 0
 	}
 }
+
+const looks = 1<<KPeek | 1<<KMute // whoever only looks does not steer
+
+// fresh tells whether something was touched just now; what is still being held from before does not count.
+func (i *Input) fresh() bool { return i.Hit&^looks != 0 || i.MHit != 0 || i.Wheel != 0 || i.Text != "" }
 
 // Dir gives the direction of the arrows, -1..1 each.
 func (i *Input) Dir() (dx, dy int) {

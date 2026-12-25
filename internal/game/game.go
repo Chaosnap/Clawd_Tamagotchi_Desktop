@@ -36,7 +36,8 @@ type Settings struct {
 	Shake   bool // the picture may shake and flash
 	Scan    bool // lines like an old screen
 	Hints   bool
-	AutoMin int // after so many minutes without the player he lives by himself; 0: never (only in pictures)
+	Alone   int // after so many seconds without the player he lives by himself; 0: after a minute
+	AutoMin int `json:",omitempty"` // the same in minutes, as it was written down before 1.2
 	Mini    bool
 	Last    int  // slot that was played last
 	South   bool // the southern half of the world: seasons turned round
@@ -113,10 +114,13 @@ type wipe struct {
 // New makes the program and shows the title.
 func New(files Store, snd Speaker, now time.Time) *Game {
 	g := &Game{C: px.NewCanvas(W, H), In: &Input{Now: now}, Files: files, Snd: snd, view: newView()}
-	g.Set = Settings{Size: 2, Music: 6, Sfx: 7, Shake: true, Hints: true, AutoMin: 2, Names: true, English: Abroad}
+	g.Set = Settings{Size: 2, Music: 6, Sfx: 7, Shake: true, Hints: true, Names: true, English: Abroad}
 	if b := files.Read("settings.json"); b != nil {
 		_ = json.Unmarshal(b, &g.Set)
-		g.Set.AutoMin = max(1, g.Set.AutoMin)
+		if m := g.Set.AutoMin; m > 2 && g.Set.Alone == 0 { // who had chosen something keeps it
+			g.Set.Alone = m * 60
+		}
+		g.Set.AutoMin = 0
 	}
 	g.ui = UI{g: g, c: g.C, focus: map[string]string{}}
 	SetEnglish(g.Set.English)

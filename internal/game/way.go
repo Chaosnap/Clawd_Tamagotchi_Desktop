@@ -247,7 +247,7 @@ func (q *ways) search(a, b int) []int {
 	return o
 }
 
-const turnToll = 3
+var turnToll int32 = 8 // what a turn costs; a tile of road costs 9
 
 // elbow goes from one tile to another with at most one turn: where that is, and what it costs; -1: something is in the way.
 func (q *ways) elbow(a, b int) (turn int, cost int32) {
@@ -501,7 +501,7 @@ func (a *Actor) follow(speed int) bool {
 			return a.barred(sgn(dx)*n, sgn(dy)*n)
 		}
 		a.X, a.Y, a.stuck = x, y, 0
-		if abs(dx)+abs(dy) > 12<<8 { // for a step to the side he does not turn round
+		if d := abs(dx) + abs(dy); d > 24<<8 || dx != 0 && d > 12<<8 { // for a few steps he does not turn round
 			a.face(dx, dy)
 		}
 		left -= max(1, n<<8/v)

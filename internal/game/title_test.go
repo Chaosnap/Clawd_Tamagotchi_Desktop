@@ -1,6 +1,7 @@
 package game
 
 import (
+	"slices"
 	"testing"
 	"time"
 )
@@ -47,6 +48,43 @@ func TestTitle(t *testing.T) {
 		}
 		if n := len(m.q.motes); n >= mostMotes {
 			t.Errorf("%s: %d things fly about", id, n)
+		}
+		m.q.close()
+	}
+}
+
+// TestTitleStill: only those who live there move. The camera and what is built stand still, so two pictures that lie long apart fit best on
+// each other when neither is pushed to the side.
+func TestTitleStill(t *testing.T) {
+	for i, id := range stageIDs {
+		g, m := titleAt(i)
+		var l [3][]uint32
+		for k, at := range [3]int{700, 1400, 2050} {
+			for m.q.t < at {
+				g.skip = m.q.t < at-1
+				g.Tick(&Input{Now: titleDay, MX: -1, MY: -1})
+			}
+			l[k] = slices.Clone(g.C.P)
+		}
+		for k := 1; k < 3; k++ {
+			best, least := 99, 1<<62
+			for push := -6; push <= 6; push++ {
+				sum := 0
+				for y := 110; y < 310; y++ {
+					for x := 10; x < W-10; x++ {
+						a, b := l[0][y*W+x], l[k][y*W+x+push]
+						for s := 0; s < 24; s += 8 {
+							sum += min(abs(int(a>>s&255)-int(b>>s&255)), 40) // who walks about does not count for much
+						}
+					}
+				}
+				if sum < least {
+					best, least = push, sum
+				}
+			}
+			if best != 0 {
+				t.Errorf("%s: the picture has moved by %d", id, best)
+			}
 		}
 		m.q.close()
 	}
