@@ -1,0 +1,426 @@
+--- PASS: TestShow (83.99s)
+    show_test.go:38: english false: 8:08, 74 entries
+    show_test.go:38: english true: 8:01, 74 entries
+--- PASS: TestAlone (31.97s)
+--- PASS: TestIdeas (14.88s)
+--- PASS: TestTitle (44.29s)
+--- PASS: TestRevels (23.29s)
+--- PASS: TestChanceComes (10.61s)
+--- PASS: TestLensReach (17.78s)
+--- PASS: TestChances (8.01s)
+--- PASS: TestAcres (0.03s)
+--- PASS: TestOldField (0.16s)
+--- PASS: TestAngling (0.38s)
+    angling_test.go:53: lake: 3 fish in 30 s
+    angling_test.go:53: sea: 3 fish in 40 s
+    angling_test.go:53: river: 3 fish in 28 s
+    angling_test.go:53: lotus: 3 fish in 32 s
+    angling_test.go:53: basin: 3 fish in 28 s
+    angling_test.go:53: fall: 3 fish in 32 s
+    angling_test.go:53: hot: 3 fish in 32 s
+    angling_test.go:53: ice: 3 fish in 36 s
+    angling_test.go:53: wafer: 3 fish in 50 s
+--- PASS: TestAnglingSaved (0.02s)
+--- PASS: TestTastes (0.00s)
+--- PASS: TestWaters (0.09s)
+--- PASS: TestSwitch (2.32s)
+--- PASS: TestLetGo (0.48s)
+--- PASS: TestAway (0.83s)
+--- PASS: TestForm (0.43s)
+--- PASS: TestTales (1.88s)
+--- PASS: TestChat (2.23s)
+    chat_test.go:112: moss: friendship 23, wish "", 9 things to say, known []
+    chat_test.go:112: pagu: friendship 8, wish "shell_fan", 6 things to say, known []
+    chat_test.go:112: pip: friendship 23, wish "", 9 things to say, known []
+    chat_test.go:112: otto: friendship 23, wish "", 9 things to say, known []
+    chat_test.go:112: hoot: friendship 23, wish "", 12 things to say, known []
+    chat_test.go:112: bolt: friendship 23, wish "", 9 things to say, known []
+    chat_test.go:112: fern: friendship 23, wish "", 9 things to say, known []
+    chat_test.go:112: kernel: friendship 23, wish "", 8 things to say, known []
+    chat_test.go:112: lumi: friendship 23, wish "", 9 things to say, known []
+    chat_test.go:112: null: friendship 20, wish "", 9 things to say, known []
+    chat_test.go:112: oracle: friendship 10, wish "coffee", 3 things to say, known []
+--- PASS: TestLines (0.03s)
+--- PASS: TestWireBoards (1.47s)
+    circuit_test.go:54: job 0      3x3 par  3 lamps  3 both 0 cats 0 loose 0 wire  3 twin 0 switch 0 diode 0 delay 0 not 0 and 0 or 0 xor 0  0 ms
+    circuit_test.go:54: job 1      4x3 par  6 lamps  3 both 0 cats 0 loose 0 wire  6 twin 0 switch 0 diode 0 delay 0 not 0 and 0 or 0 xor 0  0 ms
+    circuit_test.go:54: job 2      5x4 par 12 lamps  4 both 0 cats 0 loose 0 wire 12 twin 0 switch 0 diode 0 delay 0 not 0 and 0 or 0 xor 0  0 ms
+    circuit_test.go:54: job 3      6x4 par 16 lamps  4 both 0 cats 0 loose 0 wire 16 twin 0 switch 0 diode 0 delay 0 not 0 and 0 or 0 xor 0  1 ms
+    circuit_test.go:54: job 4      6x5 par 18 lamps  5 both 0 cats 0 loose 0 wire 20 twin 0 switch 0 diode 0 delay 0 not 0 and 0 or 0 xor 0  1 ms
+    circuit_test.go:54: job 5      7x5 par 22 lamps  6 both 0 cats 0 loose 0 wire 23 twin 0 switch 0 diode 0 delay 0 not 0 and 0 or 0 xor 0  1 ms
+    circuit_test.go:54: job 6      7x5 par 22 lamps  5 both 0 cats 0 loose 0 wire 23 twin 0 switch 0 diode 0 delay 0 not 0 and 0 or 0 xor 0  1 ms
+    circuit_test.go:54: job 7      8x5 par 23 lamps  7 both 0 cats 0 loose 0 wire 26 twin 0 switch 0 diode 0 delay 0 not 0 and 0 or 0 xor 0  2 ms
+    circuit_test.go:54: job 8      8x6 par 26 lamps  7 both 0 cats 0 loose 7 wire 36 twin 0 switch 0 diode 0 delay 0 not 0 and 0 or 0 xor 0  2 ms
+    circuit_test.go:54: job 9      9x6 par 28 lamps  8 both 0 cats 0 loose 6 wire 39 twin 0 switch 0 diode 0 delay 0 not 0 and 0 or 0 xor 0  2 ms
+    circuit_test.go:54: job 10     4x3 par  6 lamps  3 both 0 cats 0 loose 0 wire  5 twin 1 switch 0 diode 0 delay 0 not 0 and 0 or 0 xor 0  16 ms
+    circuit_test.go:54: job 11     5x3 par  8 lamps  3 both 0 cats 0 loose 0 wire  7 twin 1 switch 0 diode 0 delay 0 not 0 and 0 or 0 xor 0  13 ms
+    circuit_test.go:54: job 12     5x4 par  9 lamps  4 both 0 cats 0 loose 0 wire 10 twin 2 switch 0 diode 0 delay 0 not 0 and 0 or 0 xor 0  17 ms
+    circuit_test.go:54: job 13     6x4 par 12 lamps  4 both 0 cats 0 loose 0 wire 12 twin 2 switch 0 diode 0 delay 0 not 0 and 0 or 0 xor 0  12 ms
+    circuit_test.go:54: job 14     6x5 par 16 lamps  5 both 0 cats 0 loose 0 wire 15 twin 3 switch 0 diode 0 delay 0 not 0 and 0 or 0 xor 0  12 ms
+    circuit_test.go:54: job 15     7x5 par 20 lamps  4 both 0 cats 0 loose 0 wire 20 twin 3 switch 0 diode 0 delay 0 not 0 and 0 or 0 xor 0  7 ms
+    circuit_test.go:54: job 16     7x5 par 17 lamps  5 both 0 cats 0 loose 0 wire 18 twin 4 switch 0 diode 0 delay 0 not 0 and 0 or 0 xor 0  15 ms
+    circuit_test.go:54: job 17     8x5 par 22 lamps  7 both 0 cats 0 loose 0 wire 20 twin 4 switch 0 diode 0 delay 0 not 0 and 0 or 0 xor 0  9 ms
+    circuit_test.go:54: job 18     8x6 par 26 lamps  8 both 0 cats 0 loose 0 wire 25 twin 5 switch 0 diode 0 delay 0 not 0 and 0 or 0 xor 0  7 ms
+    circuit_test.go:54: job 19     9x6 par 29 lamps  8 both 0 cats 0 loose 0 wire 30 twin 5 switch 0 diode 0 delay 0 not 0 and 0 or 0 xor 0  5 ms
+    circuit_test.go:54: job 20     4x3 par  7 lamps  3 both 0 cats 1 loose 0 wire  6 twin 0 switch 0 diode 1 delay 0 not 0 and 0 or 0 xor 0  0 ms
+    circuit_test.go:54: job 21     5x3 par  8 lamps  3 both 0 cats 1 loose 0 wire  7 twin 0 switch 0 diode 1 delay 0 not 0 and 0 or 0 xor 0  1 ms
+    circuit_test.go:54: job 22     5x4 par 11 lamps  4 both 0 cats 1 loose 0 wire 10 twin 0 switch 0 diode 1 delay 0 not 0 and 0 or 0 xor 0  0 ms
+    circuit_test.go:54: job 23     6x4 par 13 lamps  4 both 0 cats 2 loose 0 wire 12 twin 0 switch 0 diode 2 delay 0 not 0 and 0 or 0 xor 0  1 ms
+    circuit_test.go:54: job 24     6x5 par 16 lamps  5 both 0 cats 2 loose 0 wire 15 twin 1 switch 0 diode 2 delay 0 not 0 and 0 or 0 xor 0  1 ms
+    circuit_test.go:54: job 25     7x5 par 20 lamps  5 both 0 cats 2 loose 0 wire 19 twin 1 switch 0 diode 2 delay 0 not 0 and 0 or 0 xor 0  2 ms
+    circuit_test.go:54: job 26     7x5 par 20 lamps  5 both 0 cats 3 loose 0 wire 18 twin 1 switch 0 diode 3 delay 0 not 0 and 0 or 0 xor 0  2 ms
+    circuit_test.go:54: job 27     8x5 par 22 lamps  6 both 0 cats 3 loose 0 wire 21 twin 1 switch 0 diode 3 delay 0 not 0 and 0 or 0 xor 0  2 ms
+    circuit_test.go:54: job 28     8x6 par 27 lamps  7 both 0 cats 3 loose 0 wire 25 twin 2 switch 0 diode 3 delay 0 not 0 and 0 or 0 xor 0  6 ms
+    circuit_test.go:54: job 29     9x6 par 31 lamps  8 both 0 cats 4 loose 0 wire 28 twin 2 switch 0 diode 4 delay 0 not 0 and 0 or 0 xor 0  3 ms
+    circuit_test.go:54: job 30     4x3 par  4 lamps  3 both 0 cats 0 loose 0 wire  4 twin 0 switch 0 diode 0 delay 0 not 0 and 0 or 0 xor 0  0 ms
+    circuit_test.go:54: job 31     5x3 par  7 lamps  3 both 0 cats 0 loose 0 wire  7 twin 0 switch 0 diode 0 delay 0 not 0 and 0 or 0 xor 0  0 ms
+    circuit_test.go:54: job 32     5x4 par  9 lamps  4 both 1 cats 0 loose 0 wire 11 twin 0 switch 0 diode 0 delay 0 not 0 and 0 or 0 xor 0  0 ms
+    circuit_test.go:54: job 33     6x4 par 13 lamps  4 both 1 cats 0 loose 0 wire 13 twin 1 switch 0 diode 0 delay 0 not 0 and 0 or 0 xor 0  3 ms
+    circuit_test.go:54: job 34     6x5 par 16 lamps  5 both 1 cats 0 loose 0 wire 17 twin 1 switch 0 diode 0 delay 0 not 0 and 0 or 0 xor 0  3 ms
+    circuit_test.go:54: job 35     7x5 par 18 lamps  7 both 2 cats 0 loose 0 wire 20 twin 1 switch 0 diode 0 delay 0 not 0 and 0 or 0 xor 0  8 ms
+    circuit_test.go:54: job 36     7x5 par 19 lamps  8 both 2 cats 0 loose 0 wire 19 twin 2 switch 0 diode 1 delay 0 not 0 and 0 or 0 xor 0  11 ms
+    circuit_test.go:54: job 37     8x5 par 18 lamps 10 both 2 cats 0 loose 0 wire 19 twin 2 switch 0 diode 1 delay 0 not 0 and 0 or 0 xor 0  7 ms
+    circuit_test.go:54: job 38     8x6 par 21 lamps 11 both 3 cats 0 loose 0 wire 26 twin 2 switch 0 diode 1 delay 0 not 0 and 0 or 0 xor 0  14 ms
+    circuit_test.go:54: job 39     9x6 par 29 lamps 10 both 3 cats 0 loose 0 wire 31 twin 3 switch 0 diode 1 delay 0 not 0 and 0 or 0 xor 0  8 ms
+    circuit_test.go:54: job 40     4x3 par  6 lamps  2 both 0 cats 0 loose 0 wire  6 twin 0 switch 0 diode 0 delay 0 not 0 and 1 or 0 xor 0  118 ms
+    circuit_test.go:54: job 41     5x3 par  6 lamps  2 both 0 cats 0 loose 0 wire  7 twin 0 switch 1 diode 0 delay 0 not 0 and 1 or 0 xor 0  131 ms
+    circuit_test.go:54: job 42     5x4 par  7 lamps  4 both 0 cats 0 loose 0 wire  8 twin 0 switch 1 diode 0 delay 0 not 0 and 0 or 1 xor 0  64 ms
+    circuit_test.go:54: job 43     6x4 par  9 lamps  4 both 0 cats 2 loose 0 wire  8 twin 0 switch 1 diode 0 delay 0 not 1 and 0 or 0 xor 0  1 ms
+    circuit_test.go:54: job 44     6x5 par 12 lamps  5 both 0 cats 1 loose 0 wire 12 twin 0 switch 1 diode 0 delay 0 not 1 and 1 or 0 xor 0  27 ms
+    circuit_test.go:54: job 45     7x5 par 16 lamps  5 both 0 cats 2 loose 0 wire 15 twin 0 switch 2 diode 0 delay 0 not 0 and 0 or 0 xor 1  23 ms
+    circuit_test.go:54: job 46     7x5 par 14 lamps  5 both 0 cats 1 loose 0 wire 15 twin 0 switch 2 diode 0 delay 0 not 0 and 1 or 1 xor 0  75 ms
+    circuit_test.go:54: job 47     8x5 par 16 lamps  6 both 0 cats 3 loose 0 wire 16 twin 0 switch 2 diode 0 delay 0 not 1 and 0 or 0 xor 1  26 ms
+    circuit_test.go:54: job 48     8x6 par 21 lamps  7 both 0 cats 3 loose 0 wire 19 twin 1 switch 2 diode 0 delay 0 not 0 and 1 or 1 xor 1  74 ms
+    circuit_test.go:54: job 49     9x6 par 20 lamps  7 both 0 cats 2 loose 0 wire 22 twin 1 switch 3 diode 0 delay 0 not 1 and 1 or 1 xor 1  71 ms
+    circuit_test.go:54: job 50     4x3 par  6 lamps  3 both 0 cats 0 loose 0 wire  5 twin 1 switch 0 diode 0 delay 0 not 0 and 0 or 0 xor 0  17 ms
+    circuit_test.go:54: job 51     5x3 par  7 lamps  3 both 0 cats 0 loose 0 wire  6 twin 0 switch 0 diode 0 delay 1 not 0 and 0 or 0 xor 0  0 ms
+    circuit_test.go:54: job 52     5x4 par  9 lamps  4 both 0 cats 0 loose 0 wire  8 twin 0 switch 0 diode 0 delay 1 not 0 and 0 or 0 xor 0  0 ms
+    circuit_test.go:54: job 53     6x4 par 13 lamps  4 both 0 cats 0 loose 0 wire 11 twin 0 switch 0 diode 0 delay 2 not 0 and 0 or 0 xor 0  1 ms
+    circuit_test.go:54: job 54     6x5 par 15 lamps  5 both 0 cats 0 loose 0 wire 15 twin 0 switch 0 diode 0 delay 1 not 0 and 0 or 1 xor 0  22 ms
+    circuit_test.go:54: job 55     7x5 par 20 lamps  5 both 0 cats 0 loose 0 wire 19 twin 0 switch 0 diode 0 delay 1 not 0 and 1 or 0 xor 0  13 ms
+    circuit_test.go:54: job 56     7x5 par 17 lamps  6 both 0 cats 0 loose 0 wire 16 twin 0 switch 0 diode 0 delay 2 not 0 and 0 or 0 xor 1  17 ms
+    circuit_test.go:54: job 57     8x5 par 20 lamps  7 both 0 cats 1 loose 0 wire 19 twin 1 switch 0 diode 0 delay 1 not 1 and 0 or 0 xor 0  2 ms
+    circuit_test.go:54: job 58     8x6 par 23 lamps  8 both 0 cats 0 loose 0 wire 22 twin 1 switch 0 diode 0 delay 3 not 0 and 0 or 1 xor 0  11 ms
+    circuit_test.go:54: job 59     9x6 par 23 lamps  9 both 0 cats 1 loose 0 wire 23 twin 1 switch 0 diode 0 delay 3 not 0 and 1 or 1 xor 1  60 ms
+    circuit_test.go:57: day 0      8x5 par 24 lamps  6 both 0 cats 0 loose 0 wire 27 twin 0 switch 0 diode 0 delay 0 not 0 and 0 or 0 xor 0  2 ms
+    circuit_test.go:57: day 1      8x5 par 21 lamps  6 both 0 cats 0 loose 0 wire 21 twin 4 switch 0 diode 0 delay 0 not 0 and 0 or 0 xor 0  8 ms
+    circuit_test.go:57: day 2      8x5 par 22 lamps  6 both 0 cats 3 loose 0 wire 21 twin 1 switch 0 diode 3 delay 0 not 0 and 0 or 0 xor 0  2 ms
+    circuit_test.go:57: day 3      8x5 par 19 lamps  7 both 2 cats 0 loose 0 wire 22 twin 2 switch 0 diode 1 delay 0 not 0 and 0 or 0 xor 0  3 ms
+    circuit_test.go:57: day 4      8x5 par 17 lamps  6 both 0 cats 1 loose 0 wire 19 twin 0 switch 2 diode 0 delay 0 not 1 and 0 or 0 xor 1  19 ms
+    circuit_test.go:57: day 5      8x5 par 19 lamps  6 both 0 cats 1 loose 0 wire 20 twin 1 switch 0 diode 0 delay 1 not 1 and 0 or 0 xor 0  2 ms
+    circuit_test.go:57: day 6      8x5 par 23 lamps  6 both 0 cats 0 loose 0 wire 27 twin 0 switch 0 diode 0 delay 0 not 0 and 0 or 0 xor 0  2 ms
+    circuit_test.go:57: day 7      8x5 par 22 lamps  7 both 0 cats 0 loose 0 wire 20 twin 4 switch 0 diode 0 delay 0 not 0 and 0 or 0 xor 0  7 ms
+    circuit_test.go:57: day 8      8x5 par 23 lamps  6 both 0 cats 3 loose 0 wire 21 twin 1 switch 0 diode 3 delay 0 not 0 and 0 or 0 xor 0  2 ms
+    circuit_test.go:57: day 9      8x5 par 19 lamps  9 both 2 cats 0 loose 0 wire 20 twin 2 switch 0 diode 1 delay 0 not 0 and 0 or 0 xor 0  6 ms
+    circuit_test.go:57: day 10     8x5 par 18 lamps  6 both 0 cats 2 loose 0 wire 17 twin 0 switch 2 diode 0 delay 0 not 1 and 0 or 0 xor 1  26 ms
+    circuit_test.go:57: day 11     8x5 par 21 lamps  6 both 0 cats 2 loose 0 wire 19 twin 1 switch 0 diode 0 delay 1 not 1 and 0 or 0 xor 0  2 ms
+    circuit_test.go:57: day 12     8x5 par 23 lamps  6 both 0 cats 0 loose 0 wire 27 twin 0 switch 0 diode 0 delay 0 not 0 and 0 or 0 xor 0  2 ms
+    circuit_test.go:57: day 13     8x5 par 23 lamps  5 both 0 cats 0 loose 0 wire 22 twin 4 switch 0 diode 0 delay 0 not 0 and 0 or 0 xor 0  11 ms
+    circuit_test.go:57: day 14     8x5 par 21 lamps  6 both 0 cats 3 loose 0 wire 21 twin 1 switch 0 diode 3 delay 0 not 0 and 0 or 0 xor 0  2 ms
+    circuit_test.go:57: day 15     8x5 par 19 lamps  8 both 2 cats 0 loose 0 wire 21 twin 2 switch 0 diode 1 delay 0 not 0 and 0 or 0 xor 0  13 ms
+    circuit_test.go:57: day 16     8x5 par 17 lamps  6 both 0 cats 3 loose 0 wire 16 twin 0 switch 2 diode 0 delay 0 not 1 and 0 or 0 xor 1  24 ms
+    circuit_test.go:57: day 17     8x5 par 19 lamps  6 both 0 cats 1 loose 0 wire 20 twin 1 switch 0 diode 0 delay 1 not 1 and 0 or 0 xor 0  2 ms
+    circuit_test.go:57: day 18     8x5 par 23 lamps  6 both 0 cats 0 loose 0 wire 27 twin 0 switch 0 diode 0 delay 0 not 0 and 0 or 0 xor 0  1 ms
+    circuit_test.go:57: day 19     8x5 par 22 lamps  7 both 0 cats 0 loose 0 wire 20 twin 4 switch 0 diode 0 delay 0 not 0 and 0 or 0 xor 0  6 ms
+    circuit_test.go:57: day 20     8x5 par 22 lamps  6 both 0 cats 3 loose 0 wire 21 twin 1 switch 0 diode 3 delay 0 not 0 and 0 or 0 xor 0  2 ms
+    circuit_test.go:57: day 21     8x5 par 16 lamps  7 both 2 cats 0 loose 0 wire 22 twin 2 switch 0 diode 1 delay 0 not 0 and 0 or 0 xor 0  3 ms
+    circuit_test.go:57: day 22     8x5 par 17 lamps  6 both 0 cats 2 loose 0 wire 17 twin 0 switch 2 diode 0 delay 0 not 1 and 0 or 0 xor 1  34 ms
+    circuit_test.go:57: day 23     8x5 par 20 lamps  6 both 0 cats 1 loose 0 wire 20 twin 1 switch 0 diode 0 delay 1 not 1 and 0 or 0 xor 0  2 ms
+    circuit_test.go:61: on 0       6x4 par 15 lamps  4 both 0 cats 0 loose 0 wire 16 twin 0 switch 0 diode 0 delay 0 not 0 and 0 or 0 xor 0  1 ms
+    circuit_test.go:61: on 1       6x4 par 14 lamps  4 both 0 cats 0 loose 0 wire 16 twin 0 switch 0 diode 0 delay 0 not 0 and 0 or 0 xor 0  1 ms
+    circuit_test.go:61: on 2       6x5 par 14 lamps  6 both 1 cats 0 loose 0 wire 16 twin 1 switch 0 diode 0 delay 0 not 0 and 0 or 0 xor 0  5 ms
+    circuit_test.go:61: on 3       6x5 par 14 lamps  5 both 1 cats 0 loose 0 wire 17 twin 1 switch 0 diode 0 delay 0 not 0 and 0 or 0 xor 0  1 ms
+    circuit_test.go:61: on 4       7x5 par 18 lamps  8 both 2 cats 0 loose 0 wire 19 twin 1 switch 0 diode 0 delay 0 not 0 and 0 or 0 xor 0  1 ms
+    circuit_test.go:61: on 5       7x5 par 18 lamps  5 both 0 cats 0 loose 0 wire 19 twin 3 switch 0 diode 0 delay 0 not 0 and 0 or 0 xor 0  7 ms
+    circuit_test.go:61: on 6       7x5 par 17 lamps  7 both 2 cats 0 loose 0 wire 18 twin 2 switch 0 diode 1 delay 0 not 0 and 0 or 0 xor 0  5 ms
+    circuit_test.go:61: on 7       7x5 par 16 lamps  8 both 2 cats 0 loose 0 wire 17 twin 2 switch 0 diode 1 delay 0 not 0 and 0 or 0 xor 0  14 ms
+    circuit_test.go:61: on 8       8x5 par 17 lamps  6 both 0 cats 3 loose 0 wire 15 twin 0 switch 2 diode 0 delay 0 not 1 and 0 or 0 xor 1  19 ms
+    circuit_test.go:61: on 9       8x5 par 18 lamps  9 both 2 cats 0 loose 0 wire 20 twin 2 switch 0 diode 1 delay 0 not 0 and 0 or 0 xor 0  3 ms
+    circuit_test.go:61: on 10      8x6 par 25 lamps  8 both 0 cats 0 loose 5 wire 33 twin 0 switch 0 diode 0 delay 0 not 0 and 0 or 0 xor 0  2 ms
+    circuit_test.go:61: on 11      8x6 par 27 lamps  7 both 0 cats 3 loose 0 wire 25 twin 2 switch 0 diode 3 delay 0 not 0 and 0 or 0 xor 0  2 ms
+    circuit_test.go:61: on 12      9x6 par 30 lamps  8 both 0 cats 4 loose 0 wire 28 twin 2 switch 0 diode 4 delay 0 not 0 and 0 or 0 xor 0  3 ms
+    circuit_test.go:61: on 13      9x6 par 25 lamps 12 both 3 cats 0 loose 0 wire 29 twin 3 switch 0 diode 1 delay 0 not 0 and 0 or 0 xor 0  25 ms
+    circuit_test.go:61: on 14      10x7 par 41 lamps 11 both 0 cats 0 loose 10 wire 53 twin 0 switch 0 diode 0 delay 0 not 0 and 0 or 0 xor 0  3 ms
+    circuit_test.go:61: on 15      10x7 par 33 lamps 15 both 3 cats 0 loose 0 wire 39 twin 3 switch 0 diode 1 delay 0 not 0 and 0 or 0 xor 0  6 ms
+    circuit_test.go:61: on 16      10x7 par 39 lamps  9 both 0 cats 4 loose 0 wire 40 twin 2 switch 0 diode 4 delay 0 not 0 and 0 or 0 xor 0  4 ms
+    circuit_test.go:61: on 17      10x7 par 31 lamps 10 both 0 cats 3 loose 0 wire 32 twin 1 switch 3 diode 0 delay 0 not 1 and 1 or 1 xor 1  38 ms
+    circuit_test.go:61: on 18      10x7 par 36 lamps 10 both 0 cats 0 loose 10 wire 54 twin 0 switch 0 diode 0 delay 0 not 0 and 0 or 0 xor 0  3 ms
+    circuit_test.go:61: on 19      10x7 par 36 lamps 10 both 0 cats 1 loose 0 wire 34 twin 1 switch 0 diode 0 delay 3 not 0 and 1 or 1 xor 1  18 ms
+    circuit_test.go:61: on 20      10x7 par 36 lamps 10 both 0 cats 0 loose 0 wire 40 twin 6 switch 0 diode 0 delay 0 not 0 and 0 or 0 xor 0  5 ms
+    circuit_test.go:61: on 21      10x7 par 34 lamps 12 both 3 cats 0 loose 0 wire 42 twin 3 switch 0 diode 1 delay 0 not 0 and 0 or 0 xor 0  27 ms
+    circuit_test.go:61: on 22      10x7 par 29 lamps 19 both 3 cats 0 loose 0 wire 35 twin 3 switch 0 diode 1 delay 0 not 0 and 0 or 0 xor 0  9 ms
+    circuit_test.go:61: on 23      10x7 par 34 lamps 14 both 3 cats 0 loose 0 wire 40 twin 3 switch 0 diode 1 delay 0 not 0 and 0 or 0 xor 0  32 ms
+    circuit_test.go:61: on 24      10x7 par 35 lamps 17 both 3 cats 0 loose 0 wire 37 twin 3 switch 0 diode 1 delay 0 not 0 and 0 or 0 xor 0  5 ms
+    circuit_test.go:61: on 25      10x7 par 37 lamps 11 both 0 cats 0 loose 0 wire 39 twin 6 switch 0 diode 0 delay 0 not 0 and 0 or 0 xor 0  5 ms
+    circuit_test.go:61: on 26      10x7 par 34 lamps  9 both 0 cats 0 loose 10 wire 55 twin 0 switch 0 diode 0 delay 0 not 0 and 0 or 0 xor 0  3 ms
+    circuit_test.go:61: on 27      10x7 par 30 lamps  9 both 0 cats 1 loose 0 wire 35 twin 1 switch 0 diode 0 delay 3 not 0 and 1 or 1 xor 1  29 ms
+    circuit_test.go:61: on 28      10x7 par 35 lamps 10 both 0 cats 0 loose 0 wire 40 twin 6 switch 0 diode 0 delay 0 not 0 and 0 or 0 xor 0  4 ms
+    circuit_test.go:61: on 29      10x7 par 41 lamps 10 both 0 cats 4 loose 0 wire 39 twin 2 switch 0 diode 4 delay 0 not 0 and 0 or 0 xor 0  3 ms
+--- PASS: TestWireParts (0.00s)
+--- PASS: TestWireShop (1.09s)
+    circuit_test.go:180: 60 boards in 445 s, 60 with three stars, 1900 coins
+--- PASS: TestWireUndo (0.09s)
+--- PASS: TestClawPile (0.16s)
+--- PASS: TestClawOdds (1.23s)
+    claw_test.go:85: of 60 tries: 18 in a hurry, 33 with patience, 53 with the strongest spring; 24 kinds
+--- PASS: TestClawGuests (0.08s)
+--- PASS: TestDartBoard (0.00s)
+--- PASS: TestDartFoes (0.16s)
+    darts_test.go:85: moss    4 of 4 won,   12 seconds and 2 visits a game, on average 58.9 against 10.0 with three darts
+    darts_test.go:85: pip     4 of 4 won,    8 seconds and 1 visits a game, on average 75.7 against 18.7 with three darts
+    darts_test.go:85: pagu    4 of 4 won,   22 seconds and 3 visits a game, on average 71.1 against 46.9 with three darts
+    darts_test.go:85: fern    4 of 4 won,   19 seconds and 2 visits a game, on average 75.3 against 32.8 with three darts
+    darts_test.go:85: otto    4 of 4 won,   33 seconds and 4 visits a game, on average 47.7 against 33.2 with three darts
+    darts_test.go:85: lumi    3 of 4 won,   22 seconds and 3 visits a game, on average 68.6 against 45.8 with three darts
+    darts_test.go:85: kernel  4 of 4 won,   35 seconds and 4 visits a game, on average 65.1 against 40.8 with three darts
+    darts_test.go:85: bolt    4 of 4 won,   36 seconds and 4 visits a game, on average 65.1 against 51.4 with three darts
+    darts_test.go:85: hoot    3 of 4 won,   42 seconds and 5 visits a game, on average 55.5 against 64.2 with three darts
+    darts_test.go:85: null    2 of 4 won,   40 seconds and 5 visits a game, on average 56.5 against 56.2 with three darts
+--- PASS: TestDartPrize (0.06s)
+--- PASS: TestBalloons (0.07s)
+    darts_test.go:128: 400 points with 34 balloons, chain 2, 4 tokens, 32 seconds
+    darts_test.go:128: 660 points with 39 balloons, chain 4, 4 tokens, 32 seconds
+    darts_test.go:128: 520 points with 27 balloons, chain 4, 4 tokens, 27 seconds
+--- PASS: TestFurnishing (0.05s)
+--- PASS: TestEaselBook (0.09s)
+    easel_test.go:62: hill: 14 areas, 8 colours, 8 small dots
+    easel_test.go:62: snail: 16 areas, 9 colours, 0 small dots
+    easel_test.go:62: house: 20 areas, 13 colours, 0 small dots
+    easel_test.go:62: balloon: 15 areas, 9 colours, 12 small dots
+    easel_test.go:62: lighthouse: 18 areas, 10 colours, 3 small dots
+    easel_test.go:62: coffee: 31 areas, 10 colours, 0 small dots
+    easel_test.go:62: cat: 17 areas, 9 colours, 12 small dots
+    easel_test.go:62: sunflower: 20 areas, 11 colours, 8 small dots
+    easel_test.go:62: lake: 13 areas, 6 colours, 11 small dots
+    easel_test.go:62: fish: 20 areas, 10 colours, 2 small dots
+    easel_test.go:62: windmill: 18 areas, 11 colours, 7 small dots
+    easel_test.go:62: cactus: 19 areas, 11 colours, 2 small dots
+    easel_test.go:62: snowman: 23 areas, 10 colours, 0 small dots
+    easel_test.go:62: wave: 12 areas, 9 colours, 4 small dots
+    easel_test.go:62: whale: 15 areas, 7 colours, 0 small dots
+    easel_test.go:62: train: 41 areas, 9 colours, 5 small dots
+    easel_test.go:62: rocket: 22 areas, 10 colours, 0 small dots
+    easel_test.go:62: mushroom: 30 areas, 11 colours, 8 small dots
+    easel_test.go:62: pagoda: 24 areas, 11 colours, 4 small dots
+    easel_test.go:62: ufo: 21 areas, 11 colours, 4 small dots
+--- PASS: TestEaselOrders (0.02s)
+--- PASS: TestEaselTools (0.11s)
+    easel_test.go:253: a photograph has 257 areas
+--- PASS: TestEaselKeys (0.87s)
+--- PASS: TestDoodles (0.03s)
+    easel_test.go:371: 67 different names
+--- PASS: TestMirroredFigure (0.14s)
+--- PASS: TestFinery (0.00s)
+--- PASS: TestFoolPuzzle (0.00s)
+--- PASS: TestDice (0.00s)
+--- PASS: TestBirthday (1.21s)
+--- PASS: TestWayOut (0.74s)
+--- PASS: TestFloors (6.67s)
+    gait_test.go:105: 5 times on the ladder
+--- PASS: TestStride (0.18s)
+--- PASS: TestOnePiece (0.29s)
+--- PASS: TestThin (0.10s)
+    gait_test.go:255: 13 things looked at
+--- PASS: TestSwing (0.30s)
+--- PASS: TestInstruments (0.18s)
+--- PASS: TestSlim (0.18s)
+--- PASS: TestPassages (0.18s)
+--- PASS: TestGleam (0.03s)
+    gleam_test.go:42: 29 gaps
+--- PASS: TestHuntHabits (0.06s)
+--- PASS: TestHuntKernel (0.07s)
+--- PASS: TestHuntBosses (0.10s)
+    hunt_test.go:214: wave 5 seed 0: phase 1 after 9 s, kernel 40 of 40, 597 points
+    hunt_test.go:214: wave 5 seed 1: phase 1 after 10 s, kernel 40 of 40, 612 points
+    hunt_test.go:214: wave 5 seed 2: phase 1 after 10 s, kernel 40 of 40, 612 points
+    hunt_test.go:214: wave 5 seed 3: phase 1 after 11 s, kernel 40 of 40, 607 points
+    hunt_test.go:214: wave 10 seed 0: phase 1 after 13 s, kernel 40 of 40, 1810 points
+    hunt_test.go:214: wave 10 seed 1: phase 1 after 17 s, kernel 40 of 40, 1050 points
+    hunt_test.go:214: wave 10 seed 2: phase 1 after 15 s, kernel 40 of 40, 1785 points
+    hunt_test.go:214: wave 10 seed 3: phase 1 after 16 s, kernel 40 of 40, 1025 points
+    hunt_test.go:214: wave 15 seed 0: phase 1 after 10 s, kernel 40 of 40, 1870 points
+    hunt_test.go:214: wave 15 seed 1: phase 1 after 12 s, kernel 40 of 40, 1950 points
+    hunt_test.go:214: wave 15 seed 2: phase 1 after 10 s, kernel 40 of 40, 1975 points
+    hunt_test.go:214: wave 15 seed 3: phase 1 after 9 s, kernel 40 of 40, 2013 points
+--- PASS: TestHuntRuns (3.78s)
+    hunt_test.go:249: run 0 rule -1: wave 29 in 540 s, 118629 points, 1494 bugs, cards [3 3 3 3 2 2 2 3 1 1 3 2]
+    hunt_test.go:249: run 1 rule -1: wave 29 in 540 s, 112587 points, 1350 bugs, cards [3 3 3 3 2 2 2 3 1 1 2 3]
+    hunt_test.go:249: run 2 rule -1: wave 10 in 140 s, 4766 points, 116 bugs, cards [0 0 2 1 0 1 1 2 1 0 0 1]
+    hunt_test.go:249: run 3 rule -1: wave 29 in 540 s, 109144 points, 1371 bugs, cards [4 3 3 3 2 2 2 3 1 1 3 1]
+    hunt_test.go:249: run 4 rule -1: wave 30 in 540 s, 124765 points, 1582 bugs, cards [4 2 3 3 2 2 2 3 1 1 3 3]
+    hunt_test.go:249: run 5 rule 0: wave 28 in 540 s, 182553 points, 3253 bugs, cards [4 3 3 3 2 2 2 3 1 1 2 1]
+    hunt_test.go:249: run 6 rule 1: wave 30 in 540 s, 130117 points, 1619 bugs, cards [4 3 3 3 2 2 2 3 1 1 3 2]
+    hunt_test.go:249: run 7 rule 2: wave 10 in 128 s, 4208 points, 112 bugs, cards [0 0 0 0 0 0 0 0 0 0 0 0]
+    hunt_test.go:249: run 8 rule 3: wave 31 in 540 s, 184345 points, 1605 bugs, cards [4 3 3 3 2 2 2 3 1 1 3 2]
+    hunt_test.go:249: run 9 rule 4: wave 21 in 341 s, 77869 points, 589 bugs, cards [1 2 3 2 2 2 2 1 1 1 2 1]
+--- PASS: TestHuntCards (0.15s)
+--- PASS: TestLens (0.86s)
+--- PASS: TestDarkroom (0.05s)
+--- PASS: TestHours (0.01s)
+--- PASS: TestSlant (0.00s)
+--- PASS: TestWake (0.00s)
+--- PASS: TestLooks (0.03s)
+--- PASS: TestClips (0.60s)
+--- PASS: TestMineIsMade (0.06s)
+--- PASS: TestMinerDigs (1.01s)
+--- PASS: TestGuardians (0.17s)
+    miner_test.go:146: level 5: 46 seconds, hurt 16 times
+    miner_test.go:146: level 10: 30 seconds, hurt 12 times
+    miner_test.go:146: level 15: 48 seconds, hurt 8 times
+    miner_test.go:146: level 20: 10 seconds, hurt 3 times
+    miner_test.go:146: level 25: 47 seconds, hurt 14 times
+    miner_test.go:146: level 30: 30 seconds, hurt 10 times
+    miner_test.go:146: level 35: 47 seconds, hurt 5 times
+    miner_test.go:146: level 40: 14 seconds, hurt 5 times
+--- PASS: TestMinerClimbs (0.02s)
+--- PASS: TestSoundNames (0.67s)
+    music_test.go:105: 748 names of sounds
+--- PASS: TestScore (2.09s)
+    music_test.go:162: map[arcade:120 autumn:3 bath:210 books:120 cottage:840 evening:104 farm:144 graves:90 home:24 home@night:24 lake:152 lantern:480 lighthouse:120 morning:12 night:600 plaza:108 rainy:192 reveal:120 shop:360 shore:152 spring:3 summer:3 summit:210 tea:120 train:90 wet:208 winter:3 wood:188 workshop:120]
+--- PASS: TestConduct (0.12s)
+--- PASS: TestRunnerPatterns (1.68s)
+    runner_test.go:113: the robot stumbles in landscape 11: [".........?........." "...o.....X.....o..." "...X...........X..." ".._______________.."]
+--- PASS: TestRunnerRuns (2.03s)
+    runner_test.go:137: run 0: 2600 m in 124 s, coins 378, bugs 4, gull 3, hits 0, tasks [捡 40 枚钱币 跑到森林 二段跳 6 次 不落地连踩 3 只虫子 跑到电路城 踩一脚大海鸥 捡 120 枚钱币 喝两杯咖啡 连着 300 米不捡钱币 跑到星空 集齐 CLAWD]
+    runner_test.go:137: run 1: 2600 m in 125 s, coins 419, bugs 21, gull 3, hits 0, tasks [踩 5 只虫子 踩 20 只虫子 把大海鸥气走两次 捡 300 枚钱币]
+    runner_test.go:137: run 2: 2600 m in 127 s, coins 402, bugs 5, gull 3, hits 0, tasks []
+    runner_test.go:137: run 3: 2600 m in 127 s, coins 412, bugs 13, gull 3, hits 0, tasks []
+    runner_test.go:137: run 4: 2600 m in 127 s, coins 395, bugs 11, gull 3, hits 0, tasks []
+    runner_test.go:137: run 5: 2600 m in 125 s, coins 397, bugs 6, gull 3, hits 0, tasks []
+--- PASS: TestRunnerEnds (0.14s)
+--- PASS: TestRunnerShelf (0.08s)
+--- PASS: TestOldSaves (2.64s)
+    sample_test.go:59: read testdata/1.0.0-every.json testdata/1.0.0-lived.json testdata/1.1.0-every.json testdata/1.1.0-lived.json testdata/1.2.0-every.json testdata/1.2.0-lived.json now-every now-lived
+--- PASS: TestShowKeys (1.03s)
+--- PASS: TestStallSavours (0.00s)
+    stall_test.go:53: 60 of 82 dishes have three words or more; each word: [34 15 31 7 11 28 14 16 20 20 17 27]
+--- PASS: TestStallBag (0.07s)
+    stall_test.go:92: suggested: [{salad 5} {pancakes 5} {soup_mushroom 4} {coffee 4}], 16 of it his own, goods for 12, 16 guests expected
+--- PASS: TestStallEvenings (0.14s)
+    stall_test.go:164: evening 0: 417 coins more than the goods cost, 20 guests, 17 of them happy, 180 seconds, known 48
+    stall_test.go:164: evening 1: 631 coins more than the goods cost, 22 guests, 19 of them happy, 137 seconds, known 108
+    stall_test.go:164: evening 2: 828 coins more than the goods cost, 25 guests, 20 of them happy, 237 seconds, known 166
+    stall_test.go:164: evening 3: 1016 coins more than the goods cost, 24 guests, 20 of them happy, 148 seconds, known 232
+    stall_test.go:164: evening 4: 1376 coins more than the goods cost, 30 guests, 25 of them happy, 226 seconds, known 313
+    stall_test.go:164: evening 5: 1288 coins more than the goods cost, 28 guests, 23 of them happy, 205 seconds, known 387
+    stall_test.go:183: later 0: 3613 coins, 32 guests, 25 of them happy, 248 seconds; [{hotpot 6} {pizza 6} {juice_grape 6} {sushi 6} {steamedfish 6} {fishchips 6}]
+    stall_test.go:183: later 1: 4938 coins, 33 guests, 29 of them happy, 202 seconds; [{hotpot 6} {pizza 6} {juice_grape 6} {siliconsoup 6} {soup_pumpkin 6} {soup_fish 6}]
+    stall_test.go:183: later 2: 1275 coins, 24 guests, 9 of them happy, 271 seconds; [{juice_blue 6} {hotpot 6} {pizza 6} {pudding 6} {donut 6} {yogurtbowl 6}]
+    stall_test.go:183: later 3: 3720 coins, 33 guests, 28 of them happy, 240 seconds; [{hotpot 6} {pizza 6} {juice_grape 6} {skewer 6} {pickles 6} {fishchips 6}]
+    stall_test.go:183: later 4: 5109 coins, 33 guests, 28 of them happy, 271 seconds; [{hotpot 6} {pizza 6} {juice_grape 6} {siliconsoup 6} {soup_pumpkin 6} {soup_fish 6}]
+    stall_test.go:183: later 5: -255 coins, 20 guests, 1 of them happy, 293 seconds; [{curry 6} {juice_blue 6} {stew 6} {bread 6} {baozi 6} {noodlesoup 6}]
+--- PASS: TestStallFire (0.07s)
+--- PASS: TestStory (1.10s)
+--- PASS: TestRockets (0.43s)
+--- PASS: TestIntro (0.06s)
+--- PASS: TestLaws (0.03s)
+--- PASS: TestTankMatter (0.95s)
+    tank_test.go:52: lava in water becomes rock             200 rock
+    tank_test.go:52: sand and lava make glass                54 glass
+    tank_test.go:52: salt in water makes brine              272 brine
+    tank_test.go:52: wood burns                             282 wood
+    tank_test.go:52: ice melts over fire                    106 water
+    tank_test.go:52: a seed in mud grows and blossoms        55 flower
+    tank_test.go:52: oil floats                             918 oil
+    tank_test.go:52: acid does not eat glass                522 glass
+    tank_test.go:52: acid eats metal                          0 metal
+    tank_test.go:52: a spring never stops                  1957 water
+--- PASS: TestTankTrials (1.50s)
+    tank_test.go:115:  0 A hole in the gutter               3 stars,  681 used of  760/ 940,  245 ticks,  19 ms   water 553 (553) of 420  left wood 19 water 360
+    tank_test.go:115:  1 The clever bird                    3 stars,  788 used of  820/ 920,  305 ticks,  47 ms   water 128 (128) of 60  left sand 212
+    tank_test.go:115:  2 Only the oil, please               3 stars,  790 used of  960/1080,  750 ticks, 145 ms   oil 404 (404) of 400  water 0 (0) of 40  left water 410
+    tank_test.go:115:  3 Rain on the biscuits               3 stars,   81 used of   90/ 120,  600 ticks,  48 ms   crumbs 224 (224) of 180  water 0 (1) of 4  left wood 69
+    tank_test.go:115:  4 One drop is enough                 3 stars,   13 used of   13/  18,  475 ticks,  36 ms   coffee 635 (635) of 600  left spring 2 coffee 7
+    tank_test.go:115:  5 Nobody may stir                    3 stars,  885 used of  930/1080,  800 ticks,  93 ms   oil 133 (133) of 120  water 396 (396) of 120  brine 95 (95) of 90  left water 4 salt 104 oil 207
+    tank_test.go:115:  6 Only ice and fire                  3 stars,  534 used of  550/ 640,  160 ticks,  13 ms   lamp 1 (1) of 1  left ice 146 fire 0
+    tank_test.go:115:  7 A window                           3 stars,  312 used of  320/ 380,  265 ticks,  18 ms   glass 57 (57) of 50  left sand 32 lava 56
+    tank_test.go:115:  8 A cloud to order                   3 stars,   42 used of  170/ 220,  725 ticks,  80 ms   plant 33 (33) of 12  left lava 218
+    tank_test.go:115:  9 The ice palace                     3 stars,  221 used of  235/ 290,  900 ticks,  86 ms   ice 2080 (2080) of 2020  left water 99
+    tank_test.go:115: 10 Salt from the sea                  3 stars,  406 used of  420/ 490,  205 ticks,  22 ms   salt 21 (21) of 20  left oil 93 fire 1
+    tank_test.go:115: 11 The missing piece of wall          3 stars,  622 used of  700/ 840,  835 ticks,  55 ms   wall 222 (222) of 200  left earth 78 water 63 fire 37
+    tank_test.go:115: 12 Over the wall                      3 stars,  206 used of  230/ 330,  200 ticks,  16 ms   lamp 1 (1) of 1  left metal 254
+    tank_test.go:115: 13 Please do not shock the fish       3 stars,  198 used of  230/ 330,  230 ticks,  97 ms   lamp 1 (1) of 1  fish 0 (0) of 0  left metal 262
+    tank_test.go:115: 14 Not enough metal                   3 stars,  498 used of  560/ 700,  315 ticks,  22 ms   lamp 1 (1) of 1  left metal 8 water 544
+    tank_test.go:115: 15 From a safe distance               3 stars,   48 used of  130/ 170,  915 ticks, 163 ms   water 611 (611) of 500  left powder 154 lava 10
+    tank_test.go:115: 16 Off and on again                   3 stars,  724 used of  740/ 880,  165 ticks,  16 ms   glitch 0 (12) of 0  left water 277 spark 5
+    tank_test.go:115: 17 The tree                           3 stars,  131 used of  165/ 230,  170 ticks,  11 ms   lamp 6 (6) of 6  left metal 209
+    tank_test.go:115: 18 Dry feet                           3 stars,   77 used of   90/ 120,  640 ticks, 101 ms   ant 3 (3) of 3  ant 0 (0) of 0  left wood 63
+    tank_test.go:115: 19 Patience                           3 stars,  212 used of  250/ 340,  235 ticks,  14 ms   flower 9 (9) of 4  left earth 211 seed 3 water 200
+    tank_test.go:115: 20 The frozen fish                    3 stars,  371 used of  380/ 480,  225 ticks,  22 ms   fish 3 (3) of 3  left salt 229
+    tank_test.go:115: 21 Good news travels fast             3 stars,   92 used of  100/ 130,  485 ticks,  30 ms   ant 10 (10) of 10  left crumbs 68
+    tank_test.go:115: 22 Up to the moon                     3 stars,  763 used of  800/ 900, 1710 ticks,  99 ms   plant 10 (10) of 3  left water 137
+    tank_test.go:115: 23 Coffee for the roses               3 stars,  135 used of  150/ 200,   70 ticks,   5 ms   flower 74 (74) of 40  left coffee 125
+    tank_test.go:115: 24 A happy new year                   3 stars,   10 used of   10/  14,   60 ticks,   6 ms   confetti 157 (157) of 100  left firework 9 spark 5
+    tank_test.go:115: 25 A fuse with gaps                   3 stars,   49 used of   51/  58,  100 ticks,   9 ms   confetti 31 (31) of 30  left powder 12 spark 1
+    tank_test.go:115: 26 Which way is down?                 3 stars,    5 used of    5/   7,  880 ticks,  44 ms   water 220 (220) of 120  left
+    tank_test.go:115: 27 Chaff and wheat                    3 stars,  205 used of  230/ 300,  840 ticks,  45 ms   sand 123 (123) of 90  snow 55 (55) of 45  snow 0 (0) of 15  left sand 77 snow 118
+    tank_test.go:115: 28 A wire of water                    3 stars,  646 used of  700/ 840,  150 ticks,  11 ms   lamp 1 (1) of 1  left water 254
+    tank_test.go:115: 29 And then …                         3 stars,   44 used of   52/  64,  240 ticks,  19 ms   lamp 1 (1) of 1  left wood 27 spark 1
+--- PASS: TestTankKeeps (0.13s)
+    tank_test.go:136: empty       411 bytes, 0 lamps
+    tank_test.go:136: hills      1206 bytes, 0 lamps
+    tank_test.go:136: sea        4251 bytes, 0 lamps
+    tank_test.go:136: volcano    5037 bytes, 0 lamps
+    tank_test.go:136: night      2553 bytes, 2 lamps
+--- PASS: TestTankDive (2.08s)
+    tank_test.go:180: empty    he walked from 8 to 234
+    tank_test.go:180: hills    he walked from 8 to 199
+    tank_test.go:180: sea      he walked from 53 to 234
+    tank_test.go:180: volcano  he walked from 42 to 234
+    tank_test.go:180: night    he walked from 6 to 208
+--- PASS: TestTankSpeed (0.80s)
+    tank_test.go:196: empty    30.361µs for a step
+    tank_test.go:196: hills    220.218µs for a step
+    tank_test.go:196: sea      796.921µs for a step
+    tank_test.go:196: volcano  249.125µs for a step
+    tank_test.go:196: night    123.642µs for a step
+    tank_test.go:205: full     1.054632ms for a step
+--- PASS: TestTitleStill (5.18s)
+--- PASS: TestTitleTurns (0.94s)
+--- PASS: TestTitleHurry (1.05s)
+--- PASS: TestTitleTour (0.15s)
+--- PASS: TestPlaces (0.03s)
+--- PASS: TestWays (0.82s)
+    way_test.go:79: arcade: 60 ways, 0 apart, 158 turns, 0 crooked pieces; 9.484µs on the average, 40.446µs at most
+    way_test.go:79: barn: 60 ways, 0 apart, 159 turns, 0 crooked pieces; 6.894µs on the average, 41.949µs at most
+    way_test.go:79: campfire: 60 ways, 0 apart, 141 turns, 0 crooked pieces; 5.805µs on the average, 28.594µs at most
+    way_test.go:79: coop: 60 ways, 0 apart, 153 turns, 0 crooked pieces; 5.377µs on the average, 21.18µs at most
+    way_test.go:79: die: 60 ways, 0 apart, 153 turns, 0 crooked pieces; 7.688µs on the average, 24.386µs at most
+    way_test.go:79: fair: 60 ways, 0 apart, 166 turns, 0 crooked pieces; 7.161µs on the average, 40.235µs at most
+    way_test.go:79: glade: 60 ways, 0 apart, 132 turns, 0 crooked pieces; 7.453µs on the average, 32.942µs at most
+    way_test.go:79: greenhouse: 60 ways, 0 apart, 153 turns, 0 crooked pieces; 7.845µs on the average, 39.505µs at most
+    way_test.go:79: herbs: 60 ways, 0 apart, 147 turns, 0 crooked pieces; 4.93µs on the average, 20.359µs at most
+    way_test.go:79: home: 60 ways, 0 apart, 234 turns, 1 crooked pieces; 21.066µs on the average, 79.038µs at most
+    way_test.go:79: lake: 60 ways, 0 apart, 128 turns, 0 crooked pieces; 7.183µs on the average, 36.479µs at most
+    way_test.go:79: land: 500 ways, 0 apart, 6492 turns, 0 crooked pieces; 1.489758ms on the average, 7.675896ms at most
+    way_test.go:79: library: 60 ways, 0 apart, 136 turns, 0 crooked pieces; 7.11µs on the average, 30.237µs at most
+    way_test.go:79: lighthouse: 60 ways, 0 apart, 132 turns, 0 crooked pieces; 3.516µs on the average, 13.846µs at most
+    way_test.go:79: moss: 60 ways, 0 apart, 144 turns, 0 crooked pieces; 6.051µs on the average, 17.814µs at most
+    way_test.go:79: otto: 60 ways, 0 apart, 143 turns, 0 crooked pieces; 5.57µs on the average, 30.949µs at most
+    way_test.go:79: peak: 60 ways, 0 apart, 135 turns, 0 crooked pieces; 5.894µs on the average, 22.272µs at most
+    way_test.go:79: post: 60 ways, 0 apart, 138 turns, 0 crooked pieces; 5.982µs on the average, 19.797µs at most
+    way_test.go:79: seaside: 60 ways, 0 apart, 155 turns, 0 crooked pieces; 7.6µs on the average, 28.334µs at most
+    way_test.go:79: seedhouse: 60 ways, 0 apart, 140 turns, 0 crooked pieces; 4.854µs on the average, 18.615µs at most
+    way_test.go:79: shop: 60 ways, 0 apart, 146 turns, 0 crooked pieces; 5.772µs on the average, 26.349µs at most
+    way_test.go:79: spring: 60 ways, 0 apart, 145 turns, 0 crooked pieces; 4.234µs on the average, 26.449µs at most
+    way_test.go:79: tailor: 60 ways, 0 apart, 136 turns, 0 crooked pieces; 6.495µs on the average, 40.837µs at most
+    way_test.go:79: teahouse: 60 ways, 0 apart, 143 turns, 0 crooked pieces; 7.908µs on the average, 23.023µs at most
+    way_test.go:79: workshop: 60 ways, 0 apart, 130 turns, 0 crooked pieces; 5.764µs on the average, 26.73µs at most
+--- PASS: TestDetour (0.03s)
+--- PASS: TestCamera (0.11s)
+--- PASS: TestScript (0.00s)
+--- PASS: TestSoftLight (0.01s)
+--- PASS: TestShaftHidden (0.00s)
+--- PASS: TestBlockShadow (0.01s)
+--- PASS: TestHues (0.00s)
+--- PASS: TestProfile (0.00s)
+--- PASS: TestLampShadow (0.00s)
+--- PASS: TestShoulder (0.00s)
+--- PASS: TestSpill (0.00s)
+--- PASS: TestShines (0.00s)
+--- PASS: TestLatin (0.00s)
+--- PASS: TestTunes (0.00s)
+--- PASS: TestEffects (17.16s)
+--- PASS: TestBeat (1.87s)
+--- PASS: TestComingBack (0.37s)
+--- PASS: TestCrowd (1.30s)

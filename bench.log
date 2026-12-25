@@ -1,0 +1,16 @@
+goos: linux
+goarch: amd64
+pkg: github.com/Chaosnap/Clawd_Tamagotchi_Desktop/internal/game
+cpu: AMD EPYC 9V45 96-Core Processor                
+BenchmarkTitleCamp-4     	      60	   2559899 ns/op
+BenchmarkTitleRoom-4     	      60	   2999164 ns/op
+BenchmarkTitleSpring-4   	      60	   2849268 ns/op
+BenchmarkTitlePier-4     	      60	   2369183 ns/op
+BenchmarkForest-4        	      60	   5202836 ns/op
+BenchmarkPlaza-4         	      60	   7574576 ns/op
+BenchmarkLiving-4        	      60	   7753916 ns/op
+BenchmarkBedroom-4       	      60	   5592153 ns/op
+BenchmarkLake-4          	      60	   4543233 ns/op
+BenchmarkPeak-4          	      60	   3665772 ns/op
+PASS
+ok  	github.com/Chaosnap/Clawd_Tamagotchi_Desktop/internal/game	3.169s

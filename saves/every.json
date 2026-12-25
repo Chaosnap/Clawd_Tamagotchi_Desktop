@@ -1,0 +1,336 @@
+{
+ "World": {
+  "Ver": 1,
+  "Name": "x",
+  "Birth": [
+   1,
+   1
+  ],
+  "Seed": 1,
+  "Clock": {
+   "own": true,
+   "civ": 1,
+   "age": 1
+  },
+  "Seconds": 1,
+  "Seen": 1,
+  "Stay": true,
+  "Food": 1,
+  "Rest": 1,
+  "Fun": 1,
+  "Coins": 1,
+  "XP": 1,
+  "Level": 1,
+  "Skill": [
+   1,
+   1,
+   1,
+   1,
+   1,
+   1
+  ],
+  "Wear": {
+   "Hat": "x",
+   "Face": "x",
+   "Suit": "x",
+   "Neck": "x",
+   "Back": "x",
+   "Skin": "x",
+   "Eyes": "x",
+   "Arms": "x",
+   "Legs": "x"
+  },
+  "Look": "x",
+  "Looks": {
+   "x": true
+  },
+  "Sets": [
+   {
+    "Name": "x",
+    "Hat": "x",
+    "Face": "x",
+    "Suit": "x",
+    "Neck": "x",
+    "Back": "x",
+    "Skin": "x",
+    "Eyes": "x",
+    "Arms": "x",
+    "Legs": "x"
+   }
+  ],
+  "Bag": [
+   {
+    "id": "x",
+    "n": 1,
+    "q": 1
+   }
+  ],
+  "Seeds": [
+   {
+    "c": "x",
+    "g": [
+     1,
+     1,
+     1
+    ],
+    "n": 1,
+    "k": true
+   }
+  ],
+  "SeedAt": 1,
+  "Hot": [
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x",
+   "x"
+  ],
+  "HotAt": 1,
+  "Tools": {
+   "x": 1
+  },
+  "At": "x",
+  "X": 1,
+  "Y": 1,
+  "Plots": [
+   {
+    "In": "x",
+    "X": 1,
+    "Y": 1,
+    "Crop": "x",
+    "Age": 1,
+    "Wet": 1,
+    "Dry": 1,
+    "Gene": [
+     1,
+     1,
+     1
+    ],
+    "Rich": 1,
+    "Dead": true,
+    "Weed": true,
+    "Cut": 1
+   }
+  ],
+  "Fields": 1,
+  "Animals": [
+   {
+    "Kind": "x",
+    "Name": "x",
+    "Coat": 1,
+    "Born": 1,
+    "Love": 1,
+    "Fed": 1,
+    "Got": 1,
+    "Pat": 1,
+    "Gift": 1,
+    "X": 1,
+    "Y": 1,
+    "In": "x"
+   }
+  ],
+  "Rooms": {
+   "x": {
+    "Wall": "x",
+    "Floor": "x",
+    "Pieces": [
+     {
+      "id": "x",
+      "x": 1,
+      "y": 1,
+      "f": true,
+      "o": true,
+      "p": 1,
+      "on": 1
+     }
+    ]
+   }
+  },
+  "Store": {
+   "x": 1
+  },
+  "Friends": {
+   "x": {
+    "P": 1,
+    "Met": true,
+    "Day": 1,
+    "Gifted": 1,
+    "Wish": "x",
+    "WishN": 1,
+    "Said": 1,
+    "Step": 1,
+    "Known": [
+     "x"
+    ]
+   }
+  },
+  "Mail": [
+   {
+    "From": "x",
+    "Text": {
+     "En": "x",
+     "Zh": "x"
+    },
+    "Gift": "x",
+    "N": 1,
+    "Day": 1,
+    "Read": true
+   }
+  ],
+  "Diary": [
+   {
+    "Day": 1,
+    "Text": {
+     "En": "x",
+     "Zh": "x"
+    },
+    "Pic": "x"
+   }
+  ],
+  "Found": {
+   "x": {
+    "d": 1,
+    "n": 1,
+    "m": 1
+   }
+  },
+  "Flags": {
+   "x": 1
+  },
+  "Daily": {
+   "x": 1
+  },
+  "Best": {
+   "x": 1
+  },
+  "Recipes": {
+   "x": 1
+  },
+  "Pictures": [
+   {
+    "Name": "x",
+    "Day": 1,
+    "Star": 1,
+    "P": "AQ==",
+    "Own": true,
+    "For": "x"
+   }
+  ],
+  "Draft": {
+   "P": "AQ==",
+   "Book": "x",
+   "Done": [
+    1
+   ],
+   "From": "x"
+  },
+  "Tank": "AQ==",
+  "Tonight": [
+   {
+    "ID": "x",
+    "N": 1
+   }
+  ],
+  "Lent": [
+   {
+    "id": "x",
+    "n": 1,
+    "q": 1
+   }
+  ],
+  "Count": {
+   "x": 1
+  },
+  "Drops": [
+   {
+    "id": "x",
+    "p": "x",
+    "x": 1,
+    "y": 1,
+    "q": 1
+   }
+  ],
+  "Trees": {
+   "1": 1
+  },
+  "Planted": [
+   {
+    "id": "x",
+    "p": "x",
+    "x": 1,
+    "y": 1,
+    "q": 1
+   }
+  ],
+  "Sprinklers": [
+   {
+    "id": "x",
+    "p": "x",
+    "x": 1,
+    "y": 1,
+    "q": 1
+   }
+  ],
+  "Crate": [
+   {
+    "id": "x",
+    "n": 1,
+    "q": 1
+   }
+  ],
+  "LastDay": 1,
+  "Photos": 1,
+  "Album": [
+   "x"
+  ],
+  "Snaps": {
+   "x": {
+    "Day": 1,
+    "Min": 1,
+    "Where": "x",
+    "W": 1,
+    "Who": [
+     "x"
+    ],
+    "Tags": [
+     "x"
+    ],
+    "Shape": 1,
+    "X": 1,
+    "Y": 1,
+    "Star": true,
+    "Note": "x"
+   }
+  },
+  "Dug": "x",
+  "DugDay": 1,
+  "T": 0
+ },
+ "Settings": {
+  "English": true,
+  "Told": true,
+  "Size": 1,
+  "Full": true,
+  "Music": 1,
+  "Sfx": 1,
+  "Mute": true,
+  "Hush": true,
+  "Shake": true,
+  "Scan": true,
+  "Hints": true,
+  "Alone": 1,
+  "AutoMin": 1,
+  "Mini": true,
+  "Last": 1,
+  "South": true,
+  "Names": true,
+  "Simple": true,
+  "Calm": true,
+  "Hud": 1,
+  "Stage": 1,
+  "Turn": 1
+ }
+}

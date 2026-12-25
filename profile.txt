@@ -1,0 +1,49 @@
+File: game.test
+Build ID: 42f422be9c4fe0c2c7366eca5bc2e5d068614bbd
+Type: cpu
+Time: 2026-12-25 19:00:55 UTC
+Duration: 1.25s, Total samples = 2.26s (180.84%)
+Showing nodes accounting for 2.13s, 94.25% of 2.26s total
+Dropped 43 nodes (cum <= 0.01s)
+Showing top 40 nodes out of 58
+      flat  flat%   sum%        cum   cum%
+     0.37s 16.37% 16.37%      0.64s 28.32%  github.com/Chaosnap/Clawd_Tamagotchi_Desktop/internal/px.(*Stage).row
+     0.35s 15.49% 31.86%      0.35s 15.49%  github.com/Chaosnap/Clawd_Tamagotchi_Desktop/internal/px.(*Stage).Shine.func2
+     0.16s  7.08% 38.94%      0.16s  7.08%  github.com/Chaosnap/Clawd_Tamagotchi_Desktop/internal/px.(*Stage).haze
+     0.15s  6.64% 45.58%      0.21s  9.29%  github.com/Chaosnap/Clawd_Tamagotchi_Desktop/internal/px.(*Stage).Finish.func2
+     0.13s  5.75% 51.33%      0.13s  5.75%  github.com/Chaosnap/Clawd_Tamagotchi_Desktop/internal/px.box
+     0.12s  5.31% 56.64%      0.20s  8.85%  github.com/Chaosnap/Clawd_Tamagotchi_Desktop/internal/game.noise
+     0.12s  5.31% 61.95%      0.12s  5.31%  github.com/Chaosnap/Clawd_Tamagotchi_Desktop/internal/px.(*Stage).own
+     0.12s  5.31% 67.26%      0.12s  5.31%  github.com/Chaosnap/Clawd_Tamagotchi_Desktop/internal/px.(*Stage).under
+     0.09s  3.98% 71.24%      0.13s  5.75%  github.com/Chaosnap/Clawd_Tamagotchi_Desktop/internal/px.(*Stage).throw
+     0.06s  2.65% 73.89%      0.06s  2.65%  github.com/Chaosnap/Clawd_Tamagotchi_Desktop/internal/game.hash (inline)
+     0.06s  2.65% 76.55%      0.06s  2.65%  github.com/Chaosnap/Clawd_Tamagotchi_Desktop/internal/px.(*Stage).finest
+     0.06s  2.65% 79.20%      0.06s  2.65%  github.com/Chaosnap/Clawd_Tamagotchi_Desktop/internal/px.Mix (inline)
+     0.05s  2.21% 81.42%      0.07s  3.10%  github.com/Chaosnap/Clawd_Tamagotchi_Desktop/internal/px.(*Stage).Fog.func1
+     0.04s  1.77% 83.19%      0.04s  1.77%  github.com/Chaosnap/Clawd_Tamagotchi_Desktop/internal/px.(*Stage).throw.func1 (inline)
+     0.03s  1.33% 84.51%      0.03s  1.33%  github.com/Chaosnap/Clawd_Tamagotchi_Desktop/internal/game.(*View).clouds
+     0.03s  1.33% 85.84%      0.03s  1.33%  github.com/Chaosnap/Clawd_Tamagotchi_Desktop/internal/px.(*Stage).Settle.func1
+     0.03s  1.33% 87.17%      0.16s  7.08%  github.com/Chaosnap/Clawd_Tamagotchi_Desktop/internal/px.(*Stage).blooming
+     0.03s  1.33% 88.50%      0.03s  1.33%  github.com/Chaosnap/Clawd_Tamagotchi_Desktop/internal/px.(*Stage).distant
+     0.02s  0.88% 89.38%      0.04s  1.77%  github.com/Chaosnap/Clawd_Tamagotchi_Desktop/internal/game.(*View).ground
+     0.02s  0.88% 90.27%      0.02s  0.88%  github.com/Chaosnap/Clawd_Tamagotchi_Desktop/internal/game.fdiv (inline)
+     0.02s  0.88% 91.15%      0.02s  0.88%  github.com/Chaosnap/Clawd_Tamagotchi_Desktop/internal/game.isqrt (inline)
+     0.02s  0.88% 92.04%      0.04s  1.77%  github.com/Chaosnap/Clawd_Tamagotchi_Desktop/internal/px.(*Stage).Mirror.func1
+     0.02s  0.88% 92.92%      0.02s  0.88%  github.com/Chaosnap/Clawd_Tamagotchi_Desktop/internal/px.(*Stage).Settle.func2
+     0.01s  0.44% 93.36%      0.08s  3.54%  github.com/Chaosnap/Clawd_Tamagotchi_Desktop/internal/game.(*View).sky
+     0.01s  0.44% 93.81%      0.02s  0.88%  github.com/Chaosnap/Clawd_Tamagotchi_Desktop/internal/px.(*Stage).Spill
+     0.01s  0.44% 94.25%      0.02s  0.88%  github.com/Chaosnap/Clawd_Tamagotchi_Desktop/internal/px.(*Stage).Streak
+         0     0% 94.25%      0.02s  0.88%  github.com/Chaosnap/Clawd_Tamagotchi_Desktop/internal/game.(*Game).enter
+         0     0% 94.25%      1.03s 45.58%  github.com/Chaosnap/Clawd_Tamagotchi_Desktop/internal/game.(*View).Draw
+         0     0% 94.25%      0.24s 10.62%  github.com/Chaosnap/Clawd_Tamagotchi_Desktop/internal/game.(*View).Finish
+         0     0% 94.25%      0.03s  1.33%  github.com/Chaosnap/Clawd_Tamagotchi_Desktop/internal/game.(*View).farWater
+         0     0% 94.25%      0.17s  7.52%  github.com/Chaosnap/Clawd_Tamagotchi_Desktop/internal/game.(*View).house
+         0     0% 94.25%      0.27s 11.95%  github.com/Chaosnap/Clawd_Tamagotchi_Desktop/internal/game.(*View).landscape
+         0     0% 94.25%      0.15s  6.64%  github.com/Chaosnap/Clawd_Tamagotchi_Desktop/internal/game.(*View).ridge
+         0     0% 94.25%      0.07s  3.10%  github.com/Chaosnap/Clawd_Tamagotchi_Desktop/internal/game.(*View).shadows
+         0     0% 94.25%      0.12s  5.31%  github.com/Chaosnap/Clawd_Tamagotchi_Desktop/internal/game.(*View).spot
+         0     0% 94.25%      0.06s  2.65%  github.com/Chaosnap/Clawd_Tamagotchi_Desktop/internal/game.(*World).drawSky
+         0     0% 94.25%      1.27s 56.19%  github.com/Chaosnap/Clawd_Tamagotchi_Desktop/internal/game.(*World).paint
+         0     0% 94.25%      0.02s  0.88%  github.com/Chaosnap/Clawd_Tamagotchi_Desktop/internal/game.(*lander).each (inline)
+         0     0% 94.25%      0.27s 11.95%  github.com/Chaosnap/Clawd_Tamagotchi_Desktop/internal/game.BenchmarkLake
+         0     0% 94.25%      0.51s 22.57%  github.com/Chaosnap/Clawd_Tamagotchi_Desktop/internal/game.BenchmarkLiving
