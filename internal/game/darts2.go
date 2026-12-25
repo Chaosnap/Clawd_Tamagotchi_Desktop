@@ -306,7 +306,7 @@ func (m *darting) paint() {
 func (m *darting) outside() {
 	w, a := m.w, m.a
 	air := w.nowAir()
-	h := hourOf(w.Clock.Min(), air)
+	h := hourOf(solar(w.Clock.Min(), w.season()), air)
 	if h.stars < 100 {
 		for j := range 44 {
 			if j < 21 || j > 22 {

@@ -102,7 +102,7 @@ func heaven(min, base int) (x, y int, day bool) {
 func (v *View) sky(c *px.Canvas, h *hour, s *Scene, off, base int) {
 	t, q := s.T, s.Now
 	end := min(ViewH, base+6)
-	sx, sy, day := heaven(s.Minute, base)
+	sx, sy, day := heaven(v.Min, base)
 	clear := max(0, 256-max(0, q.Cloud-90)*2-q.Fog)
 	flash := 0
 	if q.Storm > 0 && s.Bolt < 20 {

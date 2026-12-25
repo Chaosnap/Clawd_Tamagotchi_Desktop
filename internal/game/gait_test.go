@@ -371,3 +371,26 @@ func TestSlim(t *testing.T) {
 		t.Errorf("always there, but not there: %v", p.in)
 	}
 }
+
+// TestPassages: a house with a way of its own shows it every time somebody goes in or out, not only once a day.
+func TestPassages(t *testing.T) {
+	g, w := playing(t)
+	for id, kind := range turns {
+		for i := range 3 {
+			in := w.places[id].Spots["in"]
+			w.change(id, in[0], in[1], Right)
+			if g.tilt == nil || g.tilt.kind != kind || g.tilt.back {
+				t.Fatalf("%s: the way in is another one the %d. time", id, i+1)
+			}
+			g.wait(80)
+			if g.tilt != nil || w.here.ID != id {
+				t.Fatalf("%s: he does not arrive", id)
+			}
+			w.goOut()
+			if g.tilt == nil || g.tilt.kind != kind || !g.tilt.back {
+				t.Fatalf("%s: the way out is another one the %d. time", id, i+1)
+			}
+			g.wait(80)
+		}
+	}
+}

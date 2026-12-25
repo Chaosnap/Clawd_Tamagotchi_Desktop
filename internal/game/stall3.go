@@ -33,7 +33,7 @@ func (m *stalling) paint() {
 		a.X = -76
 	}
 	air := w.nowAir()
-	h := hourOf(w.Clock.Min(), air)
+	h := hourOf(solar(w.Clock.Min(), w.season()), air)
 	h.moonlight(w.moonPhase())
 	dark := h.darkness()
 	var amb [3]int

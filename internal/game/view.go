@@ -38,6 +38,7 @@ type View struct {
 	Zoom    int // 16: one to one
 	T       int
 	Hour    hour
+	Min     int // the minute of the sun, see solar
 	Dark    int // how much lamps are needed
 	draws   []drawn
 	day     int // number of the day, for the age of animals
@@ -53,6 +54,7 @@ type View struct {
 	later   []func() // beams that are drawn after the light
 	panes   []px.Pane
 	spills  []px.Pane // windows of houses at night, light falls out of them
+	bays    []px.Bay
 	blots   [][5]int
 	air     Air
 	sunlit  int                                  // how much sun there is, 0..256
@@ -212,7 +214,7 @@ var lengthwise = map[*px.Sprite]*px.Pic{} // fences that run away from the viewe
 func init() {
 	dayGlass = px.Swap(px.Glow[:5], []uint8{px.Wood[6], px.Wood[7], px.Gold[5], px.Gold[6], px.Wood[8]})
 	warm := px.Ramps["pane"]
-	for i, l := range [][]uint8{warm, {warm[1], warm[1], warm[2]}} {
+	for i, l := range [][]uint8{warm, {warm[1], warm[1], warm[2]}, {warm[0], warm[0], warm[0]}, {warm[0], warm[0], warm[1]}} {
 		litGlass[i] = px.Swap(px.Ramps["glass"], l)
 	}
 	for _, n := range px.Names("n_") {
@@ -240,13 +242,14 @@ func init() {
 func (v *View) Draw(s *Scene) {
 	p, st := s.Place, v.S
 	v.T, v.air = s.T, s.Now
-	v.Hour = hourOf(s.Minute, &s.Now)
+	v.Min = solar(s.Minute, s.Season)
+	v.Hour = hourOf(v.Min, &s.Now)
 	h := &v.Hour
 	h.moonlight(s.Phase)
 	v.Dark = h.darkness()
-	v.draws, v.casters, v.lamps, v.later, v.panes, v.spills, v.blots = v.draws[:0], v.casters[:0], v.lamps[:0], v.later[:0], v.panes[:0], v.spills[:0], v.blots[:0]
+	v.draws, v.casters, v.lamps, v.later, v.panes, v.spills, v.bays, v.blots = v.draws[:0], v.casters[:0], v.lamps[:0], v.later[:0], v.panes[:0], v.spills[:0], v.bays[:0], v.blots[:0]
 	side := p.Side() != nil
-	sx, sy, day := heaven(s.Minute, ViewH)
+	sx, sy, day := heaven(v.Min, ViewH)
 	st.Zoom, st.Flat, st.Before, st.Plain, st.Hues = v.Zoom, 27, 16, !v.Fancy, p.House == nil
 	st.High = 256 - sy*256/ViewH
 	if st.Side = (ViewW/2 - sx) * 256 / 150; side { // the land is seen from the south, the sights from the north
@@ -264,6 +267,10 @@ func (v *View) Draw(s *Scene) {
 	st.Breeze = s.Now.gust(v.X>>4+80, v.Y>>4+40, s.T)/60 + px.Sin(s.T)>>13
 	if side {
 		st.Flat, st.Before = 40, 44
+	}
+	st.Tint = 92
+	if p.House == nil { // lamps are amber out in the blue night; in rooms the colours of the things count
+		st.Tint = 180
 	}
 	st.Begin(s.T)
 	st.Amb, st.Sun = h.amb, h.sun
@@ -349,15 +356,19 @@ func (v *View) Draw(s *Scene) {
 	for _, q := range v.panes {
 		st.Window(q)
 	}
-	for _, q := range v.spills {
-		st.Spill(q, v.Len(36), v.Len(17), v.Len(46))
+	for i, q := range v.bays {
+		q.Cast = i < 8
+		st.Shines(q, v.casters)
+	}
+	for _, q := range v.spills { // and very faintly the bars of the windows
+		st.Spill(q, v.Len(80), v.Len(60), v.Len(40))
 	}
 	st.Light()
 	if p.House == nil && v.Fancy {
 		if p.G != nil || p.Spot.Kind != "die" {
 			st.Mirror(s.T, px.Mix(h.mid, h.low, 170), px.Mix(h.top, h.mid, 110), h.tone(), 190)
 		}
-		haze := 14 + s.Now.Fog*90>>8 + s.Now.Rain*40>>8 + s.Now.Snow*40>>8 // light hangs in wet air
+		haze := 16 + s.Now.Fog*90>>8 + s.Now.Rain*40>>8 + s.Now.Snow*40>>8 // light hangs in wet air
 		for _, l := range v.lamps {
 			if l.A > 60 {
 				st.Streak(l, s.T, min(l.A, 256))
@@ -401,7 +412,7 @@ func (v *View) shadows(p *Place, s *Scene) {
 		st.Ask = -8 * z
 	}
 	for _, b := range v.blots {
-		st.Contact(v.SX(b[0]), v.SY(b[1]), max(1, b[2]*z-2), b[3]*z/2, 3*z, min(b[4]*2, 200)) // close to his feet
+		st.Contact(v.SX(b[0]), v.SY(b[1]), max(1, b[2]*z-3), b[3]*z/2, 6*z, min(b[4]*3, 200)) // close to his feet
 	}
 	for i := range v.casters {
 		k := &v.casters[i]
@@ -415,14 +426,9 @@ func (v *View) shadows(p *Place, s *Scene) {
 		if k.Leafy {
 			st.Contact(k.X, k.Y-2, 0, 0, k.P.W*z*5/8, 96) // little light from the sky comes below a tree
 		}
-		st.Contact(k.X, k.Y-deep/2, max(rx-3, 1), deep/2, min(5, 1+k.P.H/4)*z, min(120, 50+k.P.H*7)) // a tuft of grass does not make it as dark as a chest
+		st.Contact(k.X, k.Y-deep/2, max(rx-3, 1), deep/2, min(7, 2+k.P.H/4)*z, min(120, 50+k.P.H*7)) // a tuft of grass does not make it as dark as a chest
 	}
-	h := s.Minute
-	if h < 330 || h > 1170 {
-		h = (h+720)%1440/2 + 390 // the moon does it at night
-	}
-	q := (750 - h) * 256 / 420
-	skew, flat := q*(150+q*q>>8*200>>8)>>8, 66+q*q>>8*44>>8 // long in the morning and in the evening
+	skew, flat, q := slant(v.Min)
 	switch {
 	case p.House != nil:
 		for _, c := range p.House.Cells {
@@ -511,21 +517,39 @@ func (v *View) thing(t *Thing, s *Scene) {
 		o.Map = redLeaves[t.Phase&3-1]
 	}
 	lamp := len(sp.Light) > 0 && len(sp.Light[0]) > 3 && sp.Light[0][3] > 1
-	home := v.Dark >= 70 && t.houses(sp) && (t.Phase%16 != 3 || sp.Clear > 0) // somebody is in
-	switch q := t.Piece; {                                                    // lamps are off by day, and at night windows are lit
-	case lamp && q == nil && v.Dark < 70:
+	on := v.wake(t, sp)
+	home := on > 0 && t.houses(sp) && (t.Phase%16 != 3 || sp.Clear > 0) // somebody is in
+	switch q := t.Piece; {                                              // lamps are off by day, and at night windows are lit
+	case lamp && q == nil && on == 0:
 		o.Map = dayGlass
 	case (home || lamp && q == nil && t.Phase%16 != 3 && sp.Foot != nil) && sp.Clear == 0:
 		o.Map = litGlass[t.Phase&1]
+		if home && on < 200 { // it is just coming on, or only a small one burns
+			o.Map = litGlass[2+b2i(on > 90)]
+		}
 	case lamp && q != nil && sp.Use == "lamp":
 		if c := s.Place.CellAt(t.X, t.Y); q.Off || c != nil && c.Off {
 			o.Map = dayGlass
 		}
 	}
 	if home && v.Fancy {
-		glass := px.Ramps["glass"]
-		v.spills = append(v.spills, px.Pane{P: pic, X: v.SX(t.X), Y: v.SY(y), Flip: t.Flip, G0: glass[0], G1: glass[len(glass)-1], Line: v.SY(t.Y), Col: px.RGB(255, 186, 108), A: v.Dark * (150 - 60*b2i(sp.Clear > 0)) >> 8})
+		glass, a := px.Ramps["glass"], v.Dark*on>>8
+		if s.Season == 3 && v.air.White > 90 {
+			a = a * 180 >> 8 // snow is bright enough
+		}
+		q := px.Pane{P: pic, X: v.SX(t.X), Y: v.SY(y), Flip: t.Flip, G0: glass[0], G1: glass[len(glass)-1], Line: v.SY(t.Y), Col: ember, A: a * 72 >> 8}
+		v.spills = append(v.spills, q)
+		for _, b := range v.S.Bays(pic, q.G0, q.G1) {
+			if t.Flip {
+				b.X = -b.X
+			}
+			b.X, b.Y, b.H, b.A, b.B, b.Col, b.P = q.X+v.Len(b.X), q.Line, v.Len(b.H+t.Lift), v.Len(b.A), v.Len(b.B), ember, a
+			if b.X+b.A > -60 && b.X-b.A < ViewW+60 && b.Y > -60 && b.Y-b.H < ViewH+10 {
+				v.bays = append(v.bays, b)
+			}
+		}
 	}
+
 	k := px.Caster{P: pic, X: v.SX(t.X), Y: v.SY(t.Y), Flip: t.Flip, Deep: 4, Leafy: leafy[sp]}
 	if len(sp.Foot) == 4 {
 		k.Deep, k.Half = sp.Foot[3], sp.Foot[2]/2
@@ -569,7 +593,25 @@ func (v *View) thing(t *Thing, s *Scene) {
 			v.Dot(x+l[0]-1, y+l[1]-1, 3, 2, px.Glow[2])
 		}
 	}
-	v.thingLamps(t, sp, s)
+	v.thingLamps(t, sp, s, on)
+}
+
+var ember = px.RGB(255, 120, 34) // the light of lamps and windows at night: on green grass it becomes amber
+
+// wake tells how bright the lamps of a thing burn, 0..256. They do not all come on at the same moment: street lamps go on one after the
+// other, people turn on the light when it gets too dark for them, and late at night most of them leave only a small one on.
+func (v *View) wake(t *Thing, sp *px.Sprite) int {
+	if t.Piece != nil || sp.Use == "fire" {
+		return 256
+	}
+	if !t.houses(sp) {
+		return clamp((v.Dark-28-t.Phase%5*7)*256/14, 0, 256)
+	}
+	k := clamp((v.Dark-14-t.Phase*7%9*13)*256/14, 0, 256)
+	if q := (v.Min + 720) % 1440; q < 1040 && sp.Clear == 0 { // from a quarter to twelve on
+		k = k * (256 - clamp((q-705-t.Phase%7*14)*256/6, 0, 256)*150>>8) >> 8
+	}
+	return k
 }
 
 // houses tells whether it is a house in which somebody lives or works.
@@ -653,11 +695,11 @@ func capped(p *px.Pic, n int) *px.Pic {
 }
 
 // thingLamps lights the lamps of a thing.
-func (v *View) thingLamps(t *Thing, sp *px.Sprite, s *Scene) {
+func (v *View) thingLamps(t *Thing, sp *px.Sprite, s *Scene, on int) {
 	if len(sp.Light) == 0 || t.Piece != nil && t.Piece.Off {
 		return
 	}
-	d := v.Dark
+	d := v.Dark * on >> 8
 	var room *Cell
 	if t.Piece != nil {
 		d = max(d, 110)
@@ -671,7 +713,7 @@ func (v *View) thingLamps(t *Thing, sp *px.Sprite, s *Scene) {
 	}
 	deep, share := 3, 256
 	if t.houses(sp) && sp.Clear == 0 {
-		deep, share = 7, 170 // before the wall of a house; the rest comes out of its windows
+		deep, share = 7, 130 // before the wall of a house; the rest comes out of its windows
 	}
 	if room == nil && s.Season == 3 && v.air.White > 90 {
 		share = share * 190 >> 8 // snow is bright enough
@@ -694,12 +736,21 @@ func (v *View) thingLamps(t *Thing, sp *px.Sprite, s *Scene) {
 		}
 		high, r := max(5, -l[1]), l[2]*5/2
 		if s.Place.G != nil { // out in the night they reach further
-			a, r = a*3/2, l[2]*3
+			a, r = a*5/4, l[2]*3
+		}
+		col := px.Mix(px.Pal[px.Glow[l[3]]]&0xFFFFFF, px.RGB(255, 170, 84), 70)
+		if room == nil && l[3] < 4 { // out there warm lamps are amber
+			a, col = a*9/8, px.Mix(px.Pal[px.Glow[l[3]]]&0xFFFFFF, ember, 200)
 		}
 		if sp.Use == "fire" {
-			a, r = a*5/4, r*9/8
+			a, r = a*3/2, r*9/8
+			if room == nil {
+				col = px.RGB(255, 112, 32)
+			} else {
+				col = px.RGB(255, 142, 62)
+			}
 		}
-		v.Light(Glow{X: t.X + lx + jx, Y: t.Y + deep, R: r, Col: px.Mix(px.Pal[px.Glow[l[3]]]&0xFFFFFF, px.RGB(255, 170, 84), 70), A: a * d * 6 >> 10, H: high + t.Lift, Cone: cone}, l[2] > 15, room)
+		v.Light(Glow{X: t.X + lx + jx, Y: t.Y + deep, R: r, Col: col, A: a * d * 6 >> 10, H: high + t.Lift, Cone: cone}, l[2] > 15, room)
 	}
 }
 
@@ -881,7 +932,7 @@ func (v *View) beams(p *Place, s *Scene) {
 	if p.Side() != nil || v.sunlit < 90 {
 		return
 	}
-	m := s.Minute
+	m := v.Min
 	if m < 350 || m > 1130 || m > 660 && m < 900 {
 		return
 	}

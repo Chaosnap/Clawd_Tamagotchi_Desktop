@@ -6,8 +6,8 @@ import (
 	"github.com/Chaosnap/Clawd_Tamagotchi_Desktop/internal/px"
 )
 
-// What happens to the picture at a door. Nothing is laid over it: the world itself turns into what lies behind the door. On most days one
-// simply goes through the door, and the room grows out of the doorway. Some houses have a way of their own, shown once a day: the camera
+// What happens to the picture at a door. Nothing is laid over it: the world itself turns into what lies behind the door. Most houses are
+// simply entered through the door, and the room grows out of the doorway. Some have a way of their own, in and out, every time: the camera
 // comes down from above, a page is turned, one climbs a tower; the whole world was only a game on a machine in the arcade; it becomes a
 // drawing from which Bolt builds the workshop; it is a garment with a zip at the tailor's, and a reflection in a cup of tea.
 
@@ -50,7 +50,7 @@ type tilt struct {
 // through changes the place between the land and a house in the way of that house.
 func (w *World) through(house string, out bool, do func()) {
 	k, ok := turns[house]
-	if !ok || w.day("turn:"+house) > 2 { // in and out, once a day
+	if !ok {
 		k = turnDoor
 	}
 	w.g.Turn(k, house, out, do)

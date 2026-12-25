@@ -71,7 +71,11 @@ func showHome(d *show) {
 	}
 	home := w.places["home"]
 	d.until(120, func() bool { return g.tilt == nil })
-	d.does(func(s *S) { s.use(home.having("fire")[0]) })
+	sofa := home.lookFor("u_sofa_red")
+	if sofa == nil {
+		sofa = home.having("fire")[0]
+	}
+	d.does(func(s *S) { s.use(sofa) }) // the window is in the picture from here
 	d.wait(30)
 	d.tell(T("Six rooms. By day the light comes in through the windows.", "六个房间。白天的光从窗户进来。"))
 	d.wait(110)
@@ -131,9 +135,11 @@ func showHome(d *show) {
 	d.follow(16, on(table))
 	d.click()
 	d.want(10, "the table stays", func() bool { return p.hold != nil })
-	at := d.my >> 8
-	d.follow(70, func() (int, int) { return g.view.SX(room.X+162-p.off[0]) * 2, at })
-	d.follow(14, func() (int, int) { return g.view.SX(room.X+162-p.off[0]) * 2, at })
+	left := func() (int, int) { // the front row, before the sofa
+		return g.view.SX(room.X+56-p.off[0]) * 2, g.view.SY(room.Floorline()+18-p.off[1]) * 2
+	}
+	d.follow(70, left)
+	d.follow(14, left)
 	d.click()
 	d.want(10, "the table finds no place", func() bool { return p.hold == nil })
 	d.wait(30)
@@ -193,7 +199,7 @@ func showWeather(d *show) {
 	d.wait(60)
 	d.tell(T("The shadows go with the sun, and at night the lamps come on.", "影子跟着太阳走，天黑了灯才亮。"))
 	d.lapse(650, 1230, 360, nil)
-	d.tell(T("By default it is as late here as on your computer.", "默认和你的电脑同一个时间：你那边天黑，他这边也天黑。"))
+	d.tell(T("By default it is as late here as on your computer. When it gets dark there, it gets dark here.", "默认跟着你电脑的时钟。你那边天黑，他这边也黑。"))
 	d.lapse(1230, 650+1440, 540, nil)
 	d.hush()
 
@@ -217,7 +223,7 @@ func showWeather(d *show) {
 
 	tree := func(s Season, a Air) {
 		w.turnTo(s)
-		d.put("land", "wish", 0, 10, Front)
+		d.put("land", "glade", 0, 4, Front)
 		d.sky([4]int{640, 760, 960, 700}[s], a)
 	}
 	d.cut(turnSweep, false, func() { tree(0, Air{Cloud: 60, Wind: 120, Way: 1, Temp: 17}) })

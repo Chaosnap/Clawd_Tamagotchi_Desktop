@@ -29,6 +29,7 @@ type Stage struct {
 	Heat   int     // the air trembles, 0..256
 	Plain  bool    // only what is needed to see something
 	Hues   bool    // leaves stay green and wood stays orange in coloured light
+	Tint   int     // how much of the light of a lamp keeps its colour on a coloured thing, 0..256
 	Sink   int     // weather reaches down to this row
 	Only   bool    // what flies is drawn only before the sky and the far land: outside of a house and behind its windows
 	near   []uint8 // shadows of the sun, fine, of what is close to the ground
@@ -51,6 +52,8 @@ type Stage struct {
 	lut    [3][256]uint8
 	out    [3][256]uint32 // the same, each colour at its place
 	lines  map[*Pic]*outline
+	glass  map[*Pic][]int32 // how much glass a picture has
+	bays   map[*Pic][]Bay   // and where its windows are
 	beam   []int
 	tx, ty [256]int // light of the sun on a surface that looks to the side, up or down
 	tu     [256]int // light from the sky on it
@@ -97,6 +100,19 @@ func (s *Stage) gather() {
 		}
 		for k := range f.lamp {
 			f.lamp[k] = sum[k] / max(n, 1)
+		}
+		n, sum = 0, [3]int{} // some of the light round his feet goes up to him, also when the lamp stands behind him
+		z := max(1, s.Zoom>>4)
+		for y := f.foot - 3*z; s.lit && y < f.foot+8*z; y += 2 * z {
+			for x := f.mid - 14*z; x <= f.mid+14*z; x += 2 * z {
+				if x >= 0 && x < w && y >= 0 && y < h && int(s.C.Z[y*w+x]) == y {
+					l := s.lamp[(y*w+x)*3 : (y*w+x)*3+3]
+					sum[0], sum[1], sum[2], n = sum[0]+int(l[0]), sum[1]+int(l[1]), sum[2]+int(l[2]), n+1
+				}
+			}
+		}
+		for k := range f.lamp {
+			f.lamp[k] = max(f.lamp[k], sum[k]/max(n, 1)>>1)
 		}
 		f.sun = 256
 		if j := f.foot + s.Ask; s.shady && j >= 0 && j < h {
@@ -157,6 +173,17 @@ type Caster struct {
 	Solid bool // its shadow has no gaps: between legs there is none to be seen
 }
 
+// Bay is a window of a house at night, seen from outside: a whole bright room is behind it, so its light is soft.
+type Bay struct {
+	X, Y int // its middle, and the row where its wall stands
+	H    int // how high its middle is above the ground
+	A, B int // half its width, half its height
+	N    int // how much glass it has, in pixels of the picture
+	Col  uint32
+	P    int // strength, 256: full
+	Cast bool
+}
+
 // Pane is a window through which the sun falls into a room.
 type Pane struct {
 	P      *Pic
@@ -174,11 +201,16 @@ type Pane struct {
 var (
 	tone                [2048]uint16 // strong light is squeezed, but keeps its colour; times 1<<14, the same below
 	fit                 [768]uint16
-	calm                [1024]uint8    // glow gets weaker the more there is of it
-	fall0, fall1, fall2 [1025]uint16   // light by the square of the distance: the strongest colour of a lamp, the middle, the weakest
-	cones               [3][514]uint16 // how much of a lamp goes to a side, from straight down to straight up
-	edgeRed, edgeBlue   [400]uint16    // where a shadow of the sun begins, its edge is a little redder than the light
+	calm                [1024]uint8                 // glow gets weaker the more there is of it
+	fall0, fall1, fall2 [1025]uint16                // light by the square of the distance: the strongest colour of a lamp, the middle, the weakest
+	cones               [3][514]uint16              // how much of a lamp goes to a side, from straight down to straight up
+	inv                 [256]int                    // 1<<16 through a colour
+	edgeRed, edgeBlue   [400]uint16                 // where a shadow of the sun begins, its edge is a little redder than the light
+	bayFloor, bayFront  [bayReach * bayReach]uint32 // light of a window by the square of the distance, on the ground and on what stands; times 1<<30
+	bayRoot             [bayReach * bayReach]uint8  // and the distance itself, 256: where it ends
 )
+
+const bayReach = 58 // the light of a window goes so many pixels of the pictures
 
 const knee = 200 // brighter colours bend softly towards the brightest one, so that nothing burns out
 
@@ -214,6 +246,14 @@ func init() {
 	for i := range calm {
 		calm[i] = uint8(i * 250 / (250 + i))
 	}
+	for i := range inv {
+		inv[i] = 1 << 16 / max(i, 1)
+	}
+	for i := range bayFloor {
+		d := math.Sqrt(float64(i))
+		f := math.Sqrt(1-d/bayReach) / ((d + 3) * float64(i+60)) * (1 << 30)
+		bayFront[i], bayFloor[i], bayRoot[i] = uint32(f), uint32(f/(d+6)), uint8(d*256/bayReach)
+	}
 	for u := range fall0 {
 		e := 1024 - u
 		f := (e * e >> 8) * (300 + 724*1024/(1024+9*u)) >> 10 // 0..4096
@@ -228,8 +268,8 @@ func init() {
 // NewStage makes one of w x h pixels.
 func NewStage(w, h int) *Stage {
 	n := w * h
-	s := &Stage{Zoom: 16, Flat: 27, Before: 14, C: NewCanvas(w, h), F: NewCanvas(2*w, 2*h), Wet: make([]uint8, n), near: make([]uint8, 4*n), far: make([]uint8, n), ao: make([]uint8, n), lamp: make([]uint16, n*3),
-		tmp: make([]uint8, 4*n), acc: make([]int32, 2*w), bank: make([]int16, n), edge: make([]uint16, n), lines: map[*Pic]*outline{}}
+	s := &Stage{Zoom: 16, Flat: 27, Before: 14, Tint: 92, C: NewCanvas(w, h), F: NewCanvas(2*w, 2*h), Wet: make([]uint8, n), near: make([]uint8, 4*n), far: make([]uint8, n), ao: make([]uint8, n), lamp: make([]uint16, n*3),
+		tmp: make([]uint8, 4*n), acc: make([]int32, 2*w), bank: make([]int16, n), edge: make([]uint16, n), lines: map[*Pic]*outline{}, glass: map[*Pic][]int32{}, bays: map[*Pic][]Bay{}}
 	for i := range s.cast {
 		s.cast[i].m = make([]uint8, n)
 	}
@@ -286,7 +326,9 @@ func (s *Stage) Begin(t int) {
 }
 
 // Forget drops what is remembered about pictures; call it when many new ones were made.
-func (s *Stage) Forget() { s.lines = map[*Pic]*outline{} }
+func (s *Stage) Forget() {
+	s.lines, s.glass, s.bays = map[*Pic]*outline{}, map[*Pic][]int32{}, map[*Pic][]Bay{}
+}
 
 // profile gives the silhouette of a picture. What is above its foot counts, and nothing below its lower edge: the foot of a young crop
 // lies deeper than that.
@@ -324,13 +366,14 @@ func (s *Stage) profile(p *Pic, fresh bool) *outline {
 // SunShadow lays the outline of a thing on the ground: every row of it is moved by skew/256 to the left and by flat/256 back for each
 // pixel of its height, flat < 0: towards us. What is close to the ground has a clear edge, what is high above it a soft one.
 func (s *Stage) SunShadow(k Caster, skew, flat int) {
-	p, st, W := k.P, s.Zoom>>3, s.C.W*2
+	p, st, z, W := k.P, s.Zoom>>3, max(1, s.Zoom>>4), s.C.W*2
 	ay, lift := p.AY*s.Zoom>>4, k.Lift*s.Zoom>>4
 	fl := max(abs(flat), 1)
 	s.shady = true
+	left, right := max(skew, 0)/fl, max(-skew, 0)/fl // so far the shadow moves on from one row to the next
 	end := 2 * min(s.Until, s.C.H)
-	for j := -2; j <= 2*ay*fl>>8; j++ {
-		up := max(0, j) * 128 / fl
+	for j := 0; j <= 2*ay*fl>>8; j++ {
+		up := j * 128 / fl
 		sy := (ay - 1 - up) * 16 / s.Zoom
 		y := 2*k.Y + 1 - j - 2*lift*fl>>8
 		if flat < 0 {
@@ -347,7 +390,7 @@ func (s *Stage) SunShadow(k Caster, skew, flat int) {
 		} else {
 			x0 -= p.AX * st
 		}
-		soft := min(max(h-4*st, 0)*14/st, 255)
+		soft, much := min(max(h-3*z, 0)*14/z, 255), 255-min(h/z, 60)*3/2 // it melts away with the height
 		if k.Solid {
 			row = filled(row, s.fill[:0])
 		}
@@ -363,12 +406,12 @@ func (s *Stage) SunShadow(k Caster, skew, flat int) {
 			for e < p.W && (!k.Flip && row[e] != 0 || k.Flip && row[p.W-1-e] != 0) {
 				e++
 			}
-			a, b := max(0, x0+q*st), min(W, x0+e*st)
+			a, b := max(0, x0+q*st-left), min(W, x0+e*st+right)
 			q = e
 			if a >= b {
 				continue
 			}
-			if v := uint8(255 - soft); v > 0 {
+			if v := uint8((255 - soft) * much >> 8); v > 0 {
 				l := s.near[y*W+a : y*W+b]
 				for i := range l {
 					l[i] = max(l[i], v)
@@ -377,12 +420,12 @@ func (s *Stage) SunShadow(k Caster, skew, flat int) {
 			if soft > 0 && y&1 == 0 {
 				a, b = a>>1, (b+1)>>1
 				l := s.far[y>>1*s.C.W+a : y>>1*s.C.W+b]
-				v := uint8(soft)
+				v := uint8(soft * much >> 8)
 				for i := range l {
 					if k.Leafy && !s.Plain {
 						n := Grain(a+i+s.OX+s.Breeze, (y>>1+s.OY)*2, 6, 5)
 						if n > 140 {
-							l[i] = max(l[i], uint8(soft*max(40, 256-(n-140)*5)>>8))
+							l[i] = max(l[i], uint8(int(v)*max(40, 256-(n-140)*5)>>8))
 							continue
 						}
 					}
@@ -515,18 +558,19 @@ func (s *Stage) Settle() {
 	Bands(0, H, 1, func(a, b int) {
 		for y := a; y < b; y++ {
 			r, t := s.near[y*W:(y+1)*W], s.tmp[y*W:(y+1)*W]
-			t[0], t[W-1] = r[0], r[W-1]
-			for i := 1; i < W-1; i++ {
-				t[i] = uint8((int(r[i-1]) + 2*int(r[i]) + int(r[i+1])) >> 2)
+			copy(t[:2], r[:2])
+			copy(t[W-2:], r[W-2:])
+			for i := 2; i < W-2; i++ {
+				t[i] = uint8((int(r[i-2]) + int(r[i+2]) + 4*(int(r[i-1])+int(r[i+1])) + 6*int(r[i])) >> 4)
 			}
 		}
 	})
 	Bands(0, H, 1, func(a, b int) {
 		for y := a; y < b; y++ {
-			i, j := max(y-1, 0), min(y+1, H-1)
-			r, u, v, q := s.near[y*W:(y+1)*W], s.tmp[i*W:(i+1)*W], s.tmp[y*W:(y+1)*W], s.tmp[j*W:(j+1)*W]
+			line := func(j int) []uint8 { j = min(max(j, 0), H-1) * W; return s.tmp[j : j+W] }
+			r, t, u, v, q, o := s.near[y*W:(y+1)*W], line(y-2), line(y-1), line(y), line(y+1), line(y+2)
 			for i := range r {
-				r[i] = uint8((int(u[i]) + 2*int(v[i]) + int(q[i])) >> 2)
+				r[i] = uint8((int(t[i]) + int(o[i]) + 4*(int(u[i])+int(q[i])) + 6*int(v[i])) >> 4)
 			}
 		}
 	})
@@ -644,7 +688,9 @@ func (s *Stage) Shine(q Lamp, l []Caster) {
 					if g >= y0 && g < y1 {
 						j := g*w + x0 + i
 						k := min(int(firm[j])+int(soft[j]), 255)
-						if b != y { // what is higher looks out of the shadow
+						if b == q.Wall && b != y { // only its lowest part
+							k = k * max(256-(b-y)*340/s.Zoom, 0) >> 8
+						} else if b != y { // what is higher looks out of the shadow
 							k = k * max(256-(b-y)*80/s.Zoom, 70) >> 8
 						}
 						m = m * (256 - k*226>>8) >> 8
@@ -796,6 +842,141 @@ func (s *Stage) Window(q Pane) {
 	}
 }
 
+// Shines adds the light of a window: a soft pool before its wall, strongest a step away from it. Whoever stands in it throws a soft
+// shadow towards us; we see him from the dark side, only his upper edge catches some of it.
+func (s *Stage) Shines(q Bay, l []Caster) {
+	w, h, zm := s.C.W, s.C.H, s.Zoom
+	reach := bayReach * zm >> 4
+	x0, x1 := max(0, q.X-q.A-reach), min(w, q.X+q.A+reach+1)
+	y0, y1 := max(0, q.Y-q.H-q.B-8*zm>>4), min(h, q.Y+reach*16/s.Flat+2)
+	if x0 >= x1 || y0 >= y1 || q.P <= 0 {
+		return
+	}
+	s.lit = true
+	dark, some := s.cast[softGround].m, false
+	if q.Cast && !s.Plain {
+		for i := range s.cast {
+			s.cast[i].box = [4]int{w, h, 0, 0}
+		}
+		lamp := Lamp{X: q.X, Y: q.Y - 3*zm>>4, H: q.H + 10*zm>>4}
+		for i := range l {
+			if k := &l[i]; abs(k.X-q.X) < q.A+reach && k.Y > q.Y+3*zm>>4 && k.Y < y1+10*zm>>4 {
+				s.throw(&lamp, k, x0, y0, x1, y1)
+			}
+		}
+		a, b := &s.cast[firmGround], &s.cast[softGround].box
+		for y := a.box[1]; y < a.box[3]; y++ { // all of it is soft
+			from, to := a.m[y*w+a.box[0]:y*w+a.box[2]], dark[y*w+a.box[0]:y*w+a.box[2]]
+			for i, v := range from {
+				to[i] = max(to[i], v)
+			}
+			clear(from)
+		}
+		*b = [4]int{max(min(a.box[0], b[0])-5, x0), max(min(a.box[1], b[1])-5, y0), min(max(a.box[2], b[2])+5, x1), min(max(a.box[3], b[3])+5, y1)}
+		if b[0] < b[2] && b[1] < b[3] {
+			some = true
+			for range 2 {
+				s.haze(dark, w, b[0], b[1], b[2], b[3], 2)
+			}
+			defer func() {
+				for y := b[1]; y < b[3]; y++ {
+					clear(dark[y*w+b[0] : y*w+b[2]])
+				}
+			}()
+		}
+	}
+	cr, cg, cb := int(q.Col&255), int(q.Col>>8&255), int(q.Col>>16&255)
+	a, st := q.N*q.P*6, max(1, zm>>4)
+	low, half := (q.H-q.B*2/5)*16/zm, q.A*7/10
+	Bands(y0, y1, 1, func(ya, yb int) {
+		for y := ya; y < yb; y++ {
+			z, above := s.C.Z[y*w+x0:y*w+x1], s.C.Z[max(y-st, 0)*w+x0:]
+			out := s.lamp[(y*w+x0)*3 : (y*w+x1)*3]
+			for i := range z {
+				b := int(z[i])
+				if b <= q.Y {
+					continue
+				}
+				d, dx, dz := (b-q.Y)*s.Flat/zm, max(abs(x0+i-q.X)-half, 0)*16/zm, low
+				if b != y {
+					dz = max(abs(b-y-q.H)-q.B/2, 0) * 16 / zm
+				}
+				u := dx*dx + d*d + dz*dz
+				if u >= len(bayFloor) {
+					continue
+				}
+				e, sh := 0, 205
+				if b == y {
+					e = a * (d + 3) * (q.H*16/zm + 6) * int(bayFloor[u]) >> 30
+				} else {
+					e, sh = a*(d+3)*int(bayFront[u])>>30, 82
+					if int(above[i]) < b-4 {
+						e = e * 5 >> 3
+					} else {
+						e = e * 3 >> 4
+					}
+				}
+				if g := b + 2*b2n(b != y); some && g < h {
+					e = e * (256 - int(dark[g*w+x0+i])*sh>>8) >> 8
+				}
+				t, o := int(bayRoot[u]), out[i*3:i*3+3]
+				o[0] += uint16(cr * e >> 5)
+				o[1] += uint16(cg * e >> 5 * (256 - t*56>>8) >> 8)
+				o[2] += uint16(cb * e >> 5 * (256 - t*115>>8) >> 8)
+			}
+		}
+	})
+}
+
+func b2n(b bool) int {
+	if b {
+		return 1
+	}
+	return 0
+}
+
+// Bays finds the windows of a picture; the bars between its panes, up to three pixels thick, do not part a window. X, H, A and B are in
+// pixels of the picture, from its anchor.
+func (s *Stage) Bays(p *Pic, g0, g1 uint8) []Bay {
+	if l, ok := s.bays[p]; ok {
+		return l
+	}
+	var l []Bay
+	seen := make([]bool, p.W*p.H)
+	is := func(x, y int) bool {
+		if x < 0 || y < 0 || x >= p.W || y >= p.H || seen[y*p.W+x] {
+			return false
+		}
+		v := p.P[y*p.Stride+x]
+		return v >= g0 && v <= g1
+	}
+	for i := range seen {
+		if !is(i%p.W, i/p.W) {
+			continue
+		}
+		seen[i] = true
+		x0, y0, x1, y1, n := p.W, p.H, 0, 0, 0
+		for todo := []int{i}; len(todo) > 0; {
+			x, y := todo[len(todo)-1]%p.W, todo[len(todo)-1]/p.W
+			todo = todo[:len(todo)-1]
+			x0, y0, x1, y1, n = min(x0, x), min(y0, y), max(x1, x+1), max(y1, y+1), n+1
+			for v := y - 3; v <= y+3; v++ {
+				for u := x - 3; u <= x+3; u++ {
+					if is(u, v) {
+						seen[v*p.W+u] = true
+						todo = append(todo, v*p.W+u)
+					}
+				}
+			}
+		}
+		if n >= 6 {
+			l = append(l, Bay{X: (x0+x1)/2 - p.AX, H: p.AY - (y0+y1)/2, A: (x1 - x0) / 2, B: (y1 - y0) / 2, N: min(n, 190)})
+		}
+	}
+	s.bays[p] = l
+	return l
+}
+
 // Spill lets the light of a room fall out of the windows of a house at night: they lie on the ground before it with the bars between them,
 // and grow wider, softer and weaker with the distance. The lamp hangs high above the floor and deep behind the wall; reach tells how far
 // its light goes.
@@ -807,24 +988,14 @@ func (s *Stage) Spill(q Pane, high, deep, reach int) {
 	}
 	right := left + p.W*st
 	cr, cg, cb := int(q.Col&255)*q.A>>5, int(q.Col>>8&255)*q.A>>5, int(q.Col>>16&255)*q.A>>5
-	see := func(x, y int) int {
-		if x < left || y < top || x >= right || y >= q.Line {
-			return 0
-		}
-		i := (x - left) / st
-		if q.Flip {
-			i = p.W - 1 - i
-		}
-		j := (y - top) / st
-		if j >= p.H {
-			return 0
-		}
-		if v := p.P[j*p.Stride+i]; v >= q.G0 && v <= q.G1 {
-			return 64
-		}
-		return 0
+	sum, row := s.glassOf(p, q.G0, q.G1), p.W+1
+	upTo := func(u, v int) int { // the glass above and to the left of a point, which is given in 1/256 of a pixel; times 1<<16
+		u, v = min(max(u, 0), p.W<<8-1), min(max(v, 0), p.H<<8-1)
+		i, a, b := v>>8*row+u>>8, u&255, v&255
+		return (int(sum[i])*(256-a)+int(sum[i+1])*a)*(256-b) + (int(sum[i+row])*(256-a)+int(sum[i+row+1])*a)*b
 	}
 	wide := (right - left) * (deep + reach) / (2 * deep) // of the light where it ends
+	mid := q.X<<8 + st*128
 	for y := max(0, q.Line-high); y < min(s.C.H, q.Line+reach); y++ {
 		z, half := s.C.Z[y*w:(y+1)*w], wide
 		if y > q.Line {
@@ -837,9 +1008,15 @@ func (s *Stage) Spill(q Pane, high, deep, reach int) {
 				continue
 			}
 			t := d << 16 / (deep + d) // of the way from here to the lamp it is so far to the wall
-			xx, yy, o := x+(q.X-x)*t>>16, q.Line-(b-y)-(high-(b-y))*t>>16, d*st>>4
-			k := see(xx-o, yy-o) + see(xx+o+st>>1, yy-o) + see(xx-o, yy+o+st>>1) + see(xx+o+st>>1, yy+o+st>>1)
-			if k == 0 {
+			u, v := x<<8+128, (b-y)<<8
+			u, v = u+(mid-u)*t>>16, v+(high<<8-v)*t>>16
+			u, v = (u-left<<8)/st, ((q.Line-top)<<8-v)/st
+			if q.Flip {
+				u = p.W<<8 - u
+			}
+			o := (150 + d*10) / st // the spot on the window that this point sees
+			k := (upTo(u+o, v+o) - upTo(u-o, v+o) - upTo(u+o, v-o) + upTo(u-o, v-o)) * 64 / (o * o)
+			if k <= 0 {
 				continue
 			}
 			if b != y { // it comes from behind
@@ -854,6 +1031,26 @@ func (s *Stage) Spill(q Pane, high, deep, reach int) {
 		}
 	}
 	s.lit = true
+}
+
+// glassOf counts the pixels of glass above and to the left of every corner of a picture.
+func (s *Stage) glassOf(p *Pic, g0, g1 uint8) []int32 {
+	if l, ok := s.glass[p]; ok {
+		return l
+	}
+	w := p.W + 1
+	l := make([]int32, w*(p.H+1))
+	for y := range p.H {
+		n := int32(0)
+		for x := range p.W {
+			if v := p.P[y*p.Stride+x]; v >= g0 && v <= g1 {
+				n++
+			}
+			l[(y+1)*w+x+1] = l[y*w+x+1] + n
+		}
+	}
+	s.glass[p] = l
+	return l
 }
 
 func abs(a int) int {
@@ -937,7 +1134,7 @@ func (s *Stage) row(y int) {
 	n0, n1 := s.near[2*y*W:(2*y+1)*W], s.near[(2*y+1)*W:(2*y+2)*W]
 	gl := s.glow[y>>1*s.bw*3 : (y>>1+1)*s.bw*3]
 	sunny := s.shady && s.Sun[0]+s.Sun[1]+s.Sun[2] > 0
-	st, rimX, rimY := max(1, s.Zoom>>4), s.Side*3>>4, s.High>>2
+	st, rimX, rimY, tint := max(1, s.Zoom>>4), s.Side*3>>4, s.High>>2, s.Tint
 	above := c.Z[max(y-st, 0)*w:]
 	for x, p := range row {
 		e := int(p >> 24)
@@ -1019,6 +1216,10 @@ func (s *Stage) row(y int) {
 			l := s.lamp[j : j+3]
 			l0, l1, l2 := int(l[0]), int(l[1]), int(l[2])
 			if l0|l1|l2 != 0 {
+				// a surface throws back some of the light of a lamp in the colour of the lamp and not in its own
+				y := (r*77 + g*150 + b*29) * tint >> 8
+				k0, k1, k2 := min(256-tint+y*inv[r]>>16, 512), min(256-tint+y*inv[g]>>16, 512), min(256-tint+y*inv[b]>>16, 512)
+				l0, l1, l2 = l0*k0>>8, l1*k1>>8, l2*k2>>8
 				a, b2, u, d := j, j, j, j
 				if x > 0 && int(z[x-1]) == f {
 					a = j - 3
@@ -1033,8 +1234,8 @@ func (s *Stage) row(y int) {
 					d = j + 3*w
 				}
 				m := s.lamp
-				gx0, gx1, gx2 := (int(m[b2])-int(m[a]))>>3, (int(m[b2+1])-int(m[a+1]))>>3, (int(m[b2+2])-int(m[a+2]))>>3
-				gy0, gy1, gy2 := (int(m[d])-int(m[u]))>>3, (int(m[d+1])-int(m[u+1]))>>3, (int(m[d+2])-int(m[u+2]))>>3
+				gx0, gx1, gx2 := (int(m[b2])-int(m[a]))*k0>>11, (int(m[b2+1])-int(m[a+1]))*k1>>11, (int(m[b2+2])-int(m[a+2]))*k2>>11
+				gy0, gy1, gy2 := (int(m[d])-int(m[u]))*k0>>11, (int(m[d+1])-int(m[u+1]))*k1>>11, (int(m[d+2])-int(m[u+2]))*k2>>11
 				var o int
 				if gx0|gx1|gx2|gy0|gy1|gy2 == 0 && v0 == v1 && v0 == v2 && v0 == v3 { // the same light on all four
 					o0[2*x], o = s.under(r, g, b, a0+s0*int(edgeRed[v0])>>8+l0>>3, a1+s1*v0>>8+l1>>3, a2+s2*int(edgeBlue[v0])>>8+l2>>3)

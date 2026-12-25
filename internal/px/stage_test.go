@@ -53,13 +53,6 @@ func TestProfile(t *testing.T) {
 	}
 }
 
-func b2n(b bool) int {
-	if b {
-		return 1
-	}
-	return 0
-}
-
 // TestLampShadow: a table stands beside a lamp. Light comes through between its legs, close to it its shadow has a clear edge, and far from
 // it a soft one.
 func TestLampShadow(t *testing.T) {
@@ -99,5 +92,72 @@ func TestShoulder(t *testing.T) {
 			t.Fatalf("light %d: %d %d %d after %d", l, r, g, b, was)
 		}
 		was = r
+	}
+}
+
+// TestSpill: a window with a bar in its middle lies on the ground before the house, twice, with a dark line between, and wider than it is.
+func TestSpill(t *testing.T) {
+	s := NewStage(200, 120)
+	s.Begin(1)
+	s.C.Fill(RGB(128, 128, 128))
+	p := NewPic(60, 40, 30, 40)
+	p.Rect(-30, -40, 60, 40, 9)
+	p.Rect(-12, -24, 11, 12, 5)
+	p.Rect(1, -24, 11, 12, 5)
+	s.Spill(Pane{P: p, X: 100, Y: 50, G0: 5, G1: 5, Line: 50, Col: RGB(255, 190, 110), A: 200}, 36, 17, 46)
+	at := func(x, y int) int { return int(s.lamp[(y*200+x)*3]) }
+	// light through the middle of the pane, 18 high, comes down 17 rows before the wall, twice as wide
+	if l, r, bar := at(88, 67), at(112, 67), at(100, 67); l < 200 || r < 200 || bar*2 > l {
+		t.Errorf("left %d, right %d, the bar %d", l, r, bar)
+	}
+	if out, near := at(140, 67), at(88, 52); out != 0 || near != 0 {
+		t.Errorf("light where none is: %d %d", out, near)
+	}
+	if a, b := at(88, 62), at(88, 76); b >= a {
+		t.Errorf("it does not become weaker: %d %d", a, b)
+	}
+}
+
+// TestShines: the light of a window is a soft pool before its wall, and whoever stands in it throws a shadow towards us.
+func TestShines(t *testing.T) {
+	p := NewPic(60, 40, 30, 40)
+	p.Rect(-30, -40, 60, 40, 9)
+	p.Rect(-10, -24, 6, 12, 5)
+	p.Rect(-2, -24, 6, 12, 5) // a bar between them
+	p.Rect(18, -24, 8, 12, 5)
+	s := NewStage(200, 120)
+	l := s.Bays(p, 5, 5)
+	if len(l) != 2 || l[0].X != -3 || l[0].A != 7 || l[0].H != 18 || l[0].N != 144 || l[1].X != 22 {
+		t.Fatalf("windows: %+v", l)
+	}
+	light := func(k ...Caster) func(x, y int) int {
+		s.Begin(1)
+		s.C.Fill(RGB(128, 128, 128))
+		s.Shines(Bay{X: 100, Y: 50, H: 18, A: 7, B: 6, N: 144, Col: RGB(255, 120, 34), P: 256, Cast: true}, k)
+		return func(x, y int) int { return int(s.lamp[(y*200+x)*3]) }
+	}
+	at := light()
+	if at(100, 49) != 0 || at(100, 55) < 500 {
+		t.Errorf("behind the wall %d, before it %d", at(100, 49), at(100, 55))
+	}
+	for y := 56; y < 90; y++ { // it fades without a step
+		if a, b := at(100, y), at(100, y+1); b > a || a-b > a/4+9 {
+			t.Errorf("row %d: %d, then %d", y, a, b)
+		}
+	}
+	for x := 100; x < 170; x++ {
+		if a, b := at(x, 58), at(x+1, 58); b > a || a-b > a/5+9 {
+			t.Errorf("column %d: %d, then %d", x, a, b)
+		}
+	}
+	free := [2]int{at(100, 70), at(130, 60)}
+	post := NewPic(6, 14, 3, 14)
+	post.Rect(-3, -14, 6, 14, 7)
+	at = light(Caster{P: post, X: 100, Y: 62, Deep: 3})
+	if at(100, 70)*3 > free[0]*2 || at(130, 60) != free[1] {
+		t.Errorf("in the shadow %d of %d, beside it %d of %d", at(100, 70), free[0], at(130, 60), free[1])
+	}
+	if at = light(); at(100, 70) != free[0] {
+		t.Error("the shadow of the last window is still there")
 	}
 }

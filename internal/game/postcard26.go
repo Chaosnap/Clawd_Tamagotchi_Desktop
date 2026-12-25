@@ -61,5 +61,11 @@ func LightCards() (l []Postcard) {
 	shot("1119_light_teahouse_out", "land", "door:teahouse", 10, 16, 1, 1320, Sunny, nil)
 	shot("1120_light_noon", "land", "plaza", 0, 0, 1, 720, Sunny, nil)
 	shot("1121_light_campfire", "campfire", "in", 90, 0, 1, 1290, Sunny, nil)
+	for i, m := range []int{318, 336, 354, 390, 480, 720, 960, 1050, 1094, 1112, 1128, 1160} { // one day before the tea house
+		shot(num(1122+i)+"_light_day_"+num(m), "land", "door:teahouse", 14, 20, 0, m, Sunny, nil)
+	}
+	shot("1134_light_dusk_home", "land", "home", -20, 24, 0, 1124, Sunny, nil)
+	shot("1135_light_dusk_plaza", "land", "plaza", 0, 0, 0, 1122, Sunny, nil)
+	shot("1136_light_late", "land", "home", -20, 24, 0, 60, Sunny, nil)
 	return
 }

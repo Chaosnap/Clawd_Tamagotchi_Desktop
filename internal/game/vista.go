@@ -299,7 +299,7 @@ func (v *View) farSea(c *px.Canvas, h *hour, s *Scene, off, y0 int) {
 // farWater: a water level from row a to row b. It mirrors the hills and the sky that were painted before it, broken by its waves, and
 // the sun or the moon lays a way of light on it.
 func (v *View) farWater(c *px.Canvas, h *hour, s *Scene, off, a, b int) {
-	gx, _, day := heaven(s.Minute, a)
+	gx, _, day := heaven(v.Min, a)
 	shine := px.RGB(255, 240, 200)
 	if !day {
 		shine = px.RGB(214, 222, 250)

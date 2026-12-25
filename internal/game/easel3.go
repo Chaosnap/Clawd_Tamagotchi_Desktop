@@ -26,7 +26,7 @@ func (m *easeling) paint() {
 		a.X = -84
 	}
 	air := w.nowAir()
-	h := hourOf(w.Clock.Min(), air)
+	h := hourOf(solar(w.Clock.Min(), w.season()), air)
 	h.moonlight(w.moonPhase())
 	var amb [3]int
 	for i := range amb {

@@ -404,7 +404,7 @@ func (v *View) window(t *Thing, pic *px.Pic, x, y int, s *Scene) {
 		v.Light(Glow{X: mx, Y: line + 8, R: 190, Col: px.RGB(206, 214, 255), A: (16 - s.Bolt) * 24, H: high}, false, room)
 	}
 	// and straight from the sun
-	m, col, a := s.Minute, px.RGB(min(255, h.sun[0]*9/4), min(255, h.sun[1]*9/4), min(255, h.sun[2]*9/4)), v.sunlit*300>>8
+	m, col, a := v.Min, px.RGB(min(255, h.sun[0]*9/4), min(255, h.sun[1]*9/4), min(255, h.sun[2]*9/4)), v.sunlit*300>>8
 	if m < 330 || m > 1170 {
 		full := 256 - abs(s.Phase-14)*18
 		m, col, a = (m+720)%1440/2+390, px.RGB(120, 144, 230), max(0, 110-s.Now.Cloud)*full>>8

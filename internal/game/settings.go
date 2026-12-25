@@ -277,7 +277,7 @@ func (g *Game) slotCard(id string, x, y, slot int, now bool) (hot, hit bool) {
 		px.Text12.Center(c, x, y+58, cardW, pick("empty", "空位"), cDim)
 		return
 	}
-	q := hourOf(h.Clock.Min(), &Air{})
+	q := hourOf(solar(h.Clock.Min(), h.Clock.Today().Season()), &Air{})
 	for j := 2; j < cardH-2; j += 2 {
 		c.Box(x+2, y+j, cardW-4, 2, px.Mix(q.top, q.mid, j*256/cardH))
 	}
