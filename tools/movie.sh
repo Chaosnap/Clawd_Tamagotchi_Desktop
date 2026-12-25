@@ -31,14 +31,16 @@ paint() {
   ! grep MISSED "$rep/studio.txt" >> "$rep/summary.txt" || row FAIL show "something did not happen that should have"
 }
 
-# picture and sound of the newest finished video, and what the last report knows about it
+# picture and sound of the newest video that was painted, and what the last report knows about it. If the last one had only its sound done anew,
+# its report names the painted one: the sound is always made from that, never from one that was squeezed before
 again() {
   local id old=$reel/old
-  id=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=$name&per_page=50" --jq '[.artifacts[] | select(.expired | not)] | max_by(.created_at) | .id') &&
-    gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > "$old" || { row FAIL old "no finished video $name"; exit 1; }
+  git fetch -q --depth 1 origin movie-report && git archive FETCH_HEAD | tar -x -C "$rep" || { rm -f "$rep/summary.txt"; row FAIL old "no report"; exit 1; }
+  id=$(sed -n 's/.*the pictures of the video //p' "$rep/summary.txt"); rm "$rep/summary.txt"
+  [ -n "$id" ] || id=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=$name&per_page=50" --jq '[.artifacts[] | select(.expired | not)] | max_by(.created_at) | .id')
+  gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > "$old" || { row FAIL old "no finished video $name"; exit 1; }
   if unzip -tq "$old" > /dev/null 2>&1; then unzip -p "$old" > "$video"; else mv "$old" "$video"; fi
   ff -loglevel error -i "$video" -map 0:a -f f32le -ar 48000 -ac 2 "$reel/sound.f32" 2> "$rep/video.txt" &&
-    git fetch -q --depth 1 origin movie-report && git archive FETCH_HEAD | tar -x -C "$rep" && rm "$rep/summary.txt" &&
     row "ok  " old "the pictures of the video $id" || { row FAIL old "$(tail -n 3 "$rep/video.txt" | tr '\n' ' ')"; exit 1; }
 }
 
@@ -46,9 +48,9 @@ if [ -n "$only" ]; then again; else paint; fi
 
 # the sound: as loud as other videos are, -16 LUFS. The blows of a few effects (a door, the pickaxe, thunder), six seconds in all, stand far above
 # the music and would keep the whole of it down. A limiter that hears them coming lowers those and nothing else; it works on four times as many
-# samples, so that no peak hides between two of them
+# samples, so that no peak hides between two of them, and stops at -2.5 dB, because AAC adds up to one more
 measured() { awk '/ I:/ {i = $2} / Peak:/ {p = $2} END {print i, p}' "$1"; }
-mix() { echo "volume=${gain}dB,aresample=192000,alimiter=limit=0.84:attack=5:release=80:asc=1:level=0:latency=1,aresample=48000"; }
+mix() { echo "volume=${gain}dB,aresample=192000,alimiter=limit=0.75:attack=5:release=80:asc=1:level=0:latency=1,aresample=48000"; }
 ff "${sound[@]}" -af ebur128=peak=true:framelog=quiet -f null - 2> "$rep/loud.txt"
 read -r loud peak < <(measured "$rep/loud.txt")
 gain=0 now=$loud
