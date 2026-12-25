@@ -63,6 +63,10 @@ func (w *World) spit(kind uint8, x, y, z, vx, vy, vz, g, life int, col, col2 uin
 
 // fly lets something fly from somebody.
 func (w *World) fly(a *Actor, name string) {
+	if w.stage != nil {
+		w.stage.fly(a, name)
+		return
+	}
 	if a.Place != w.here {
 		return
 	}

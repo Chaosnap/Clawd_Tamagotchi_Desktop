@@ -61,7 +61,7 @@ func newTour(to string, w *window) *tour {
 	}
 	t.stops = []stop{
 		{60, "", t.point(254, 213)}, {20, "language", t.click}, // in Chinese
-		{100, "", t.point(120, 158)}, {20, "title", t.click}, // a new world
+		{220, "", t.point(game.TourNew[0], game.TourNew[1])}, {20, "title", t.click}, // a new world
 		{40, "", t.point(468, 321)}, {20, "form", t.click}, // stamped
 		{240, "sea", press(game.KA)}, // any key: he arrives
 		{200, "", set(func(s *game.Settings) { s.Full = true })},
@@ -217,10 +217,10 @@ func (t *tour) end(w *window) {
 	if n := len(t.stops); n > 0 {
 		problem("it stopped early: %d things were not done, the next is at %q", n, t.stops[0].name)
 	}
-	if w.g.W == nil {
-		problem("there is no world")
-	} else {
+	if w.g.W != nil {
 		t.state(w, "left")
+	} else if !w.Show { // the show has thrown its own away
+		problem("there is no world")
 	}
 	fmt.Printf("%v, in %.1f s\n", w.snd.ear, time.Since(t.begun).Seconds())
 	fmt.Printf("%-12s %s\n", "folder", w.files.dir)

@@ -78,6 +78,7 @@ type live struct {
 	talkingTo  *Folk
 	light      *staged // of a scene that does not happen now
 	props      []*prop // what has come by
+	stage      *stage  // there is no land, all of it happens on a stage of the title
 	guests     []*guest
 	rockets    []rocket
 	voices     []*Actor // of things that speak for a moment

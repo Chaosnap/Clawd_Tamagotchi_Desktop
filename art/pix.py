@@ -3,7 +3,8 @@
 A picture begins with a line "name option=value ...", rows follow, an empty line ends it. "--" begins the next frame.
 A row that ends with | is the left half of a symmetrical row; it needs no dots on its left.
 Options: n=2 the lowest row lies 2 pixels below the top of the head (hats, clothes, glasses: his body has rows 0..11, his legs 12..15);
-dx=1 moved to the right; g=3,8 the pixel that is held (tools); t=8 ticks per frame; like=other map=R:B,W:N the same in other colours.
+dx=1 moved to the right; g=3,8 the pixel that is held (tools); t=8 ticks per frame; like=other map=R:B,W:N the same in other colours;
+on=other at=7,6 the other one with these rows laid over it, from the pixel (7, 6) on: a dot leaves what is there, _ makes a hole.
 Everything else is given to the game: whole (the picture takes the place of the body), blind (hides the eyes), same (an eye that is
 not mirrored) ..."""
 import os
@@ -38,6 +39,19 @@ def grid(rows, name=""):
     return c
 
 
+def laid(f, rows, x, y, name):
+    c = f.copy()
+    for j, r in enumerate(rows):
+        for i, ch in enumerate(r):
+            if ch in ". ":
+                continue
+            if ch not in KEY and ch != "_" or not (0 <= x + i < c.w and 0 <= y + j < c.h):
+                wrong.append(f"{name}: what is {ch} at {x + i}, {y + j}?")
+                continue
+            c.p[(y + j) * c.w + x + i] = 0 if ch == "_" else KEY[ch]
+    return c
+
+
 def number(v):
     if ":" in v:
         return v
@@ -60,6 +74,10 @@ def pictures(name):
             fs, old = done[o.pop("like")]
             m = {KEY[a]: KEY[z] for a, z in (p.split(":") for p in o.pop("map").split(","))}
             fs, o = [f.recolor(m) for f in fs], {**old, **o}
+        elif "on" in o:
+            fs, old = done[o.pop("on")]
+            x, y = o.pop("at")
+            fs, o = [laid(f, lines[1:], x, y, head) for f in fs], {**old, **o}
         else:
             parts = [[]]
             for r in lines[1:]:

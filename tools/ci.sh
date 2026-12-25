@@ -3,11 +3,12 @@
 #   tools/ci.sh [commit]         the workflow "check", to .ci/
 #   tools/ci.sh build [commit]   the workflow "build", to .build/
 #   tools/ci.sh demo [commit]    the workflow "demo", to .demo/
+#   tools/ci.sh look [commit]    the workflow "look", to .look/
 # Uses git only: no login, no API.
 main() { # as a function, so that this file may be edited while it waits
   cd "$(dirname "$0")/.." || exit 1
   local branch=ci-report to=.ci want s=
-  case $1 in build | demo) branch=$1-report to=.$1; shift ;; esac
+  case $1 in build | demo | look) branch=$1-report to=.$1; shift ;; esac
   want=$(git rev-parse "${1:-HEAD}")
   for _ in $(seq 1 150); do
     git fetch -q origin "+$branch:refs/remotes/origin/$branch" 2>/dev/null

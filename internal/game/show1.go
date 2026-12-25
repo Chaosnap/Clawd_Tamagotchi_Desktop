@@ -12,6 +12,9 @@ func showParts() []part {
 		{ID: "home", Name: T("Home", "家"), Do: showHome},
 		{ID: "weather", Name: T("Light and weather", "光和天气"), Do: showWeather},
 		{ID: "farm", Name: T("The farm", "种田"), Do: showFarm},
+		{ID: "kitchen", Name: T("The kitchen", "厨房"), Do: showKitchen},
+		{ID: "fishing", Name: T("Fishing", "钓鱼"), Do: showFishing},
+		{ID: "mine", Name: T("The silicon mine", "硅矿深处"), Do: showMine},
 	}
 }
 

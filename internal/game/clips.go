@@ -220,6 +220,7 @@ fan*: 7 r=hold2 tool=t_fan eyes=blink | 7 ta16
 # sitting, lying, washing
 sit*: 90 by3 l=sit h=lap | 40 h1 | 40 h0
 chair*: 40 by2 l=dang0 h=lap | 40 l=dang1
+kindle: 14 by3 l=sit h=front eyes=half fy1 | 5 h=clap ~tick !spark | 11 h=clap0 | 5 h=clap ~tick !spark | 11 h=clap0 | 5 h=clap ~tick !spark | 8 h=clap0 eyes=wide | 26 > h=hip h2 w1 mouth=o eyes=squeeze | 22 h-1 w0 tilt1 ~blow | 22 0 by1 h=cheek eyes=star | 18 y-1 | 6 0
 sitdrink*: 50 by3 l=sit r=mouth eyes=blink fy-1 ~sip | 50 r=hold eyes=happy fy0
 sleep*: 60 > by4 h-2 w1 eyes=sleep h=down !zz | 60 > h-1 w0
 nap*: 50 > by3 l=sit h=belly eyes=sleep fy2 tilt1 !zz | 50 > h1
@@ -227,6 +228,7 @@ snore*: 40 > by4 h-2 w2 eyes=sleep mouth=yawn h=down !zz ~snore | 40 > h0 w0
 bed*: 70 > eyes=sleep !zz h=down | 70 > h1
 wake: 20 eyes=half | 14 eyes=blink | 24 > h=high h2 eyes=squeeze mouth=yawn | 10 0
 bath*: 40 low4 h=out eyes=blink sign=blush !steam | 40 y-1
+soak*: 60 h=out eyes=blink sign=blush !steam | 60 y-1 | 60 y0 eyes=content | 60 y-1
 scrub*: 8 r=top a=ear eyes=squeeze !bubble ~scrub | 8 a=top r=ear
 teeth*: 6 r=mouth tool=t_tooth eyes=side ~scrub | 6 r=cheek
 umbrella*: 60 r=hold tool=t_umbrella tx-2 | 40 h1 fx-1

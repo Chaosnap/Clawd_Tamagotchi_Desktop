@@ -247,11 +247,14 @@ func (s *Stage) profile(p *Pic, fresh bool) []span {
 	if l, ok := s.spans[p]; ok && !fresh {
 		return l
 	}
-	n := min(p.AY, p.H)
-	l := make([]span, max(n, 0))
+	l := make([]span, max(p.AY, 0))
 	for h := range l {
-		row := p.P[(p.AY-1-h)*p.Stride:]
 		q := span{1, 0}
+		if p.AY-1-h >= p.H { // its foot lies below its lower edge, as with crops: nothing is there
+			l[h] = q
+			continue
+		}
+		row := p.P[(p.AY-1-h)*p.Stride:]
 		for x := range p.W {
 			if row[x] != 0 {
 				q.a = int16(x - p.AX)

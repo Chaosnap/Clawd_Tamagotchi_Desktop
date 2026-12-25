@@ -94,18 +94,23 @@ func (p *play) Run(g *Game, on bool) {
 	}
 }
 
-// paintWorld draws what the camera sees; to save power every second picture can be the one before.
+// paintWorld draws what the camera sees.
 func (g *Game) paintWorld(w *World) {
+	g.view.Fancy = !g.Set.Simple
+	g.sparing(g.tilt != nil, func() { w.paint(g.C) })
+}
+
+// sparing paints what lies behind everything else. To save power every second picture can be the one before, but not if always is set.
+func (g *Game) sparing(always bool, paint func()) {
 	if g.skip || g.Blind && g.T%60 != 1 {
 		return
 	}
-	g.view.Fancy = !g.Set.Simple
 	every := max(1, g.Rest)
 	if g.Set.Calm {
 		every = max(2, every)
 	}
-	if every == 1 || g.tilt != nil {
-		w.paint(g.C)
+	if every == 1 || always {
+		paint()
 		return
 	}
 	if g.back == nil {
@@ -115,7 +120,7 @@ func (g *Game) paintWorld(w *World) {
 		copy(g.C.P, g.back.P)
 		return
 	}
-	w.paint(g.C)
+	paint()
 	copy(g.back.P, g.C.P)
 	g.backAt = g.T
 }

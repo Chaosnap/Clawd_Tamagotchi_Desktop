@@ -44,6 +44,8 @@ type Settings struct {
 	Simple  bool // light without shadows of lamps, glow and fog
 	Calm    bool // the world is painted thirty times a second instead of sixty
 	Hud     int  // the instruments: 0 come when they are wanted, 1 always, 2 never
+	Stage   int  // the scene of the title, counted from 1; 0: they take turns
+	Turn    int  // which one comes next
 }
 
 // Screen is something that fills the window or lies above others. Run draws it and, if it is on top, takes the input.

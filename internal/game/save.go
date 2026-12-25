@@ -180,6 +180,7 @@ type Head struct {
 	Wear    Outfit
 	At      string
 	Food    int
+	Seed    int
 }
 
 func readHead(g *Game, slot int) *Head {

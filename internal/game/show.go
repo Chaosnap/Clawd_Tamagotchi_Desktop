@@ -116,8 +116,8 @@ func OpenShow(files Store, snd Speaker, now time.Time) *Game {
 func (g *Game) roll() {
 	d := &show{g: g, parts: showParts(), was: g.Set, nameT: gone, clean: make([]uint32, W*H)}
 	g.Wipe(curtainClawd, func() {
-		if t, ok := g.stack[0].(*title); ok && t.w != nil {
-			t.w.leave()
+		if t, ok := g.stack[0].(*title); ok && t.q != nil {
+			t.q.close()
 		}
 		g.toasts = nil
 		s := &g.Set // it looks as good as it can, and nothing lies over it

@@ -120,9 +120,10 @@ func (g *Game) listen(s Screen, h *hearing) (tune, at string, known bool) {
 		g.along(g.W, h)
 		return g.W.score(), g.W.here.ID, true
 	case *title:
-		if m.w != nil {
-			g.along(m.w, h)
+		if m.q == nil || m.q.t < m.q.lit && m.word.t == 0 { // it begins when it gets light
+			return "", "title", true
 		}
+		m.q.hear(h)
 		return "title", "title", true
 	case *credits:
 		m.w.around(h)

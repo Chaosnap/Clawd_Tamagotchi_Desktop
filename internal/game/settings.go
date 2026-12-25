@@ -63,6 +63,12 @@ func (g *Game) settingsPage(tab *int, w *World, x, y, wd, ht int) {
 		u.Toggle("scan", x, row(), cw, pick("Scan lines", "扫描线"), &s.Scan)
 		hint("scan", T("Like a television from the year in which pixels were born.", "像像素刚出生那年的电视机。"))
 		u.Toggle("shake", x, row(), cw, pick("Shaking and flashes", "震动和闪光"), &s.Shake)
+		scenes := []string{pick("by turns", "轮流换")}
+		for _, q := range stageNames {
+			scenes = append(scenes, q.String())
+		}
+		u.Choice("stage", x, row(), cw, pick("Title", "标题画面"), &s.Stage, scenes)
+		hint("stage", T("Another scene whenever the game is opened, or always the one that you like best.", "每次打开游戏换一幕，也可以固定成你最喜欢的那一幕。"))
 		hint("shake", T("Switch this off if flashes are unpleasant for you. Lightning stays dark then.", "如果闪光让你不舒服，就关掉它，闪电也不会再闪。"))
 	case 1:
 		u.Slider("music", x, row(), cw, pick("Music", "音乐"), &s.Music, 10)

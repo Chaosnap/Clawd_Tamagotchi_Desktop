@@ -1,0 +1,30 @@
+# A quick look at some pictures, see tools/look.sh. It runs only when a commit asks for it, and says nothing about whether all is well.
+name: look
+
+on:
+  push:
+    branches: [main]
+
+concurrency:
+  group: look
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  look:
+    if: contains(github.event.head_commit.message, '(look ')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version: "1.27.x"
+          cache-dependency-path: go.mod
+      - run: bash tools/look.sh
+      - name: Publish the pictures
+        env:
+          TOKEN: ${{ github.token }}
+        run: bash tools/publish_report.sh look-report look

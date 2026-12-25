@@ -548,3 +548,10 @@ k........kkkk.
 ..kkkkkkkkk...
 ..kk....kk....
 ..kk....kk....
+
+
+dog_wag on=dog at=0,2
+_o
+
+dog_shut on=dog at=9,2
+o

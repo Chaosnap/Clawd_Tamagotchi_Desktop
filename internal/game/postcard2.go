@@ -131,14 +131,17 @@ func MenuCards() (l []Postcard) {
 	}
 	g.Set.Told, g.Set.Last = true, 1
 	g.SaveSettings()
-	for _, q := range []struct {
-		name string
-		t    time.Time
-	}{{"80_title_spring_morning", at(4, 12, 8, 20)}, {"81_title_summer_noon", at(7, 5, 12, 30)}, {"82_title_autumn_evening", at(10, 14, 17, 55)}, {"83_title_winter_day", at(12, 24, 15, 0)}, {"84_title_night", at(8, 2, 21, 40)}, {"85_title_late", at(11, 2, 2, 10)}} {
-		g = New(files, noSpeaker{}, q.t)
-		g.wait(230)
-		l = append(l, g.snap(q.name))
+	for i, id := range stageIDs {
+		g = New(files, noSpeaker{}, at(12, 24, 21, 40))
+		g.Set.Stage = i + 1
+		g.wait(520)
+		l = append(l, g.snap("8"+num(i)+"_title_"+id))
 	}
+	g = New(files, noSpeaker{}, at(12, 24, 21, 40))
+	g.Set.Stage = 1
+	g.wait(34)
+	l = append(l, g.snap("85_title_dark"))
+	g.wait(500)
 	t := g.stack[0].(*title)
 	sub := func(name, mode string, n int) {
 		t.turn(g, mode)

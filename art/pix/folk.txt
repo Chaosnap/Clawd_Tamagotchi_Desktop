@@ -381,3 +381,93 @@ GG12122222+121GG
 ..111111111111..
 ...G..G..G..G...
 ...G..G..G..G...
+
+// ---- small movements, laid over the pictures above: closed eyes, laughter, a mug
+
+otto_shut on=otto at=7,6
+.w......w.
+bb......bb
+
+otto_laugh on=otto_shut at=10,9
+1111
+.RR.
+
+otto_mug on=otto at=4,12
+......6666......
+...wbb6666bbw...
+__....6666....__
+__.....55.....__
+
+otto_sip on=otto_shut at=4,8
+......6666......
+....bb6666bb....
+...ww.6666.ww...
+......5555......
+................
+................
+__............__
+__............__
+
+otto_float_shut on=otto_float at=23,3
+b..b
+
+otto_float_kick on=otto_float at=6,1
+bb
+bw
+ww
+
+fern_shut on=fern at=8,2
+LL..LL
+SS..SS
+
+fern_laugh on=fern_shut at=9,7
+kRRRRk
+
+hoot_left on=hoot at=2,4
+YkkYYYYkkYYY
+YkkYYGGkkYYY
+
+hoot_right on=hoot at=2,4
+YYYkkYYYYkkY
+YYYkkGGYYkkY
+
+hoot_read on=hoot at=3,9
+6666kk6666
+RRRRWWRRRR
+RRRRWWRRRR
+RRRRWWRRRR
+RRRRWWRRRR
+
+hoot_page on=hoot_read at=7,7
+66
+66
+
+kernel_sit_shut on=kernel_sit at=11,4
+.4...4.
+kk...kk
+
+kernel_sit_tail on=kernel_sit at=0,6
+.33.....
+.343....
+__343...
+__343...
+
+kernel_sleep_in on=kernel_sleep at=8,0
+444444
+
+kernel_sleep_ear on=kernel_sleep at=20,3
+_
+
+pip_shut on=pip at=8,4
+b..b
+
+pip_sing on=pip at=9,5
+GG
+OO
+
+moss_shut on=moss at=20,2
+t.t
+
+pagu_shut on=pagu at=7,6
+p...p...p
+sB..sB..sB

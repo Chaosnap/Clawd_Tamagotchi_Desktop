@@ -4,19 +4,19 @@ import (
 	"github.com/Chaosnap/Clawd_Tamagotchi_Desktop/internal/px"
 )
 
-// The title: a real corner of the world at the hour, in the season and in the weather of the moment, with the letters of his name in
-// the sky. The A is alive.
+// The title: a small stage (stages.go), the word over it (title_word.go) and one row of choices below. Every time another scene comes.
 
 type title struct {
 	t    int
 	mode string // "": the menu; slots, settings, new, lang
 	m    int    // ticks since the mode changed
-	w    *World // the corner, in a game of its own that makes no sound
-	eye  int    // where the picture floats round
-	drop [5]int // ticks that a letter goes on hopping
+	q    *stage
+	at   int // which scene it is
+	fade int // 0: black .. 256
+	word word
+	bar  [2]int // the light under the choice: its middle and its half, in sixteenths
 	tab  int
-	slot int    // the chosen one in the list of worlds
-	band [2]int // the soft strip behind the chosen line: its y and its width, in sixteenths
+	slot int // the chosen one in the list of worlds
 	form form
 }
 
@@ -31,100 +31,68 @@ func newTitle(g *Game) Screen {
 // titled tells whether the title is shown.
 func (g *Game) titled() bool { _, ok := g.stack[0].(*title); return ok }
 
-// titleScene chooses the corner by the hour.
-func (t *title) scene(g *Game) {
-	d := &Game{C: g.C, In: &Input{Now: g.In.Now}, Files: noStore{}, Snd: noSpeaker{}, Set: g.Set, view: g.view}
-	d.Set.Names, d.Set.Hints, d.Set.AutoMin = false, false, 0
-	d.ui = UI{g: d, c: g.C, focus: map[string]string{}}
-	wear := Outfit{}
-	if h := g.heads(true)[clamp(g.Set.Last, 1, Slots)]; h != nil {
-		wear = h.Wear
+// after so many ticks without anybody another scene comes
+const sceneTicks = 100 * 60
+
+// raise lets the next scene begin.
+func (t *title) raise(g *Game, first bool) {
+	n := len(stageIDs)
+	if first {
+		t.at = mod(g.Set.Turn, n)
+	} else {
+		t.at = (t.at + 1) % n
 	}
-	w := newWorld("", [2]int{}, false, 7)
-	d.enter(w, 0)
-	w.Wear = wear
-	place, clips := "lake", []string{"sit", "stargaze", "sitdrink", "guitar"}
-	x, side := 100, 30 // where he is, and how far right of the middle
-	switch m, winter := w.Clock.Min(), w.season() == 3; {
-	case m >= 1180 || m < 60:
-		place, x, clips = "campfire", 112, []string{"sit", "guitar", "sitdrink", "stargaze", "sing", "nap"}
-	case m < 330:
-		place, x, clips = "peak", 104, []string{"stargaze", "telescope", "sit", "sleepy", "nap"}
-	case winter:
-		place, x, clips = "spring", 128, []string{"bath", "stargaze", "sing", "bath", "nap"}
-	case m < 600:
-		place, x, side, clips = "lake", 160, 14, []string{"fish", "fish", "sitdrink", "stretch"}
-	case m < 1020:
-		place, x, clips = []string{"seaside", "glade"}[w.Clock.Day()&1], 110, []string{"idle_look", "sit", "bubbles", "kite", "read", "dance"}
-	default:
-		place, x, side, clips = "lake", 160, 14, []string{"sit", "guitar", "fish", "sitdrink"}
+	if k := g.Set.Stage; k > 0 {
+		t.at = (k - 1) % n
+	} else {
+		g.Set.Turn = (t.at + 1) % n
 	}
-	p := w.places[place]
-	y := p.Spots["in"][1]
-	w.here = p
-	if place == "spring" {
-		y = p.Spot.Line + 16
-		w.hero.robe, w.hero.quilt = &Outfit{Skin: wear.Skin, Hat: "towel"}, 3
+	if first && g.Set.Stage == 0 {
+		g.SaveSettings()
 	}
-	w.hero.put(p, x, y)
-	w.camTo = &[2]int{x - side, y - 34}
-	hx, hy := w.hero.Px()
-	w.camAt, w.camWas, w.lead = p, [2]int{hx, hy}, [2]int{x - side - hx, y - 34 - hy + 28}
-	t.eye = w.camTo[0]
-	w.folk, w.pets = nil, nil
-	w.run(&w.hero.Actor, true, func(s *S) {
-		for i := 0; ; i++ {
-			c := clips[i%len(clips)]
-			if k := Clips[c]; k == nil || !k.Loop {
-				s.Do(c)
-			} else {
-				s.A.set = c
-				s.Wait(700)
-				s.A.set = ""
-			}
-			s.Wait(60)
-			if place != "spring" && i%2 == 1 {
-				s.Walk(x+[]int{-14, 10, 0, 16}[i/2%4], y)
-				s.Wait(90)
-			}
-		}
-	})
-	t.w = w
+	if t.q != nil {
+		t.q.close()
+	}
+	t.q = newStage(g, stageIDs[t.at], false)
 }
 
-var letters = [5]string{"j_logo_c", "j_logo_l", "j_logo_a", "j_logo_w", "j_logo_d"}
-
-// Run lets the corner live and shows the menu.
+// Run lets the scene live and shows the menu.
 func (t *title) Run(g *Game, on bool) {
-	if t.w == nil {
-		t.scene(g)
-		g.Tune("title")
+	if t.q == nil {
+		t.raise(g, true)
 	}
 	t.t++
 	t.m++
-	w, c, u := t.w, g.C, &g.ui
-	w.g.In = &Input{Now: g.In.Now, any: 1 << 20}
-	w.g.T++
-	w.g.Set.Simple, w.g.Set.Calm, w.g.Set.Shake = g.Set.Simple, g.Set.Calm, g.Set.Shake
-	w.tick()
-	w.air.Fog, w.airTo.Fog = min(w.air.Fog, 60), min(w.airTo.Fog, 60) // he has to be seen
-	w.g.toasts = nil
-	w.camTo[0] = t.eye + px.Sin(t.t/8)*12>>14 // the picture floats to and fro
-	w.camera()
-	w.g.paintWorld(w)
-
-	// darker at the left, where the menu is
-	for i := 0; i < 320; i += 8 {
-		c.Glaze(i, 0, 8, H, px.RGB(18, 12, 34), (320-i)*130/320)
+	to := 256
+	switch q := t.q; {
+	case t.mode == "lang" && q.t == 0: // it waits in the dark until one knows in which language it goes on
+		to = 170
+	case g.Set.Stage > 0 && t.at != (g.Set.Stage-1)%len(stageIDs), g.Set.Stage == 0 && t.mode == "" && g.In.any > sceneTicks && q.t > sceneTicks:
+		if to = 0; t.fade == 0 {
+			t.raise(g, false)
+		}
 	}
-	if t.mode != "" {
-		c.Glaze(0, 0, W, H, px.RGB(18, 12, 34), min(t.m*14, 120))
-	} else {
-		t.logo(g, on)
+	t.fade += clamp(to-t.fade, -12, 8)
+	c, u, q := g.C, &g.ui, t.q
+	if t.mode != "lang" || q.t > 0 {
+		q.tick()
+	}
+	if t.word.t > 0 || q.t >= q.lit+22 {
+		t.word.t++
+	}
+	q.d.Hush = min(t.word.t*6, 256)
+	g.sparing(t.mode == "" && t.word.t < 100, func() { q.paint(c, t.fade) })
+
+	if t.mode == "" {
+		t.word.draw(g, on)
+		t.menu(g, on)
+		t.small(g)
+		return
+	}
+	if t.mode != "lang" {
+		c.Glaze(0, 0, W, H, px.RGB(18, 12, 34), min(t.m*14, 130))
 	}
 	switch t.mode {
-	case "":
-		t.menu(g, on)
 	case "lang":
 		t.language(g, on)
 	case "slots":
@@ -142,13 +110,18 @@ func (t *title) Run(g *Game, on bool) {
 	case "new":
 		t.register(g, on)
 	}
-	if t.mode != "" { // the sheet lies over it
-		return
+}
+
+// small print: what this is, and what the day outside is like.
+func (t *title) small(g *Game) {
+	w, a := t.q.w, clamp((t.word.t-menuAt-20)*4, 0, 116)
+	if w.Clock.Civ = civil(g.In.Now); w.airMin != w.Clock.Civ {
+		w.setAir()
 	}
-	s := "v" + Version + pick("   fan work, not official; Clawd belongs to Anthropic", "   非官方同人作品，Clawd 属于 Anthropic")
-	px.Text10.Outlined(c, 12, H-18, s, px.Wood[7], px.Ink[1])
-	s = w.airTo.Name().String() + " " + num(w.airTo.Temp) + "°   " + w.Clock.Wall().String() + "  " + clockText(w.Clock.Min())
-	px.Text10.Outlined(c, W-12-px.Text10.Width(s), H-18, s, px.Wood[7], px.Ink[1])
+	f := px.Text10
+	f.Ink(g.C, 12, H-15, "v"+Version+pick("   fan work, not official; Clawd belongs to Anthropic", "   非官方同人作品，Clawd 属于 Anthropic"), wordCream, wordNight, 0, a)
+	s := w.airTo.Name().String() + " " + num(w.airTo.Temp) + "°   " + w.Clock.Wall().String() + "  " + clockText(w.Clock.Min())
+	f.Ink(g.C, W-12-f.Width(s), H-15, s, wordCream, wordNight, 0, a)
 }
 
 // Version is set when a release is built.
@@ -166,76 +139,11 @@ func (t *title) leave(g *Game, on bool) {
 	}
 }
 
-// logo drops the letters into the picture. They can be pushed; every one has its own note.
-func (t *title) logo(g *Game, on bool) {
-	c, in := g.C, g.In
-	x := 56
-	snow := t.w.season() == 3
-	for i, n := range letters {
-		s := px.Get(n)
-		f := s.F[0]
-		if n == "j_logo_a" && (t.t%230 < 7 || t.t%230 > 14 && t.t%230 < 20) {
-			f = s.F[1]
-		}
-		if snow {
-			f = capped(f, 3)
-		}
-		lw := f.W * 2
-		at := t.t - 24 - i*7
-		dy := 0
-		switch { // falls, and bounces twice
-		case at < 0:
-			x += lw + 8
-			continue
-		case at < 20:
-			dy = -(20 - at) * (20 + at) * 160 / 400
-		case at < 40:
-			k := at - 30
-			dy = -(100 - k*k) * 14 / 100
-		case at < 52:
-			k := at - 46
-			dy = -(36 - k*k) * 5 / 36
-		}
-		if at == 20 {
-			g.Sound("pluck" + num([]int{0, 4, 7, 9, 12}[i]))
-		}
-		if at > 60 {
-			hot := on && in.in(x, 34, lw, 58)
-			if t.drop[i] > 0 {
-				t.drop[i]--
-				dy -= t.drop[i] * (24 - t.drop[i]) * 14 / 144 // it hops
-			} else if hot && (in.MHit&1 != 0) {
-				t.drop[i] = 24
-				g.Sound("pluck" + num([]int{0, 4, 7, 9, 12}[i]))
-			} else if hot {
-				dy -= 2
-			}
-			if k := (t.t - 400) % 720; k >= i*8 && k < i*8+16 && t.t > 400 { // now and then a wave runs through them
-				q := k - i*8
-				dy -= q * (16 - q) * 6 / 64
-			}
-		}
-		dy &^= 1
-		o := px.Opt{W: f.W * 2, H: f.H * 2}
-		c.Glaze(x+4, 94, lw-4, 3, px.RGB(18, 12, 34), max(0, 90+dy))
-		sh := o
-		sh.Tint, sh.TintA, sh.Alpha = px.RGB(18, 12, 34), 255, 90
-		c.Draw(f, x+f.AX*2+4, 94+dy+4, sh)
-		c.Draw(f, x+f.AX*2, 94+dy, o)
-		x += lw + 8
-	}
-	if t.t > 84 {
-		s := "T A M A G O T C H I"
-		px.Text12.Outlined(c, 60, 104, s, px.Gold[5], px.Ink[1])
-		z := pick("a small town for one orange crab", "和小克一起过日子")
-		px.Text12.Outlined(c, 60+px.Text12.Width(s)+16, 104, z, px.Wood[8], px.Ink[1])
-	}
-}
-
 func (t *title) menu(g *Game, on bool) {
-	if t.t < 70 {
-		if on && (g.In.any == 0 && t.t > 6) {
-			t.t = 100 // whoever is in a hurry
+	if t.word.t < menuAt {
+		if on && g.In.any == 0 && t.m > 6 { // whoever is in a hurry
+			t.q.hurry()
+			t.word.t, t.fade = menuAt+40, 256
 		}
 		return
 	}
@@ -253,30 +161,29 @@ func (t *title) menu(g *Game, on bool) {
 		l = append(l, menuLine{"slots", pick("Worlds", "存档"), ""})
 	}
 	l = append(l, menuLine{"settings", pick("Settings", "设置"), ""}, menuLine{"quit", pick("Leave", "离开"), ""})
-	used := g.bigMenu("title"+num(len(l)), on, 62, 142, 36, t.t-70, l, &t.band)
-	for _, q := range l {
-		if q.id != used {
-			continue
+	used := t.choices(g, on, t.word.t-menuAt, l)
+	switch used {
+	case "":
+		if on && g.ui.over < 0 && g.In.MHit&1 != 0 {
+			t.q.touched(g.In.MX, g.In.MY)
 		}
-		switch q.id {
-		case "go":
-			if g.reel {
-				g.Sound("door")
-				g.roll()
-				break
-			}
-			t.play(g, last)
-		case "new":
-			t.form = form{name: "小克", month: 0, day: 1}
-			if g.Set.English {
-				t.form.name = "Clawd"
-			}
-			t.turn(g, "new")
-		case "slots", "settings":
-			t.turn(g, q.id)
-		case "quit":
-			g.Quit = true
+	case "go":
+		if g.reel {
+			g.Sound("door")
+			g.roll()
+			break
 		}
+		t.play(g, last)
+	case "new":
+		t.form = form{name: "小克", month: 0, day: 1}
+		if g.Set.English {
+			t.form.name = "Clawd"
+		}
+		t.turn(g, "new")
+	case "quit":
+		g.Quit = true
+	default:
+		t.turn(g, used)
 	}
 }
 
@@ -289,7 +196,7 @@ func (t *title) play(g *Game, slot int) {
 			g.Toast("", pick("This world cannot be read.", "这个世界读不出来了。"))
 			return
 		}
-		t.w.leave()
+		t.q.close()
 		g.toasts = nil
 		g.enter(w, slot)
 		g.Set.Last = slot
@@ -501,7 +408,7 @@ func (t *title) begin(g *Game) {
 	}
 	w := newWorld(name, b, f.own, int(civil(g.In.Now)*7919+int64(g.T))&0x7FFFFFF)
 	w.Stay = f.stay
-	t.w.leave()
+	t.q.close()
 	g.toasts = nil
 	w.Wear, w.Look = f.wear(), firstLooks[f.look]
 	g.enter(w, slot)

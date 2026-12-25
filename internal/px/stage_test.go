@@ -34,3 +34,20 @@ func TestHues(t *testing.T) {
 		t.Errorf("by day colours are as they are: %d %d %d", r, g, b)
 	}
 }
+
+// TestProfile: a young plant stands a little above the earth, so its foot is below the lower edge of its picture. In a sheet something else
+// comes there, or nothing at all: the last row of the sheet once stopped the game when a lamp shone on such a plant.
+func TestProfile(t *testing.T) {
+	s := NewStage(32, 32)
+	p := NewPic(5, 4, 2, 7)
+	p.Rect(-1, -7, 3, 4, 9)
+	l := s.profile(p, false)
+	if len(l) != 7 {
+		t.Fatalf("%d rows instead of 7", len(l))
+	}
+	for h, q := range l {
+		if empty := q.a > q.b; empty != (h < 3) || !empty && (q.a != -1 || q.b != 1) {
+			t.Errorf("row %d: %d to %d", h, q.a, q.b)
+		}
+	}
+}

@@ -3,6 +3,7 @@ package px
 import (
 	"encoding/binary"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/Chaosnap/Clawd_Tamagotchi_Desktop/assets"
 )
@@ -180,6 +181,49 @@ func (f *Font) Big(c *Canvas, x, y int, s string, col uint8) int {
 		x += g.adv * 2
 	}
 	return x
+}
+
+// Spread is the width of a line whose letters stand track pixels further apart.
+func (f *Font) Spread(s string, track int) int {
+	return f.Width(s) + track*max(0, utf8.RuneCountInString(s)-1)
+}
+
+// Ink writes a line in any colour over a picture, its letters track pixels further apart, with a soft shadow below them; a: 0..256.
+// It gives the x behind the line.
+func (f *Font) Ink(c *Canvas, x, y int, s string, col, shade uint32, track, a int) int {
+	if a > 0 {
+		for _, d := range [4][2]int{{0, 1}, {1, 1}, {-1, 1}, {0, 2}} {
+			f.stain(c, x+d[0], y+d[1], s, shade, track, a*110>>8)
+		}
+		f.stain(c, x, y, s, col, track, min(a, 256))
+	}
+	return x + f.Spread(s, track)
+}
+
+// stain mixes a colour into the pixels that the letters cover.
+func (f *Font) stain(c *Canvas, x, y int, s string, col uint32, track, a int) {
+	for _, r := range s {
+		g, o := f.glyph(r), f
+		if g.off >= 1<<30 {
+			g.off -= 1 << 30
+			o = Text12
+		}
+		n := (g.w + 7) / 8
+		for j := range g.h {
+			v := y + o.Ascent - g.top + j
+			if v < c.Y0 || v >= c.Y1 {
+				continue
+			}
+			row := o.bits[g.off+j*n:]
+			for i := range g.w {
+				if u := x + g.left + i; row[i>>3]&(0x80>>(i&7)) != 0 && u >= c.X0 && u < c.X1 {
+					q := &c.P[v*c.W+u]
+					*q = Mix(*q, col, a) & 0xFFFFFF
+				}
+			}
+		}
+		x += g.adv + track
+	}
 }
 
 // Center draws a line in the middle of x..x+w.
