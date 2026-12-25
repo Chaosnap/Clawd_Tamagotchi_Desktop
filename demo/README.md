@@ -1,3 +1,61 @@
-# Demo
+# Clawd Tamagotchi Demo
 
-A program that plays the game by itself, for making a video. 会自己演示的程序，用来录视频。
+录视频用的演示程序。标题页按“继续”，游戏就自己演一遍，自带像素字幕、音乐和音效，演完回到标题页。English below.
+
+## 拿到它
+
+1. 登录 GitHub，打开 <https://github.com/Chaosnap/Clawd_Tamagotchi_Desktop/actions/workflows/demo.yml>，点最上面那次打绿勾的运行。
+2. 拉到那一页的最底下，在 Artifacts 里下载自己系统的那一个：`mac`、`windows_x64` 或 `linux_x64`。
+3. 解压，打开。程序没有买签名，第一次打开会被系统拦一下：
+   * macOS：双击一次，再到“系统设置 → 隐私与安全性”最下面点“仍要打开”。
+   * Windows：点“更多信息 → 仍要运行”。
+
+它不进 Release，也不读、不写你玩游戏的存档。
+
+## 录
+
+* **画面**：按 F11 全屏，或者在标题页的“设置”里挑一个窗口大小。录 1920×1080、60 帧最合适：游戏的一个像素正好是三个像素，边缘是锐利的。
+* **声音**：录屏软件里要打开“系统声音”（OBS 是“桌面音频”）。先录十秒听一下再正式录。
+* **过程**：标题页停几秒，按空格选“继续”，然后手离开鼠标和键盘，它自己会点。画面里出现的箭头也是它的。
+* 换别的窗口到前面，它也照样演、照样出声。
+
+演的时候可以按：
+
+* 空格：停住，再按一次接着演
+* → ：跳到下一段
+* ← ：这一段从头来；刚开头时按，回到上一段
+* H：字幕收起来或放出来（想自己配字幕时用）
+* N：静音（想自己配乐时用）
+* Esc：结束，回到标题页
+
+录坏了一段不用从头来：按 ← 重演那一段，剪的时候接上就行。每次演的都一模一样。
+
+## 十五段
+
+从按下“继续”算起，一共 7:54（英文 7:49）：
+
+| 段 | 开始 |
+|---|---|
+| 开场 | 0:00 |
+| 家 | 0:28 |
+| 光和天气 | 1:02 |
+| 种田 | 1:41 |
+| 厨房 | 2:06 |
+| 钓鱼 | 2:41 |
+| 硅矿深处 | 3:04 |
+| 街机厅 | 3:26 |
+| 夜宵摊 | 4:03 |
+| 衣柜 | 4:17 |
+| 邻居和节日 | 4:42 |
+| 生日 | 5:28 |
+| 拍照和画画 | 5:59 |
+| 你不在的时候 | 6:36 |
+| 晚安 | 7:21 |
+
+---
+
+A program for making videos: "continue" on the title begins a show in which the game plays itself, with words, music and sound, and comes back to the title at the end. The words are English when the language in the settings is English.
+
+* Get it: sign in to GitHub, open the newest green run of the workflow `demo` (the link above), Artifacts at the bottom of the page. It is not part of any release, and it neither reads nor writes your worlds.
+* Record 1920×1080 at 60 pictures a second and switch on the sound of the system in the recorder.
+* Space holds the picture, → next chapter, ← this chapter again (at its beginning: the one before), H words, N sound, Esc back to the title.

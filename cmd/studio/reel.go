@@ -25,6 +25,8 @@ func reel(dir string, abroad bool) {
 		name         string
 		page, passes int
 		slow         []long
+		took         []float64
+		pace         []string
 		last         = time.Now()
 	)
 	stamp := func(t int) string { return fmt.Sprintf("%d:%02d.%02d", t/3600, t/60%60, t%60*100/60) }
@@ -35,12 +37,22 @@ func reel(dir string, abroad bool) {
 			page++
 		}
 	}
+	rest := func() { // how fast this chapter is drawn as a rule
+		if n := len(took); n > 0 {
+			slices.Sort(took)
+			pace = append(pace, fmt.Sprintf("%-10s half of the ticks below %5.1f ms, 95%% below %5.1f ms", name, took[n/2], took[n*95/100]))
+			took = took[:0]
+		}
+	}
 	log, miss := game.Reel(nil, false, abroad, func(g *game.Game, chapter string, t int) {
-		if ms := float64(time.Since(last).Microseconds()) / 1000; ms > 14 {
+		ms := float64(time.Since(last).Microseconds()) / 1000
+		if ms > 14 {
 			slow = append(slow, long{ms, chapter + " " + stamp(t)})
 		}
+		took = append(took, ms)
 		if chapter != name {
 			flush()
+			rest()
 			name = chapter
 		}
 		if t%every == every-1 {
@@ -58,6 +70,7 @@ func reel(dir string, abroad bool) {
 		last = time.Now()
 	})
 	flush()
+	rest()
 	if len(turns) > 0 {
 		save(dir, fmt.Sprintf("turns_%d", passes), board(turns, 6), 1)
 	}
@@ -72,6 +85,7 @@ func reel(dir string, abroad bool) {
 	for _, l := range slow[:min(12, len(slow))] {
 		fmt.Printf("%7.1f ms  %s\n", l.ms, l.at)
 	}
+	fmt.Println(strings.Join(pace, "\n"))
 	for _, m := range miss {
 		fmt.Println("MISSED", m)
 	}

@@ -30,6 +30,9 @@ const (
 	tapAct
 )
 
+// sure: he is being filmed, and hits every note.
+func (w *World) sure() bool { return w.g.show != nil }
+
 // tapped is the key that was pressed in this moment, -1 if there was none. When nobody steers it is the one that the play has put into
 // w.bot (counted from 1).
 func (w *World) tapped() int {
@@ -386,7 +389,9 @@ func (s *S) dance(d *dance) int {
 				last = (last + r.In(1, 3)) % 4
 			}
 			slip := r.In(-4, 4)
-			if r.P(18) {
+			if w.sure() {
+				slip /= 2
+			} else if r.P(18) {
 				slip = r.In(6, 16)
 			}
 			l = append(l, &note{at: at + h*d.Per/2, key: last, slip: slip})
@@ -787,7 +792,7 @@ func directSky(s *S) int {
 		left--
 		if !w.steered() && left == most/2 {
 			w.bot = wish + 1
-			if r.P(14) {
+			if r.P(14) && !w.sure() {
 				w.bot = 1 + (wish+1)%4
 			}
 		}

@@ -17,7 +17,7 @@ func showParts() []part {
 		{ID: "mine", Name: T("The silicon mine", "硅矿深处"), Do: showMine},
 		{ID: "arcade", Name: T("The arcade", "街机厅"), Tune: "arcade", Do: showArcade},
 		{ID: "stall", Name: T("The night stall", "夜宵摊"), Tune: "stall", Do: showStall},
-		{ID: "wardrobe", Name: T("The wardrobe", "衣柜"), Tune: "disco", Do: showWardrobe},
+		{ID: "wardrobe", Name: T("The wardrobe", "衣柜"), Tune: "disco", Bare: true, Do: showWardrobe},
 		{ID: "folk", Name: T("Neighbours and feasts", "邻居和节日"), Do: showFolk},
 		{ID: "birthday", Name: T("A birthday", "生日"), Do: showBirthday},
 		{ID: "pictures", Name: T("Pictures", "拍照和画画"), Do: showPictures},

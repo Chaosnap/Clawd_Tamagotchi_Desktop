@@ -24,7 +24,7 @@ func showFolk(d *show) {
 		})
 		d.wait(f.speak(thanks[f.def.ID][0], w.Name) - 10)
 	}
-	meet(turnSweep, 0, 640, "plaza", -24, 30, "moss")
+	meet(turnSweep, 0, 640, "plaza", -24, 58, "moss")
 	d.wait(40)
 	d.tell(T("Eleven neighbours. The right present makes them talk.", "11 位邻居。送对了礼物，话就多了。"))
 	give("strawberry")
@@ -36,10 +36,14 @@ func showFolk(d *show) {
 	d.high, d.tune = true, "feast"
 	for i, q := range []struct {
 		id            string
+		late          time.Duration
 		kind, more, n int
-	}{{"spring", turnTea, 330, 150}, {"dragon", turnTilt, 260, 150}, {"qixi", turnPage, 330, 130}, {"summer", turnSweep, 330, 130}, {"halloween", turnPush, 360, 130}, {"xmaseve", turnTea, 400, 150}} {
+	}{{"spring", 0, turnTea, 330, 150}, {"dragon", 0, turnTilt, 260, 150}, {"qixi", 0, turnPage, 330, 130}, {"summer", 0, turnSweep, 330, 130}, {"halloween", 2, turnPush, 360, 130}, {"xmaseve", 3, turnTea, 400, 160}} {
 		d.cut(q.kind, i&1 == 1, func() {
-			w = d.feast(q.id, 0)
+			w = d.feast(q.id, q.late*time.Hour)
+			if q.id == "xmaseve" { // it snows on the lamps of the tree
+				d.sky(1215, Air{Cloud: 150, Snow: 70, White: 230, Wind: 30, Way: 1, Temp: -3})
+			}
 			w.goTo("fair", 150, w.places["fair"].Spot.Line+16, Right)
 			w.run(&w.hero.Actor, true, w.joinFeast)
 			if !d.ahead(1500, func() bool { return w.board != nil }) {
@@ -69,7 +73,7 @@ func showFolk(d *show) {
 	d.tune = "" // the last ten seconds are silent, and then there is a tune for the new year
 	d.want(900, "it never gets midnight", func() bool { return w.Flags["midnight"] > 0 })
 	d.hush()
-	d.wait(480)
+	d.wait(600)
 }
 
 // showBirthday: the day for which he has planned nothing. Nothing whatsoever.
@@ -121,10 +125,10 @@ func showPictures(d *show) {
 	var w *World
 	d.high = true
 	d.cut(turnPush, false, func() {
-		w = d.world(1, 4, 1122, Sunny)
+		w = d.world(1, 4, 960, Sunny)
 		w.Wear = LookOf("sailor").Outfit
 		d.put("land", "beach", 0, 0, Front)
-		d.sky(1122, Air{Cloud: 90, Wind: 50, Way: 1, Temp: 22})
+		d.sky(960, Air{Cloud: 90, Wind: 50, Way: 1, Temp: 24})
 		hx, hy := w.hero.Px()
 		for _, q := range []struct {
 			id          string
@@ -194,24 +198,21 @@ func showPictures(d *show) {
 	d.arrow = false
 
 	var m *easeling
+	all := 0
 	d.cut(turnPage, false, func() {
 		w.hero.stop()
 		m = d.machine("easel").(*easeling)
 		m.openBook("train")
 		m.demo, m.bot, m.order, m.sayT = true, true, nil, 0
-		for range m.done {
-			if m.left <= 15 {
-				break
-			}
-			m.next = 0
-			m.robot()
-		}
-		clear(m.due)
+		all = m.left
+		m.next = 40
 	})
 	d.wait(20)
-	d.tell(T("On the easel you paint yourself.", "画架上可以自己画。"))
-	d.want(600, "the picture is not finished", func() bool {
-		m.next = min(m.next, 13)
+	d.tell(T("At the easel you do the painting yourself.", "画架上可以自己画。"))
+	d.want(900, "the picture is not finished", func() bool { // the large fields one by one, and then faster and faster
+		if m.left < all {
+			m.next = min(m.next, max(3, 14-(all-m.left)/2))
+		}
 		return m.left == 0
 	})
 	d.wait(50)
@@ -262,6 +263,7 @@ func showAlone(d *show) {
 			}
 			d.put("land", spot, dx, dy, Front)
 			w.auto, w.autoT, w.mind.next = true, 9*60, 1<<30
+			d.ahead(40, nil) // until the neighbours have come to where they are at this hour
 			then()
 		})
 	}
@@ -295,7 +297,7 @@ func showAlone(d *show) {
 	d.tell(T("75 ideas of his own. Which one it will be depends on the weather.", "75 种主意，做哪个看天气，也看心情。"))
 	d.wait(500)
 
-	live(turnSweep, true, 2, 700, Windy, "farmer", "plaza", -40, 30, func() {
+	live(turnSweep, true, 2, 700, Windy, "farmer", "plaza", -40, 58, func() {
 		idea("hat", 600, func() bool { return h().robe != nil })
 		d.ahead(20, nil)
 	})

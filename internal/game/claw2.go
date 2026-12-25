@@ -176,6 +176,9 @@ func (m *clawing) letters() {
 	}
 	x, y := a.screen(272, 158)
 	px.Text10.Center(g.C, x, y+7, 68, s, col)
+	if g.show != nil { // words stand here
+		return
+	}
 	x, y = a.screen(72, 159)
 	s = pick("Take me home", "带我回家")
 	px.Text12.Big(g.C, x+2, y+2, s, px.Red[1])

@@ -97,7 +97,7 @@ func foldDumplings(s *S) int {
 			size--
 		}
 		slip := r.In(-3, 3)
-		if n%4 == 3 {
+		if n%4 == 3 && !w.sure() {
 			slip = 9
 		}
 		if !w.steered() && size <= rad+slip {
@@ -410,7 +410,7 @@ func boatRace(s *S) int {
 			}
 		}
 		near := min(k, per-k)
-		if !w.steered() && k == per-1-r.N(3) && r.P(86) {
+		if !w.steered() && k == per-1-r.N(3) && (r.P(86) || w.sure()) {
 			w.bot = tapAct + 1
 		}
 		if w.tapped() >= 0 && drumT == 0 {

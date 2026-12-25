@@ -1553,7 +1553,7 @@ func fourLamps(s *S) int {
 		}
 		if !w.steered() && t%26 == 0 {
 			w.bot = l[at] + 1
-			if r.P(3 + 2*len(l)) {
+			if r.P(3+2*len(l)) && !w.sure() {
 				w.bot = 1 + r.N(4)
 			}
 		}

@@ -509,6 +509,9 @@ func (m *darting) instruments(on bool) {
 
 // keyRow writes some keys and what they do beside each other in the middle of the picture.
 func (g *Game) keyRow(y int, l [][2]string) {
+	if g.show != nil { // nobody plays, and the words of the show stand here
+		return
+	}
 	wd := -14
 	for _, q := range l {
 		wd += capWidth(q[0]) + px.Text12.Width(q[1]) + 20

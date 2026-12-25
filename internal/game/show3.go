@@ -116,6 +116,7 @@ func showArcade(d *show) {
 		tank.brush = 3
 	})
 	d.wait(20)
+	d.mid = (tankX + tankW/2) * 2 // the shelf with the materials stays free
 	d.tell(T("A tank with 45 materials. More than one of them explodes.", "粒子沙盒，45 种材料。会炸的不止一种。"))
 	in := func(x, y int) (int, int) { return (tankX + x) * 2, (tankY + y) * 2 }
 	at := func(x, y int) func() (int, int) { return func() (int, int) { return in(x, y) } }
@@ -125,7 +126,7 @@ func showArcade(d *show) {
 	d.follow(70, at(110, 22))
 	d.btn = 0
 	d.wait(110)
-	d.arrow = false
+	d.arrow, d.mid = false, W/2
 
 	d.cut(turnPush, true, func() {
 		m := d.machine("darts").(*darting)
@@ -200,13 +201,25 @@ func showStall(d *show) {
 		d.Miss = append(d.Miss, "stall: nothing to sell")
 		return
 	}
-	m.watch(60*24, nil)
+	m.watch(60*60, func() bool { // the shop is full, and something will be golden in a moment
+		n, soon := 0, false
+		for _, q := range m.l {
+			n += b2i(q.st == dsWait && q.got == nil && q.pat*2 > q.most)
+		}
+		for i := range m.fire {
+			b := &m.fire[i]
+			soon = soon || b.dish != nil && b.wide > 0 && b.c.Done-b.t > 60 && b.c.Done-b.t < 130
+		}
+		return m.load == nil && n > 1 && soon && m.guests > 2
+	})
 	m.bot = true
+	coins := m.coins
 	d.until(120, func() bool { return g.dive == nil })
 	d.tell(T("Guests do not order a dish. They only say what they feel like.", "客人不报菜名，只说想吃什么样的。"))
-	d.wait(330)
+	d.want(700, "nobody pays", func() bool { return m.coins > coins })
+	d.wait(60)
 	d.tell(T("They wait. But not for ever.", "他们会等，但不会一直等。"))
-	d.wait(330)
+	d.wait(420)
 	d.hush()
 }
 
@@ -259,7 +272,7 @@ func showWardrobe(d *show) {
 			g.Pop()
 		}
 		w.Wear = LookOf("wukong").Outfit
-		d.put("land", "plaza", 0, 14, Front)
+		d.put("land", "plaza", 0, 58, Front)
 		d.sky(700, Air{Cloud: 60, Wind: 60, Way: 1, Temp: 20})
 	})
 	for _, q := range [][2]string{{"wukong", "cheer"}, {"samurai", "wave"}, {"chef", "happy"}, {"diver", "wave"}, {"hanfu", "happy"}, {"rocker", "cheer"}, {"panda", "sit"}, {"dragon", "cheer"}} {
