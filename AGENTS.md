@@ -19,6 +19,8 @@
 ```bash
 tools/ci.sh          # 等当前提交的检查跑完，把报告取到 .ci/（不进仓库），打印摘要
 tools/ci.sh build    # 等三个平台的包打好，把日志和窗口截图取到 .build/
+tools/ci.sh look     # 提交标题以“(look 册名 …)”结尾时：只拍那几本截图册，取到 .look/，几分钟就有
+tools/ci.sh demo     # 演示程序：逐段的截图、字幕表、耗时，取到 .demo/
 ```
 
 每份报告有几十兆，旧的会留在 `.git/` 里；占地方了就跑一次 `git gc --prune=now`。
@@ -33,7 +35,9 @@ tools/ci.sh build    # 等三个平台的包打好，把日志和窗口截图取
 
 | | |
 |---|---|
-| `cmd/clawd/` | 桌面程序：窗口、输入、放音、存档目录。唯一引用 Ebitengine 的地方 |
+| `cmd/clawd/` | 桌面程序的入口 |
+| `desk/` | 窗口、输入、放音、存档目录、安装包自检。唯一引用 Ebitengine 的地方 |
+| `demo/` | 给所有者录视频用的演示程序，自动演、带字幕。Actions 打包，不进 Release |
 | `cmd/studio/` | 无界面工具：截图、机器人试玩、总表。CI 用它 |
 | `cmd/jukebox/` | 声音工坊：把曲子和音效写成 WAV，量响度，画音符图 |
 | `internal/px/` | 画布、精灵、调色板、光照、文字 |

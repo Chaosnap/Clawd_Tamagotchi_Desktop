@@ -45,7 +45,8 @@ type Place struct {
 	Swings []*Thing
 	walk   []uint8 // by tile: 1 free, 2 taken; made when a way is looked for
 	Spots  map[string][2]int
-	tall   int // the highest picture, to know how far below the screen one has to look
+	crowns *canopy // the roof of its woods, see roof
+	tall   int     // the highest picture, to know how far below the screen one has to look
 }
 
 func newPlace(id string, name Tx, w, h int) *Place {

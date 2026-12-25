@@ -18,9 +18,9 @@ var runMoods = [4][3]runMood{
 		{[4]uint32{hx("503878"), hx("a85890"), hx("f08868"), hx("fcd488")}, [3]int{270, 218, 190}, 60},
 	},
 	{ // forest
-		{[4]uint32{hx("a8d098"), hx("cce4a8"), hx("e8f0c0"), hx("f4f4d0")}, [3]int{240, 252, 216}, 0},
+		{[4]uint32{hx("a8d098"), hx("cce4a8"), hx("e8f0c0"), hx("f4f4d0")}, [3]int{212, 228, 200}, 0},
 		{[4]uint32{hx("0c1c30"), hx("14343c"), hx("245450"), hx("3c7058")}, [3]int{112, 148, 156}, 200},
-		{[4]uint32{hx("744030"), hx("c07040"), hx("f0a858"), hx("fcdc90")}, [3]int{268, 216, 168}, 60},
+		{[4]uint32{hx("744030"), hx("c07040"), hx("f0a858"), hx("fcdc90")}, [3]int{240, 194, 158}, 60},
 	},
 	{ // the city on the board
 		{[4]uint32{hx("141034"), hx("342060"), hx("783878"), hx("d86088")}, [3]int{170, 156, 214}, 150},
@@ -300,7 +300,7 @@ func (m *running) land(part, xa, xb int, q *runMood) {
 	case 0:
 		m.beach(q, mood)
 	case 1:
-		m.woods(q, mood)
+		m.woods(part, q, mood)
 	case 2:
 		m.city(q, mood)
 	default:
@@ -399,16 +399,25 @@ func (m *running) beach(q *runMood, mood int) {
 	m.layer("r0_near", 112, -5, 192, px.Opt{})
 }
 
-func (m *running) woods(q *runMood, mood int) {
+// sunny calls f for every place of the wood in which light falls through the crowns, if it can be seen: the column of its middle, how wide
+// it is, and how strong just now.
+func (m *running) sunny(part int, f func(x, r, k int)) {
+	a := m.a
+	for i := fdiv(a.X-80, 140); i*140 < a.X+ViewW+80; i++ {
+		h := hash(i, 3, 103)
+		if x := i*140 + h%80; fdiv(x, runPart) == part {
+			f(x-a.X, 26+h>>8%18, 180+px.Sin(a.T/2+h)>>8)
+		}
+	}
+}
+
+var woodLight = [3]uint32{px.RGB(255, 250, 206), px.RGB(176, 224, 236), px.RGB(255, 206, 124)}
+
+func (m *running) woods(part int, q *runMood, mood int) {
 	c, night := m.a.C, b2i(mood == 1)
-	if mood == 0 {
-		m.ring(q, 230, 30, 44, ViewH, hx("fffff0"), 60)
-		m.ring(q, 230, 30, 26, ViewH, hx("fffff0"), 130)
-	} else if mood == 1 {
-		m.ring(q, 230, 34, 22, ViewH, hx("c8e8e0"), 40)
+	if mood == 1 {
 		m.blob(230, 34, 12, 12, ViewH, hx("e0f4ec")|runShine)
-	} else {
-		m.ring(q, 90, 76, 40, ViewH, hx("fff0b0"), 80)
+	} else if mood == 2 {
 		m.blob(90, 76, 18, 18, ViewH, hx("ffeca8")|runShine)
 	}
 	m.layer("r1_far", 16, 20, 192, px.Opt{Lit: 254, Flip: true, Tint: q.at(70), TintA: 176})
@@ -417,6 +426,17 @@ func (m *running) woods(q *runMood, mood int) {
 	for i := range 12 { // mist between the trees
 		c.Glaze(0, gy-48+i*4, ViewW, 4, q.Sky[3], i*(10+4*night))
 	}
+	// the sun stands in the mist behind the trunks: it is a cloud of light and not a disc with rays
+	if o := [3][3]int{{230, 30, 150}, {230, 34, 90}, {90, 76, 170}}[mood]; m.g.view.Fancy {
+		off, t := m.a.X*40>>8, m.a.T
+		m.a.S.Veil(func(x, y int) int {
+			dx, dy := x-o[0], (y-o[1])*5/4
+			k := max(256-isqrt(dx*dx+dy*dy)*256/210, 0)
+			n := noise(x+off+t/10, y*2, 54, 73)*3/4 + noise(x+off-t/14, y*3, 25, 74)/4
+			return o[2] * k >> 8 * k >> 8 * (96 + clamp((n-70)*2, 0, 160)) >> 8
+		}, woodLight[mood], true)
+	}
+	m.sunny(part, func(x, r, k int) { m.a.lamp(x+m.a.X, -4, r+8, woodLight[mood], k*[3]int{150, 70, 160}[mood]>>8) })
 	m.layer("r1_near", 112, -3, 192, px.Opt{Tint: q.at(90), TintA: 26})
 	top := runLow + (-m.a.Y-runLow)*224>>8 + 4 - 150 // above the crowns are more of them
 	if top <= 0 {
@@ -903,19 +923,31 @@ func (m *running) air(part, split int, qa, qb *runMood) {
 		}
 		mood := mod(fdiv(p, 4), 3)
 		switch p & 3 {
-		case 0:
-			if mood != 1 && fancy {
-				for j := range 3 {
-					x := 250 - j*46 + px.Sin(t/2+j*70)*8>>14
-					s.Shaft(max(x, x0), 0, 6, x-70-j*20, 132, 34, px.RGB(255, 240, 190), 40, t)
-				}
-			}
 		case 1:
-			if fancy {
-				for j := range 5 {
-					x := mod(j*83-a.X*70>>8, 430) - 30
-					if x-30 > x0 && x < x1 {
-						s.Shaft(x+34, 0, 8, x-30, -a.Y+2, 34, [3]uint32{px.RGB(255, 252, 196), px.RGB(150, 210, 230), px.RGB(255, 206, 120)}[mood], [3]int{92, 46, 100}[mood], t)
+			if fancy { // lit mist above every such place, and a little of it all along the ground
+				var l [][3]int
+				m.sunny(p, func(x, r, k int) { l = append(l, [3]int{x, r * 3 / 2, k}) })
+				glow := func(x, y int) (n int) {
+					for _, o := range l {
+						dx, dy := (x-o[0])*256/o[1], (y+a.Y+24)*256/52
+						if d := 256 - (dx*dx+dy*dy)>>8; d > 0 {
+							n += d * d >> 8 * o[2] >> 8
+						}
+					}
+					return
+				}
+				s.Veil(func(x, y int) int {
+					if x < x0 || x >= x1 {
+						return 0
+					}
+					low := max(256-abs(y+a.Y+8)*256/36, 0)
+					return glow(x, y)*[3]int{92, 46, 104}[mood]>>8 + low*noise(x+a.X+t/6, y*3, 42, 75)>>8*[3]int{34, 50, 40}[mood]>>8
+				}, woodLight[mood], false)
+				for j := range 30 { // what floats there
+					h := hash(j, 9, 104)
+					x, y := mod(h-a.X*2+px.Sin(t/2+h)*30>>14, W), -2*a.Y-6-(h>>9+t/(3+j&1))%130
+					if k := glow(x/2, y/2) * (px.Sin(t+h) + 16384) >> 15; k > 6 && x > 2*x0 && x < 2*x1 {
+						s.Spark(x, y, 1+j&1, 1+j&1, woodLight[mood], min(k*2, 256), 0, 9999)
 					}
 				}
 			}

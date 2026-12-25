@@ -9,7 +9,7 @@ import "math"
 // the sun falls through windows and leaves, water and wet stones mirror. All in whole numbers, no graphics card, on several processors.
 //
 // The order of a picture: Begin; things are drawn on C; SunShadow, Dim, Contact, Room; Settle; Shine, Window; Light; Mirror, Streak,
-// Rays, Shaft, Fog, Puff, Spark on F; Finish.
+// Veil, Shaft, Bow, Fog, Puff, Spark on F; Finish.
 type Stage struct {
 	C      *Canvas // what stands where, in the colours of an even light
 	F      *Canvas // the lit picture, twice as fine
@@ -157,6 +157,7 @@ type Lamp struct {
 	A       int // strength, 256: full
 	Cast    bool
 	Cone    int    // 0: it shines to all sides, 1: a shade keeps its light from going up, 2: it shines up and down out of a shade
+	Sky     bool   // light that comes from above: there is no lamp to be seen, neither in the mist nor in a puddle
 	Wall    int    // row where the wall behind it stands, 0: there is none
 	Box     [4]int // x0, y0, x1, y1 of the room that it can light, all 0: no limit
 }
@@ -425,8 +426,8 @@ func (s *Stage) SunShadow(k Caster, skew, flat int) {
 				for i := range l {
 					if k.Leafy && !s.Plain {
 						n := Grain(a+i+s.OX+s.Breeze, (y>>1+s.OY)*2, 6, 5)
-						if n > 140 {
-							l[i] = max(l[i], uint8(int(v)*max(40, 256-(n-140)*5)>>8))
+						if n > 150 { // where more of it comes through
+							l[i] = max(l[i], uint8(int(v)*(256-(n-150)*5/4)>>8))
 							continue
 						}
 					}
@@ -451,6 +452,83 @@ func filled(row, to []uint8) []uint8 {
 		to[i] = 1
 	}
 	return to
+}
+
+// BlockShadow is SunShadow for what is thick from front to back: houses, stalls, the well. Each slice of it throws the same shadow a
+// little further back, all of them together are one shape with smooth sides.
+func (s *Stage) BlockShadow(k Caster, skew, flat int) {
+	st, z, W := s.Zoom>>3, max(1, s.Zoom>>4), s.C.W*2
+	deep, fl, end := 2*(k.Deep-8)*s.Zoom>>4, max(flat, 1), 2*min(s.Until, s.C.H)
+	o := s.profile(k.P, k.Fresh)
+	tall := (len(o.at) - 1) * s.Zoom >> 4
+	s.shady = true
+	edge := func(up int) (a, b int) { // the columns that this height of it darkens
+		h := min(up*16/s.Zoom, len(o.at)-2)
+		l := o.all[o.at[h]:o.at[h+1]]
+		if len(l) == 0 {
+			return
+		}
+		a, b = int(l[0].a), int(l[len(l)-1].b)
+		if k.Flip {
+			a, b = -b, -a
+		}
+		x := 2*k.X + 1 - 2*up*skew>>8
+		return x + a*st, x + (b+1)*st
+	}
+	soft := func(up int) int { return min(max(up-3*z, 0)*14/z, 255) }
+	much := func(up int) int { return 255 - min(up/z, 60)*3/2 }
+	for j := 0; ; j++ {
+		y := 2*k.Y + 1 - j
+		lo, hi := max(j-deep, 0)*128/fl, min(j*128/fl, tall-1)
+		if lo >= tall || y < 0 {
+			break
+		}
+		if y >= end {
+			continue
+		}
+		// each height adds what the ones before did not reach; the darkest comes first
+		melt := 22 * z // from here on it is all soft
+		var a, b int
+		fill := func(row []uint8, up, v, half int) {
+			p, q := edge(up)
+			if p >= q || v <= 0 {
+				return
+			}
+			p, q = min(max(p>>half, 0), len(row)), min(max((q+half)>>half, 0), len(row))
+			put := func(p, q int) {
+				for i := p; i < q; i++ {
+					row[i] = max(row[i], uint8(v))
+				}
+			}
+			if a >= b {
+				a, b = p, q
+				put(p, q)
+				return
+			}
+			if p < a {
+				put(p, a)
+				a = p
+			}
+			if q > b {
+				put(b, q)
+				b = q
+			}
+		}
+		near := s.near[y*W : (y+1)*W]
+		for up := lo; up <= min(hi, melt); up++ {
+			fill(near, up, (255-soft(up))*much(up)>>8, 0)
+		}
+		if y&1 == 0 {
+			a, b = 0, 0
+			far, from := s.far[y>>1*s.C.W:(y>>1+1)*s.C.W], min(max(melt, lo), hi)
+			for up := from; up <= hi; up++ {
+				fill(far, up, soft(up)*much(up)>>8, 1)
+			}
+			for up := from - 1; up >= lo; up-- {
+				fill(far, up, soft(up)*much(up)>>8, 1)
+			}
+		}
+	}
 }
 
 // Dim takes a part of the sun away from a rectangle, a: 0..255.
@@ -1427,76 +1505,6 @@ func (s *Stage) Streak(q Lamp, t, a int) {
 			e := 256 - abs(X-mid)*128/wide
 			o := &s.F.P[Y*W+X]
 			*o = more(*o, q.Col, e*e>>8*fade>>8*int(s.Wet[i])>>8)
-		}
-	}
-}
-
-// Rays are beams that fall slanting through the picture; slope in 1/256, col their light, a: 0..256.
-func (s *Stage) Rays(ox, t, slope int, col uint32, a int) {
-	f := s.F
-	r, g, b := int(col&255)*a>>8, int(col>>8&255)*a>>8, int(col>>16&255)*a>>8
-	n, from := f.W+f.H*abs(slope)>>8+2, 0
-	if slope < 0 {
-		from = f.H*-slope>>8 + 1
-	}
-	if len(s.beam) < n {
-		s.beam = make([]int, n)
-	}
-	for i := range n {
-		u := (i + 2*ox) * 128
-		s.beam[i] = min(max(wave(u/40, 77+t/1800)+wave(u/13, 5)/2+wave(u/5+t, 6)/6-200+wave(t/2+u/200, 9)/3, 0)*3, 256)
-	}
-	Bands(0, f.H, 1, func(ya, yb int) {
-		for y := ya; y < yb; y++ {
-			fade := 256 - y*210/f.H
-			row, l := f.P[y*f.W:(y+1)*f.W], s.beam[from+y*slope>>8:]
-			for x, p := range row {
-				if n := l[x] * fade >> 8; n > 0 {
-					row[x] = min(255, p&255+uint32(r*n>>8)) | min(255, p>>8&255+uint32(g*n>>8))<<8 | min(255, p>>16&255+uint32(b*n>>8))<<16
-				}
-			}
-		}
-	})
-}
-
-// wave is a smooth row of random numbers 0..255, one per 256.
-func wave(u, seed int) int {
-	i := u >> 8
-	f := u & 255
-	f = f * f * (768 - 2*f) >> 16
-	h := func(i int) int {
-		n := uint32(i*374761393 + seed*668265263)
-		n = (n ^ n>>13) * 1274126177
-		return int(n >> 24)
-	}
-	return h(i) + (h(i+1)-h(i))*f>>8
-}
-
-// Shaft is light in dusty air: from a stripe w0 wide at (x0, y0) down to one of w1 at (x1, y1), in pixels of C. It is soft at its
-// sides and flows slowly.
-func (s *Stage) Shaft(x0, y0, w0, x1, y1, w1 int, col uint32, a, t int) {
-	f := s.F
-	x0, y0, w0, x1, y1, w1 = 2*x0, 2*y0, 2*w0, 2*x1, 2*y1, 2*w1
-	if y1 <= y0 {
-		return
-	}
-	for y := max(0, y0); y < min(f.H, y1); y++ {
-		k := (y - y0) * 256 / (y1 - y0)
-		xa, wd := x0+(x1-x0)*k>>8, max(1, w0+(w1-w0)*k>>8)
-		fade := a * (256 - k*150>>8) >> 8
-		if k < 40 {
-			fade = fade * (k + 24) >> 6
-		}
-		row := f.P[y*f.W : (y+1)*f.W]
-		for x := max(0, xa); x < min(f.W, xa+wd); x++ {
-			u := (x - xa) * 256 / wd
-			e := min(u, 255-u)
-			n := fade
-			if e < 72 {
-				n = fade * e / 72
-			}
-			n = n * (170 + wave(u*7+t*3, 31)*86>>8 - wave(u*17-t*2, 32)*70>>8) >> 8
-			row[x] = more(row[x], col, max(n, 0))
 		}
 	}
 }

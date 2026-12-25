@@ -200,28 +200,8 @@ func (v *View) open(p *Place, s *Scene) {
 		sun = 130 - abs(s.Phase-14)*7
 	}
 	sun = sun * (300 - s.Now.Cloud*4/5) / 300
-	slant := 90 // the light leans away from where it comes from
-	if v.S.Side < 0 {
-		slant = -90
-	}
 	if c.Kind == "die" {
 		sun = 0
-	}
-	// rays: how bright they are along a line below the surface
-	const reach = 140
-	u0 := 2*xa - reach
-	if n := 2*w + 2*reach; len(v.rays) < n {
-		v.rays = make([]int, n)
-	}
-	if sun > 30 {
-		for i := range 2*w + 2*reach {
-			u := u0 + i
-			v.rays[i] = (noise(u+t/9, 0, 31, 315)*3 + noise(u*2-t/7, 9, 23, 316)) >> 2
-		}
-	}
-	hole := func(x, d int) bool { // below the hole in the ice it is bright
-		u := 2*x - (d-6)*slant>>8
-		return u > 2*c.hole[0]+3 && u < 2*c.hole[1]-3
 	}
 	wave := func(x int) int {
 		if c.Kind == "ice" {
@@ -234,7 +214,6 @@ func (v *View) open(p *Place, s *Scene) {
 	for y := ya; y < yb; y++ {
 		row := c.tone[(y-ya)*w : (y-ya+1)*w]
 		d := y - c.Top
-		fall := 150 + (256-sun)/5 + d*66/c.Deep
 		for i := range row {
 			x := xa + i
 			if pic.Get(x, y) != 0 || d < wave(x) {
@@ -242,17 +221,6 @@ func (v *View) open(p *Place, s *Scene) {
 				continue
 			}
 			k := c.band(x, y, t)
-			if c.Kind == "ice" {
-				if d > 6 && sun > 30 && hole(x, d) {
-					k -= 2 - b2i(d > c.Deep*3/5)
-				}
-			} else if sun > 30 {
-				if m := v.rays[clamp(2*x+d*slant>>7-u0, 0, 2*w+2*reach-1)]; m > fall+24 {
-					k -= 2
-				} else if m > fall {
-					k--
-				}
-			}
 			if d < 14 && c.Kind != "ice" && noise(x*2+t/5, y*6, 15, 325) > 186 {
 				k--
 			}
@@ -323,6 +291,34 @@ func (v *View) open(p *Place, s *Scene) {
 	if c.Floor == "wafer" {
 		v.bits(c, t, lit)
 	}
+	if sun > 30 && v.Fancy {
+		v.later = append(v.later, func() { v.sunBelow(c, sun, t) })
+	}
+}
+
+// sunBelow is the light under the surface: it sways in the upper water like a cloud and gets lost further down. Under the ice there is
+// only what comes through the hole.
+func (v *View) sunBelow(c *cut, sun, t int) {
+	col, line := px.Mix(v.sunCol(), px.RGB(214, 250, 240), 130)&0xFFFFFF, v.SY(c.Top)
+	lean := 60 // away from where it comes from
+	if v.S.Side < 0 {
+		lean = -60
+	}
+	if c.hole[1] > 0 {
+		x, wide, deep := v.SX(c.hole[0]), v.Len(c.hole[1]-c.hole[0]), v.Len(c.Deep)
+		v.S.Shaft(x, line-3, wide, sun*150>>8, x-wide/3-lean*deep>>9, line+deep*7/8, wide*5/3, sun*16>>8, col, t, 9999)
+		return
+	}
+	v.S.Veil(func(x, y int) int {
+		d, u := (y-line)*16/v.Zoom, clamp((x<<8/v.Zoom+v.X)>>4, 0, c.W-1)
+		if d <= 0 || d >= c.Deep {
+			return 0
+		}
+		k := 256 - d*256/c.Deep
+		k = k * k >> 8 * min(d*18, 256) >> 8 * clamp((c.bed[u]+12-c.Top-d)*16, 0, 256) >> 8 // nothing on the bank and on the bottom
+		n := noise(u*2+d*lean>>7+t/9, d*2, 62, 315)*3/4 + noise(u*2-t/7, d*3, 27, 316)/4
+		return k * clamp((n-88)*3, 0, 256) >> 8 * sun >> 8 * 54 >> 8
+	}, col, false)
 }
 
 // backdrop marks the hills under water and the plants on them, one of two rows. off: how far the row is moved.

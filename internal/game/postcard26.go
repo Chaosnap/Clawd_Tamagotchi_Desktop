@@ -67,5 +67,23 @@ func LightCards() (l []Postcard) {
 	shot("1134_light_dusk_home", "land", "home", -20, 24, 0, 1124, Sunny, nil)
 	shot("1135_light_dusk_plaza", "land", "plaza", 0, 0, 0, 1122, Sunny, nil)
 	shot("1136_light_late", "land", "home", -20, 24, 0, 60, Sunny, nil)
+	inSun := func(near string) func(w *World) { // he stands where the light comes through the leaves
+		return func(w *World) {
+			at, best := w.land.Spots[near], 1<<30
+			for _, k := range w.land.roof().gaps {
+				if d := abs(k.x-at[0]) + abs(k.y-at[1]); d < best && w.land.Free(k.x, k.y, 14) {
+					best = d
+					w.hero.put(w.land, k.x, k.y)
+					w.camX, w.camY = k.x, k.y-24
+				}
+			}
+		}
+	}
+	for i, m := range []int{440, 560, 750, 930, 1070} {
+		shot(num(1137+i)+"_light_wood_"+num(m), "land", [5]string{"owl", "glade", "owl", "camp", "owl"}[i], 0, 0, Season(i%3), m, Sunny, inSun([5]string{"owl", "glade", "owl", "camp", "owl"}[i]))
+	}
+	shot("1142_light_wood_mist", "land", "owl", 0, 0, 2, 430, Fog, inSun("owl"))
+	shot("1143_light_wood_rain", "land", "owl", 0, 0, 1, 700, Rain, inSun("owl"))
+	shot("1144_light_afternoon", "land", "home", -20, 24, 1, 1030, Sunny, nil)
 	return
 }

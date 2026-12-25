@@ -45,7 +45,6 @@ type View struct {
 	casters []px.Caster
 	lamps   []px.Lamp
 	far     *px.Canvas // landscape behind places that are seen from the side
-	rays    []int      // light below the surface of water
 	soft    []uint32
 	focus   int
 	blur    int
@@ -370,6 +369,9 @@ func (v *View) Draw(s *Scene) {
 		}
 		haze := 16 + s.Now.Fog*90>>8 + s.Now.Rain*40>>8 + s.Now.Snow*40>>8 // light hangs in wet air
 		for _, l := range v.lamps {
+			if l.Sky {
+				continue
+			}
 			if l.A > 60 {
 				st.Streak(l, s.T, min(l.A, 256))
 			}
@@ -384,7 +386,7 @@ func (v *View) Draw(s *Scene) {
 				st.Halo(l.X, l.Y-l.H, l.R/2, l.Col, min(l.A, 256)*20>>8)
 			}
 		}
-		v.beams(p, s)
+		v.lowSun(p, s)
 		for _, f := range v.later {
 			f()
 		}
@@ -456,12 +458,13 @@ func (v *View) shadows(p *Place, s *Scene) {
 			break
 		}
 		for _, c := range v.casters {
-			for d := 0; d == 0 || d < c.Deep-8; d += 5 { // houses are thick
-				e := c
-				e.Y -= d
-				st.SunShadow(e, skew, flat)
+			if c.Deep > 10 && !c.Leafy && c.Lift == 0 {
+				st.BlockShadow(c, skew, flat)
+			} else {
+				st.SunShadow(c, skew, flat)
 			}
 		}
+		v.wood(p, s, skew, flat)
 		if v.sunlit > 130 && v.air.Cloud > 24 && v.air.Cloud < 200 { // shadows of clouds that drift by
 			ox, oy, drift := v.X>>4, v.Y>>4, v.air.Blow>>7
 			for y := 0; y < ViewH; y += 4 {
@@ -929,33 +932,4 @@ func (v *View) waves(p *Place, s *Scene) {
 			}
 		}
 	}
-}
-
-// beams of light: the sun between the trees.
-func (v *View) beams(p *Place, s *Scene) {
-	h := &v.Hour
-	if p.Side() != nil || v.sunlit < 90 {
-		return
-	}
-	m := v.Min
-	if m < 350 || m > 1130 || m > 660 && m < 900 {
-		return
-	}
-	trees := 0
-	for i := range v.casters {
-		if v.casters[i].Leafy {
-			trees++
-		}
-	}
-	mist := s.Now.Fog + s.Now.Wet/4
-	if trees < 4 && mist < 60 {
-		return
-	}
-	a := (min(trees, 10)*5 + mist/6) * v.sunlit >> 8
-	col := px.RGB(min(255, h.sun[0]*2), min(255, h.sun[1]*2), min(255, h.sun[2]*2))
-	slope := 150 // they fall away from the sun
-	if v.S.Side < 0 {
-		slope = -150
-	}
-	v.S.Rays(v.X>>4, v.T, slope, col, min(a, 90))
 }

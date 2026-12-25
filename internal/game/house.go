@@ -422,12 +422,12 @@ func (v *View) window(t *Thing, pic *px.Pic, x, y int, s *Scene) {
 	}
 	v.later = append(v.later, func() {
 		x0, y0, w0, x1, y1 := v.SX(left), v.SY(line-high), v.Len(wide), v.SX(px1-wide/2), v.SY(min(py1+3, line+floorDeep))
-		v.S.Shaft(x0, y0, w0, x1, y1, w0, col, a*52>>8, v.T)
-		for i := range 18 { // dust floats in it
+		v.S.Shaft(x0, y0, w0, a*46>>8, x1, y1, w0, a*12>>8, col, v.T, 9999)
+		for i := range 18 { // dust floats in it, and shines most in its middle
 			k := (hash(i, 1, 403) + v.T/(4+i&3)) & 255
-			u := 128 + px.Sin(v.T/(2+i&1)+i*50)*100>>14
-			X, Y := 2*x0+(2*(x1-x0))*k>>8+2*w0*u>>8, 2*y0+2*(y1-y0)*k>>8
-			v.S.Spark(X, Y, 1, 1, col, max(0, 90+px.Sin(v.T+i*37)*90>>14), 0, 9999)
+			u := px.Sin(v.T/(2+i&1)+i*50) * 120 >> 14
+			X, Y := 2*x0+(2*(x1-x0))*k>>8+2*w0*(128+u)>>8, 2*y0+2*(y1-y0)*k>>8
+			v.S.Spark(X, Y, 1, 1, col, max(0, 90+px.Sin(v.T+i*37)*90>>14)*(256-abs(u)*3/2)>>8*(300-k)>>8, 0, 9999)
 		}
 	})
 }
