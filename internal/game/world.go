@@ -48,6 +48,7 @@ type live struct {
 	cleared    int // how large the field is that can be seen on the land
 	mini       *px.Canvas
 	miniKey    int
+	signs      [][4]int // where on it something stands: x, y, w, h
 	feast      *Feast
 	festal     *Feast        // the one for which the plaza is decorated, today or in some days
 	board      func(g *Game) // what a game at a feast paints over the world

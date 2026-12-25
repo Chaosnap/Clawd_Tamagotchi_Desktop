@@ -1,6 +1,10 @@
 package game
 
-import "github.com/Chaosnap/Clawd_Tamagotchi_Desktop/internal/px"
+import (
+	"strings"
+
+	"github.com/Chaosnap/Clawd_Tamagotchi_Desktop/internal/px"
+)
 
 // The map: one pixel of it is a tile of the land. The corner of the window shows a part of it, the sheet of paper all of it.
 
@@ -8,16 +12,17 @@ type landmark struct {
 	Spot string
 	Name Tx
 	Big  bool // the name can always be read
+	Down int  // and stands so many tiles lower, because there is something in its way
 }
 
 var landmarks = []landmark{
-	{"door:home", T("Home", "家"), true}, {"farm", T("Farm", "农田"), true}, {"pasture", T("Meadow", "牧场"), true}, {"door:barn", T("Barn", "牛棚"), false}, {"door:coop", T("Coop", "鸡舍"), false}, {"door:greenhouse", T("Greenhouse", "温室"), false}, {"door:seedhouse", T("Seed house", "种子屋"), false}, {"windmill", T("Windmill", "风车"), false},
-	{"plaza", T("Square", "广场"), true}, {"door:shop", T("Pagu's shop", "帕古的店"), false}, {"door:post", T("Post office", "邮局"), false}, {"door:tailor", T("Tailor", "裁缝铺"), false}, {"door:teahouse", T("Teahouse", "茶馆"), false}, {"door:workshop", T("Workshop", "工坊"), false}, {"door:library", T("Library", "图书馆"), false}, {"door:moss", T("Moss's cottage", "小苔的小屋"), false}, {"stall", T("Night stall", "夜宵摊"), false},
-	{"glade", T("Wishing tree", "许愿树"), true}, {"owl", T("Old oak", "老橡树"), false}, {"camp", T("Camp", "营地"), false}, {"graves", T("Quiet corner", "安静的角落"), false}, {"door:herbs", T("Herb hut", "草药屋"), false},
-	{"door:mine", T("Mine", "矿洞"), true}, {"lookout", T("Lookout", "观星台"), true}, {"spring", T("Hot spring", "温泉"), true},
-	{"pier", T("Lake", "湖"), true}, {"lotus", T("Lotus pond", "荷塘"), false}, {"door:otto", T("Fish hut", "鱼棚"), false},
-	{"beach", T("Beach", "沙滩"), true}, {"seapier", T("Sea pier", "海边栈桥"), false}, {"door:lighthouse", T("Lighthouse", "灯塔"), true},
-	{"station", T("Old station", "旧车站"), true}, {"door:arcade", T("Null's arcade", "空空的街机厅"), false}, {"orchard", T("Orchard", "果园"), true},
+	{"door:home", T("Home", "家"), true, 0}, {"farm", T("Farm", "农田"), true, 0}, {"pasture", T("Meadow", "牧场"), true, 0}, {"door:barn", T("Barn", "牛棚"), false, 0}, {"door:coop", T("Coop", "鸡舍"), false, 0}, {"door:greenhouse", T("Greenhouse", "温室"), false, 0}, {"door:seedhouse", T("Seed house", "种子屋"), false, 0}, {"windmill", T("Windmill", "风车"), false, 0},
+	{"plaza", T("Square", "广场"), true, 5}, {"door:shop", T("Pagu's shop", "帕古的店"), false, 0}, {"door:post", T("Post office", "邮局"), false, 0}, {"door:tailor", T("Tailor", "裁缝铺"), false, 0}, {"door:teahouse", T("Teahouse", "茶馆"), false, 0}, {"door:workshop", T("Workshop", "工坊"), false, 0}, {"door:library", T("Library", "图书馆"), false, 0}, {"door:moss", T("Moss's cottage", "小苔的小屋"), false, 0}, {"stall", T("Night stall", "夜宵摊"), false, 0},
+	{"glade", T("Wishing tree", "许愿树"), true, 0}, {"owl", T("Old oak", "老橡树"), false, 0}, {"camp", T("Camp", "营地"), false, 0}, {"graves", T("Quiet corner", "安静的角落"), false, 0}, {"door:herbs", T("Herb hut", "草药屋"), false, 0},
+	{"door:mine", T("Mine", "矿洞"), true, 0}, {"lookout", T("Lookout", "观星台"), true, 0}, {"spring", T("Hot spring", "温泉"), true, 0},
+	{"pier", T("Lake", "湖"), true, 0}, {"lotus", T("Lotus pond", "荷塘"), false, 0}, {"door:otto", T("Fish hut", "鱼棚"), false, 0},
+	{"beach", T("Beach", "沙滩"), true, 0}, {"seapier", T("Sea pier", "海边栈桥"), false, 0}, {"door:lighthouse", T("Lighthouse", "灯塔"), true, 0},
+	{"station", T("Old station", "旧车站"), true, 0}, {"door:arcade", T("Null's arcade", "空空的街机厅"), false, 0}, {"orchard", T("Orchard", "果园"), true, 0},
 }
 
 // paintMini paints the land small.
@@ -83,7 +88,13 @@ func (w *World) paintMini() *px.Canvas {
 			case plank, stairs:
 				k = px.Wood[5]
 			case plaza:
-				k = px.Stone[5] // smooth, with a border
+				k = px.Stone[5] // slabs, with a border round all of them
+				switch h := hash((x+y>>1&1*2)/3, y>>1, 24) % 100; {
+				case h < 8:
+					k = px.Sand[4]
+				case h > 86:
+					k = px.Stone[4]
+				}
 				for _, d := range [4][2]int{{1, 0}, {-1, 0}, {0, 1}, {0, -1}} {
 					if g.At(x+d[0], y+d[1]) != plaza {
 						k = px.Stone[3]
@@ -101,10 +112,14 @@ func (w *World) paintMini() *px.Canvas {
 		}
 	}
 	dot := func(x, y int, k uint8) { c.Rect(x, y, 1, 1, k) }
+	w.signs = w.signs[:0]
 	for _, t := range w.land.Things {
 		x, y := t.X/T8, t.Y/T8
-		switch {
-		case (t.Use == "shake" || t.Use == "tree") && g.At(x, y) != forest:
+		_, name, _ := strings.Cut(t.S.Name, "_")
+		tree := t.Use == "shake" || t.Use == "tree"
+		switch sign := "mp_" + name; {
+		case tree && g.At(x, y) == forest: // it is there already
+		case tree:
 			top, low := px.Leaf[3], px.Leaf[2]
 			if snow {
 				top, low = px.Grey[7], px.Pine[2]
@@ -115,22 +130,47 @@ func (w *World) paintMini() *px.Canvas {
 			dot(x, y-1, top)
 			dot(x+1, y-1, low)
 			dot(x, y, px.Wood[2])
-		case t.Tag != "" && shells[t.Arg] != [2]string{} || t.Arg == "home" || t.Arg == "mine":
-			r := px.Crab
-			if s := shells[t.Arg][0]; s != "" {
-				r = px.Ramps[s]
+		case strings.HasPrefix(name, "fence"):
+			k := px.Wood[4]
+			if strings.Contains(name, "white") {
+				k = px.Wood[7]
 			}
-			if t.Arg == "mine" {
-				r = px.Stone
+			if strings.HasSuffix(name, "_v") {
+				c.Rect(x, y-2, 1, 2, k)
+			} else {
+				c.Rect(x-1, y-1, 2, 1, k)
 			}
-			c.Rect(x-4, y-6, 8, 4, r[min(3, len(r)-1)])
-			c.Rect(x-3, y-7, 6, 1, r[min(4, len(r)-1)])
-			c.Rect(x-4, y-2, 8, 2, px.Wood[7])
-			c.Rect(x-1, y-2, 2, 2, px.Wood[2])
+		case px.Has(sign):
+			p := px.Get(sign).F[0]
+			c.Draw(p, x, y, px.Opt{})
+			if p.W < 4 {
+				break
+			}
+			w.signs = append(w.signs, [4]int{x - p.AX, y - p.AY, p.W, p.H})
+			for i := 0; snow && i < p.W; i++ { // it lies on every roof
+				for j := range p.H {
+					if p.P[j*p.W+i] != 0 {
+						dot(x-p.AX+i, y-p.AY+j, px.Grey[7])
+						break
+					}
+				}
+			}
 		}
 	}
 	w.mini = c
 	return c
+}
+
+// signAt is the small picture on the map that belongs to a place: the nearest one behind it.
+func (w *World) signAt(p [2]int) (r [4]int, ok bool) {
+	best := 1 << 20
+	for _, q := range w.signs {
+		dx, dy := abs(p[0]/T8-q[0]-q[2]/2), p[1]/T8-q[1]-q[3]
+		if dx < q[2]/2+2 && dy > -2 && dy < 5 && dx+abs(dy) < best {
+			r, ok, best = q, true, dx+abs(dy)
+		}
+	}
+	return
 }
 
 // onLand is where he is on the wide land; if he is in a house or at a sight: the place from which one gets there.
@@ -295,9 +335,24 @@ func (a *atlas) Run(g *Game, on bool) {
 			c.Box(x0+i*2, y0+j*2, 2, 2, px.Mix(m.P[j*m.W+i], paper, k))
 		}
 	}
+	ready := map[string]int{}
+	for _, p := range w.Plots { // what grows, and in gold what is ready
+		if p.Crop == "" || p.Dead {
+			continue
+		}
+		k := px.Leaf[4]
+		if p.ripe() {
+			k = px.Gold[4]
+			ready[p.In]++
+		}
+		if p.In == "land" {
+			x, y := w.bedPx(w.land, p.X, p.Y)
+			c.Rect(x0+x*2/T8&^1, y0+(y-8)*2/T8&^1, 2, 2, k)
+		}
+	}
 	at := func(x, y int) (int, int) { return x0 + x/T8*2, y0 + y/T8*2 }
 	u.begin("atlas", on)
-	hot := ""
+	hot, spot := "", [4]int{}
 	var names []func()
 	for _, l := range landmarks {
 		p, ok := w.land.Spots[l.Spot]
@@ -305,17 +360,23 @@ func (a *atlas) Run(g *Game, on bool) {
 			continue
 		}
 		x, y := at(p[0], p[1])
-		h, hit := u.Area(l.Spot, x-9, y-13, 18, 18)
+		box := [4]int{x - 6, y - 6, 12, 12}
+		q, drawn := w.signAt(p)
+		if drawn {
+			box = [4]int{x0 + q[0]*2, y0 + q[1]*2, q[2] * 2, q[3] * 2}
+		}
+		h, hit := u.Area(l.Spot, box[0]-2, box[1]-2, box[2]+4, box[3]+4)
 		if h {
-			hot = l.Spot
-		} else {
+			hot, spot = l.Spot, box
+		}
+		if !drawn { // nothing stands there, so a dot shows the place
 			c.Rect(x-2, y-2, 4, 4, cEdge)
 			c.Rect(x-1, y-1, 2, 2, px.Gold[5])
 		}
 		if l.Big && !h { // written last, so that nothing covers it
 			names = append(names, func() {
 				s := l.Name.String()
-				px.Text10.Outlined(c, x-px.Text10.Width(s)/2, y+4, s, cInk, px.Wood[8])
+				px.Text10.Outlined(c, x-px.Text10.Width(s)/2, y+4+l.Down*2, s, cInk, px.Wood[8])
 			})
 		}
 		if hit {
@@ -340,7 +401,10 @@ func (a *atlas) Run(g *Game, on bool) {
 			if !ok {
 				continue
 			}
-			fx, fy = q[0]+14, q[1]-18
+			if s, ok := w.signAt(q); ok { // beside the door
+				q = [2]int{(s[0] + s[2] + 1) * T8, (s[1] + s[3] - 1) * T8}
+			}
+			fx, fy = q[0], q[1]
 		}
 		x, y := at(fx, fy)
 		s := px.Get(f.def.Sprite).F[0]
@@ -368,14 +432,16 @@ func (a *atlas) Run(g *Game, on bool) {
 	}
 	for _, l := range landmarks {
 		if l.Spot == hot {
-			p := w.land.Spots[l.Spot]
-			x, y := at(p[0], p[1])
-			g.mark(x, y-6+px.Sin(g.T*5)*3>>14)
+			g.markBox(spot)
+			x, y := spot[0]+spot[2]/2, spot[1]+spot[3]
 			s := l.Name.String()
+			if n := ready[map[string]string{"farm": "land", "door:greenhouse": "greenhouse"}[hot]]; n > 0 {
+				s += pick(": "+num(n)+" ready", "："+num(n)+" 棵可以收了")
+			}
 			n := px.Text12.Width(s) + 16
-			bx, by := clamp(x-n/2, 4, W-n-4), y+8
+			bx, by := clamp(x-n/2, 4, W-n-4), y+10
 			if by > H-30 {
-				by = y - 44
+				by = spot[1] - 32
 			}
 			g.box(bx, by, n, 22, cPaper)
 			g.text(bx+8, by+4, s)

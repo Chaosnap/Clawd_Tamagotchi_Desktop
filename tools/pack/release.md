@@ -9,6 +9,7 @@
 * **它自己走路不再卡住了。** 出发前先看好整条路，绕开挡路的东西，拐弯干脆，中途不停顿。
 * **镜头跟得更稳**：走路时它一直在画面正中，它停，镜头也停。
 * **它什么时候开始自己过日子，由你定。** 放手一分钟（设置里可以改成 10 秒到半小时，或者从不），它就自己去吃饭、出门、串门。想马上看，按 `V`。
+* **地图画细了**（`M`）：广场上有喷泉、集市和夜宵摊，每栋房子都有自己的样子，田里种了什么、几棵可以收了也看得见。
 * 标题画面里的房子和树站稳了，只有小克、邻居、灯火和天空在动。
 
 老牧场会自己搬进新田块：种着的庄稼一棵不少，多出来的洒水器回到背包，挡在路上的树挪到旁边。
@@ -31,7 +32,7 @@
 
 An orange, square crab, and a whole small town for it to live in. Work the farm, go fishing, go down into the mine, cook, arrange the rooms and make friends; or press nothing at all and watch it live by itself. Chinese and English.
 
-**New in 1.2**: the farm is laid out anew. Eleven patches of different sizes lie here and there, with grass and paths between them; every plant has a bed of its own with some earth round it, and all 30 crops are drawn again · dry earth is light, watered earth is dark, so you see from afar which bed is thirsty · Clawd looks for the whole way before it sets out, goes round whatever is in the way and no longer gets stuck · the camera keeps it in the middle and stops when it stops · you decide when it begins to live by itself: after a minute, after any time from ten seconds to half an hour, or never; press `V` to watch at once · on the title only Clawd, the neighbours, the lights and the sky move. Old farms move into the new patches by themselves, and nothing is lost.
+**New in 1.2**: the farm is laid out anew. Eleven patches of different sizes lie here and there, with grass and paths between them; every plant has a bed of its own with some earth round it, and all 30 crops are drawn again · dry earth is light, watered earth is dark, so you see from afar which bed is thirsty · Clawd looks for the whole way before it sets out, goes round whatever is in the way and no longer gets stuck · the camera keeps it in the middle and stops when it stops · you decide when it begins to live by itself: after a minute, after any time from ten seconds to half an hour, or never; press `V` to watch at once · the map (`M`) shows the fountain, the market and the night stall on the square, every house as it looks, and what grows in the field and is ready · on the title only Clawd, the neighbours, the lights and the sky move. Old farms move into the new patches by themselves, and nothing is lost.
 
 The packages are not signed, so your system stops the game the first time. macOS: double-click it once, then System Settings → Privacy & Security → “Open Anyway”. Windows: unpack the folder, then “More info” → “Run anyway”. Linux: run `./clawd`, or `./install.sh`.
 Worlds are kept apart from the program: they survive updates, and those of 1.0, 1.1 and of the previews go on.

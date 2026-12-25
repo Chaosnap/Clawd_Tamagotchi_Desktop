@@ -76,6 +76,7 @@ python3 art/icon.py          # 程序图标
 | `pix/eyes mouths signs tools` | `e_ m_ x_ t_` | 眼睛、嘴、头上冒出来的记号、手里的东西 |
 | `pix/items food animals` | `i_` | 物品图标 |
 | `pix/folk misc menu arcade` | `k_ z_ j_ a_` | 邻居、零碎、菜单图标、老街机 |
+| `pix/map` | `mp_` | 山谷地图上的小房子、喷泉、摊位：一个像素是一格（8×8）。名字和真的那个一样，所以新盖一栋房子，在这里画一张小的，地图上就有 |
 | `nature yard houses crops` | `n_ y_ b2_ p_` | 草木石头、院子里的东西、房子、庄稼（各五个阶段） |
 | `furniture feasts kitchen` | `u_ y_ c_` | 家具、节日布置、厨房近景 |
 | `deep mine runner hunt wires tank booths stall easel` | `d_ q r v_ w_ g_ o_ l_ pt_` | 水下和各个小游戏 |

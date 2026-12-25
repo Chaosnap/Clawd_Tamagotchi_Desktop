@@ -16,6 +16,7 @@ KEY = {
     "U": orange[2], "E": orange[3], "P": green[1], "F": green[2], "M": green[3], "S": green[4], "L": green[5], "m": green[6], "D": sea[1], "e": sea[2], "T": sea[3], "f": sea[5], "i": sea[6],
     "N": blue[1], "B": blue[3], "A": blue[5], "a": blue[6], "q": indigo[1], "Q": indigo[2], "l": purple[1], "g": purple[3], "v": purple[5], "I": pink[2], "j": pink[3], "J": pink[4], "Z": mint[1], "z": mint[2],
     "1": grey[1], "2": grey[2], "3": grey[3], "4": grey[4], "5": grey[5], "6": grey[7], "0": water[1], "7": water[2], "8": water[3], "9": water[4],
+    "{": brick[2], "}": brick[3], "(": stone[2], ")": stone[3], "[": stone[4], "]": stone[5], ",": leaf[2], ";": leaf[3], ":": leaf[4],
     "!": glow[0], "@": glow[1], "+": glow[2], "^": glow[3], "*": glow[4], "~": glow[5], "$": glow[6], "%": glow[7], "&": glow[8], "=": glow[9]}
 HERE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "pix")
 wrong = []

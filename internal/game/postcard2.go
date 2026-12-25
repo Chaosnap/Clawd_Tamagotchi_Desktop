@@ -214,5 +214,27 @@ func MenuCards() (l []Postcard) {
 	page("941_english_settings", "settings")
 	SetEnglish(Abroad)
 	g.Set.English = Abroad
+	chart := func(name, spot string) { // the map, with a place on it chosen
+		g.Swap(&play{})
+		g.wait(2)
+		g.toasts = nil
+		g.Push(newAtlas(g))
+		g.ui.focus["atlas"] = spot
+		g.wait(20)
+		l = append(l, g.snap(name))
+	}
+	planted := stageWorld(g, 0, 5, 700, Sunny)
+	planted.Fields = 4
+	for i := range bedsOf(4) * 3 / 4 {
+		bx, by := bedNo(i)
+		p := planted.dig("land", bx, by)
+		p.Crop, p.Wet, p.Age = []string{"radish", "corn", "strawberry"}[i/12%3], 900, i%5*2000
+	}
+	chart("942_map_square", "plaza")
+	chart("945_map_farm", "farm")
+	stageWorld(g, 3, 5, 700, Snow)
+	chart("943_map_winter", "door:shop")
+	feastWorld(g, "christmas")
+	chart("944_map_feast", "pier")
 	return
 }
