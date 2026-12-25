@@ -537,6 +537,11 @@ func (v *View) thing(t *Thing, s *Scene) {
 		if s.Season == 3 && v.air.White > 90 {
 			a = a * 180 >> 8 // snow is bright enough
 		}
+		if sp.Clear > 0 { // all of it is glass
+			a = a * 180 >> 8
+		} else {
+			a = a * 5 >> 2
+		}
 		q := px.Pane{P: pic, X: v.SX(t.X), Y: v.SY(y), Flip: t.Flip, G0: glass[0], G1: glass[len(glass)-1], Line: v.SY(t.Y), Col: ember, A: a * 72 >> 8}
 		v.spills = append(v.spills, q)
 		for _, b := range v.S.Bays(pic, q.G0, q.G1) {

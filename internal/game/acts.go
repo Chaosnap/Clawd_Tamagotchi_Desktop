@@ -318,7 +318,7 @@ func sitDown(s *S, t *Thing) {
 	h.tell("sit")
 	r := w.rnd
 	for i := 0; ; i++ {
-		night := w.g.view.Dark > 170 && !w.here.Inside()
+		night := w.g.view.Dark > 150 && !w.here.Inside()
 		switch k := r.N(12); {
 		case i == 0 || k < 4:
 			h.set = "sit"

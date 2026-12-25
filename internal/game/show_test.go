@@ -91,6 +91,7 @@ func TestShowKeys(t *testing.T) {
 	if _, ok := g.stack[0].(*title); g.show != nil || !ok {
 		t.Error("Esc does not lead back to the title")
 	}
+	g.wait(140) // until the word stands there again
 	g.press(KA)
 	g.wait(100)
 	if g.show == nil {
